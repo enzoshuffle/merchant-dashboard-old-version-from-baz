@@ -35,45 +35,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     console.log('Checking admin status for user:', userId);
     try {
-      console.log('About to query admin_users table...');
-      
-      // Add timeout to prevent hanging
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Query timeout')), 10000)
-      );
-      
-      const queryPromise = supabase
+      const { data: adminData, error } = await supabase
         .from('admin_users')
         .select('role')
         .eq('id', userId);
-      
-      const { data: adminData, error } = await Promise.race([queryPromise, timeoutPromise]) as any;
       
       console.log('Admin check completed:', { adminData, error });
       
       if (error) {
         console.log('Admin check error:', error.message, 'Code:', error.code);
-        // If user doesn't exist in admin_users, try to create the record
-        if (error.code === 'PGRST116' || !adminData || adminData.length === 0) {
-          console.log('Creating admin user record...');
-          const { error: insertError } = await supabase
-            .from('admin_users')
-            .insert({
-              id: userId,
-              email: user?.email || 'unknown@example.com',
-              role: 'admin'
-            });
-          
-          if (insertError) {
-            console.log('Failed to create admin user:', insertError);
-            setIsAdmin(false);
-          } else {
-            console.log('Admin user created successfully');
-            setIsAdmin(true);
-          }
-        } else {
-          setIsAdmin(false);
-        }
+        setIsAdmin(false);
       } else if (adminData && adminData.length > 0) {
         console.log('User is admin:', adminData[0]);
         setIsAdmin(true);
