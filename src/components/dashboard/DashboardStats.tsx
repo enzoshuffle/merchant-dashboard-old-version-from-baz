@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { MiniChart } from './MiniChart';
 import { getTrendCondition, getMessageForMetric } from '@/services/trendService';
+import { ApiDataItem } from '@/types/merchant';
 
 interface Transaction {
   Date: string;
@@ -18,21 +18,46 @@ interface DashboardStatsProps {
 export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) => {
   const [messages, setMessages] = useState<{[key: string]: string}>({});
 
-  const totalRevenue = transactions.reduce(
-    (sum, transaction) => sum + parseFloat(transaction.Amount || '0'),
-    0
-  );
+  // Get the actual merchant data from transactions (which are converted ApiDataItems)
+  const merchantData: ApiDataItem[] = transactions.map(t => ({
+    Merchant: t.Merchant,
+    Time: t.Date,
+    Impact: t.Impact || 0,
+    CostGoods: t.CostGoods || 0,
+    MissedRevenue: t.MissedRevenue || 0,
+    PercentExisting: t.PercentExisting || 0,
+    PercentNew: t.PercentNew || 0,
+    PercentReactive: t.PercentReactive || 0,
+    NumberVisiting: t.NumberVisiting || 0,
+    NumberNew: t.NumberNew || 0,
+    NumberReactive: t.NumberReactive || 0,
+    ValueVisiting: t.ValueVisiting || 0,
+    ValueNew: t.ValueNew || 0,
+    ValueReactive: t.ValueReactive || 0,
+  }));
 
-  // Calculate real metrics from transactions
-  const shuffleSpend = 4951.02; // This would come from actual spend data
-  const shuffleVisits = transactions.length; // Using transaction count as visits
-  const newCustomers = Math.floor(transactions.length * 0.4); // Approximate new customers
+  // Sort by time to get most recent first
+  const sortedData = merchantData.sort((a, b) => new Date(b.Time).getTime() - new Date(a.Time).getTime());
+  const mostRecentData = sortedData[0];
+
+  // Calculate Monthly Shuffle Spend from most recent data
+  const monthlyShuffleSpend = mostRecentData ? 
+    (mostRecentData.ValueVisiting + mostRecentData.ValueNew + mostRecentData.ValueReactive) : 0;
+
+  // Calculate historical trend data for Monthly Shuffle Spend
+  const spendTrendData = sortedData.reverse().map(item => ({
+    value: item.ValueVisiting + item.ValueNew + item.ValueReactive
+  }));
+
+  // Keep existing calculations for other metrics (will update these in next iterations)
+  const shuffleVisits = transactions.length;
+  const newCustomers = Math.floor(transactions.length * 0.4);
 
   useEffect(() => {
     const fetchMessages = async () => {
       try {
         const [spendMessage, visitsMessage, profilesMessage] = await Promise.all([
-          getMessageForMetric('weekly_spend', shuffleSpend),
+          getMessageForMetric('weekly_spend', monthlyShuffleSpend),
           getMessageForMetric('weekly_visits', shuffleVisits),
           getMessageForMetric('profiles', newCustomers),
         ]);
@@ -44,24 +69,20 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
         });
       } catch (error) {
         console.error('Error fetching trend messages:', error);
-        // Fallback to default messages
         setMessages({
-          weekly_spend: `£${shuffleSpend.toLocaleString()} weekly spend`,
-          weekly_visits: `${shuffleVisits} transactions this week`,
-          profiles: `${newCustomers} new customers`,
+          weekly_spend: '',
+          weekly_visits: '',
+          profiles: '',
         });
       }
     };
 
-    fetchMessages();
-  }, [shuffleSpend, shuffleVisits, newCustomers]);
+    if (monthlyShuffleSpend > 0) {
+      fetchMessages();
+    }
+  }, [monthlyShuffleSpend, shuffleVisits, newCustomers]);
 
-  // Mock trend data for mini charts
-  const spendTrend = [
-    { value: 4200 }, { value: 4100 }, { value: 4350 }, { value: 4500 }, 
-    { value: 4650 }, { value: 4800 }, { value: shuffleSpend }
-  ];
-  
+  // Mock trend data for other metrics (will update these in next iterations)
   const visitsTrend = [
     { value: Math.max(shuffleVisits - 20, 0) }, 
     { value: Math.max(shuffleVisits - 15, 0) }, 
@@ -84,20 +105,18 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
 
   const stats = [
     {
-      title: "WEEKLY SHUFFLE SPEND",
-      value: `£${shuffleSpend.toLocaleString()}`,
-      subtitle: messages.weekly_spend || 'Loading...',
+      title: "MONTHLY SHUFFLE SPEND",
+      value: `£${monthlyShuffleSpend.toLocaleString()}`,
       icon: "📈",
-      color: getTrendCondition('weekly_spend', shuffleSpend) === 'positive' ? "text-green-600" : 
-             getTrendCondition('weekly_spend', shuffleSpend) === 'negative' ? "text-red-600" : "text-shuffle-teal",
-      trendData: spendTrend,
-      trendColor: getTrendCondition('weekly_spend', shuffleSpend) === 'positive' ? "#16a34a" : 
-                  getTrendCondition('weekly_spend', shuffleSpend) === 'negative' ? "#dc2626" : "#4ECDC4"
+      color: getTrendCondition('weekly_spend', monthlyShuffleSpend) === 'positive' ? "text-green-600" : 
+             getTrendCondition('weekly_spend', monthlyShuffleSpend) === 'negative' ? "text-red-600" : "text-shuffle-teal",
+      trendData: spendTrendData,
+      trendColor: getTrendCondition('weekly_spend', monthlyShuffleSpend) === 'positive' ? "#16a34a" : 
+                  getTrendCondition('weekly_spend', monthlyShuffleSpend) === 'negative' ? "#dc2626" : "#4ECDC4"
     },
     {
       title: "WEEKLY SHUFFLE VISITS",
       value: `${shuffleVisits} Transactions`,
-      subtitle: messages.weekly_visits || 'Loading...',
       icon: "👥",
       color: getTrendCondition('weekly_visits', shuffleVisits) === 'positive' ? "text-green-600" : 
              getTrendCondition('weekly_visits', shuffleVisits) === 'negative' ? "text-red-600" : "text-blue-600",
@@ -108,7 +127,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
     {
       title: "SHUFFLE PROFILES",
       value: `${newCustomers} New Customers`,
-      subtitle: messages.profiles || 'Loading...',
       icon: "🆕",
       color: getTrendCondition('profiles', newCustomers) === 'positive' ? "text-green-600" : 
              getTrendCondition('profiles', newCustomers) === 'negative' ? "text-red-600" : "text-green-600",
@@ -137,7 +155,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
             </p>
             <MiniChart data={stat.trendData} color={stat.trendColor} />
           </div>
-          <p className="text-sm text-gray-500">{stat.subtitle}</p>
         </div>
       ))}
     </div>
