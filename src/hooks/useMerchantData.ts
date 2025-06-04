@@ -58,12 +58,34 @@ export const useMerchantData = (linkID: string | null) => {
 
         // Find merchant from merchant_links tab
         const merchantLinks: MerchantLink[] = data.merchant_links || [];
-        const merchantLink = merchantLinks.find(
+        console.log('Available merchant links:', merchantLinks);
+        console.log('Looking for linkID:', linkID);
+        console.log('Available Link IDs:', merchantLinks.map(link => link['Link ID']));
+
+        // Try exact match first
+        let merchantLink = merchantLinks.find(
           (link: MerchantLink) => link['Link ID'] === linkID
         );
 
+        // If no exact match, try trimmed comparison
         if (!merchantLink) {
-          throw new Error(`No merchant found for Link ID: ${linkID}`);
+          console.log('No exact match found, trying trimmed comparison...');
+          merchantLink = merchantLinks.find(
+            (link: MerchantLink) => link['Link ID']?.toString().trim() === linkID.trim()
+          );
+        }
+
+        // If still no match, try case-insensitive comparison
+        if (!merchantLink) {
+          console.log('No trimmed match found, trying case-insensitive comparison...');
+          merchantLink = merchantLinks.find(
+            (link: MerchantLink) => link['Link ID']?.toString().toLowerCase().trim() === linkID.toLowerCase().trim()
+          );
+        }
+
+        if (!merchantLink) {
+          console.log('All available Link IDs:', merchantLinks.map(link => `"${link['Link ID']}"`));
+          throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${merchantLinks.map(link => `"${link['Link ID']}"`).join(', ')}`);
         }
 
         const merchantName = merchantLink.Merchant;
