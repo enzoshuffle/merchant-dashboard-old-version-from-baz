@@ -8,8 +8,8 @@ export interface AdminUser {
 
 export interface MetricMessage {
   id: string;
-  metric_type: 'weekly_spend' | 'weekly_visits' | 'profiles' | 'roi';
-  trend_condition: 'positive' | 'negative' | 'neutral';
+  metric_type: string;
+  trend_condition: string;
   message: string;
   created_at: string;
   updated_at: string;
