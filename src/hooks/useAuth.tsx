@@ -1,3 +1,4 @@
+
 import { useState, useEffect, createContext, useContext } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
@@ -34,25 +35,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     console.log('Checking admin status for user:', userId);
     try {
+      console.log('About to query admin_users table...');
+      
       const { data: adminData, error } = await supabase
         .from('admin_users')
         .select('role')
-        .eq('id', userId)
-        .single();
+        .eq('id', userId);
       
       console.log('Admin check result:', { adminData, error });
       
       if (error) {
-        console.log('Admin check error:', error.message);
-        if (error.code === 'PGRST116') {
-          // No admin record found - user is not an admin
-          setIsAdmin(false);
-        } else {
-          // Other error - assume not admin for safety
-          setIsAdmin(false);
-        }
+        console.log('Admin check error:', error.message, 'Code:', error.code);
+        setIsAdmin(false);
+      } else if (adminData && adminData.length > 0) {
+        console.log('User is admin:', adminData[0]);
+        setIsAdmin(true);
       } else {
-        setIsAdmin(!!adminData);
+        console.log('No admin record found for user');
+        setIsAdmin(false);
       }
     } catch (err) {
       console.error('Error checking admin status:', err);
@@ -63,18 +63,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const getSession = async () => {
       console.log('Getting initial session...');
-      const { data: { session } } = await supabase.auth.getSession();
-      console.log('Initial session:', session);
-      
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        await checkAdminStatus(session.user.id);
-      } else {
-        setIsAdmin(false);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        console.log('Initial session:', session);
+        
+        setUser(session?.user ?? null);
+        
+        if (session?.user) {
+          await checkAdminStatus(session.user.id);
+        } else {
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error('Error getting session:', error);
+      } finally {
+        setLoading(false);
       }
-      
-      setLoading(false);
     };
 
     getSession();
