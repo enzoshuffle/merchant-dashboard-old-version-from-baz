@@ -24,6 +24,7 @@ export const AdminLogin = () => {
         description: "Logged in successfully",
       });
     } catch (error) {
+      console.error('Login error:', error);
       toast({
         title: "Error",
         description: "Invalid credentials or you don't have admin access",
@@ -72,8 +73,8 @@ export const AdminLogin = () => {
             <div className="mt-4 p-3 bg-blue-50 rounded-lg">
               <p className="text-xs text-blue-800">
                 <strong>Demo credentials:</strong><br />
-                Email: admin@example.com<br />
-                You need to create this user in Supabase Auth first.
+                Email: baz@shuffle.finance<br />
+                This user is configured as an admin in the database.
               </p>
             </div>
           </form>
