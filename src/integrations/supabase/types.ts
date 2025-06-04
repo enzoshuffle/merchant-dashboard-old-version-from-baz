@@ -9,7 +9,93 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      admin_users: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          role?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          role?: string
+        }
+        Relationships: []
+      }
+      merchant_dashboards: {
+        Row: {
+          id: string
+          last_updated: string
+          link_id: string
+          merchant_name: string
+          new_profiles: number
+          roi_percentage: number
+          total_revenue: number
+          total_transactions: number
+          weekly_spend: number
+          weekly_visits: number
+        }
+        Insert: {
+          id?: string
+          last_updated?: string
+          link_id: string
+          merchant_name: string
+          new_profiles?: number
+          roi_percentage?: number
+          total_revenue?: number
+          total_transactions?: number
+          weekly_spend?: number
+          weekly_visits?: number
+        }
+        Update: {
+          id?: string
+          last_updated?: string
+          link_id?: string
+          merchant_name?: string
+          new_profiles?: number
+          roi_percentage?: number
+          total_revenue?: number
+          total_transactions?: number
+          weekly_spend?: number
+          weekly_visits?: number
+        }
+        Relationships: []
+      }
+      metric_messages: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          metric_type: string
+          trend_condition: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          metric_type: string
+          trend_condition: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          metric_type?: string
+          trend_condition?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

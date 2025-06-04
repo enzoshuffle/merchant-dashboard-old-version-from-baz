@@ -26,7 +26,7 @@ export const AdminLogin = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Invalid credentials",
+        description: "Invalid credentials or you don't have admin access",
         variant: "destructive",
       });
     } finally {
@@ -39,6 +39,9 @@ export const AdminLogin = () => {
       <Card className="w-full max-w-md mx-4">
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-center">Admin Login</CardTitle>
+          <p className="text-sm text-gray-600 text-center mt-2">
+            Use your Supabase account credentials. Your email must be registered as an admin.
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -49,6 +52,7 @@ export const AdminLogin = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
                 required
               />
             </div>
@@ -65,6 +69,13 @@ export const AdminLogin = () => {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Logging in...' : 'Login'}
             </Button>
+            <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+              <p className="text-xs text-blue-800">
+                <strong>Demo credentials:</strong><br />
+                Email: admin@example.com<br />
+                You need to create this user in Supabase Auth first.
+              </p>
+            </div>
           </form>
         </CardContent>
       </Card>
