@@ -52,13 +52,26 @@ export const useMerchantData = (linkID: string | null) => {
         }
 
         const data = await response.json();
-        console.log('Fetched data:', data);
+        console.log('Complete fetched data structure:', data);
+        console.log('Data keys:', Object.keys(data));
 
         setMerchantData(data);
 
+        // Check what merchant_links data looks like
+        console.log('Raw merchant_links data:', data.merchant_links);
+        console.log('Type of merchant_links:', typeof data.merchant_links);
+        console.log('Is merchant_links array?', Array.isArray(data.merchant_links));
+
         // Find merchant from merchant_links tab
         const merchantLinks: MerchantLink[] = data.merchant_links || [];
-        console.log('Available merchant links:', merchantLinks);
+        console.log('Processed merchantLinks array:', merchantLinks);
+        console.log('MerchantLinks length:', merchantLinks.length);
+        
+        if (merchantLinks.length > 0) {
+          console.log('First merchant link object:', merchantLinks[0]);
+          console.log('Keys in first merchant link:', Object.keys(merchantLinks[0]));
+        }
+
         console.log('Looking for linkID:', linkID);
         console.log('Available Link IDs:', merchantLinks.map(link => link['Link ID']));
 
