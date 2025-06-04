@@ -17,7 +17,8 @@ export interface MerchantInfo {
   name: string;
   linkId: string;
   totalTransactions: number;
-  totalRevenue: number;
+  fiveMonthShuffleSpend: number;
+  totalCost: number;
 }
 
 export interface ApiDataItem {

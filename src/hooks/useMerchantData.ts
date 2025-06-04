@@ -32,7 +32,7 @@ export const useMerchantData = (linkID: string | null) => {
         const convertedTransactions = convertToTransactions(data, merchantName);
         setTransactions(convertedTransactions);
 
-        const merchantInfo = calculateMerchantInfo(merchantName, linkID, convertedTransactions);
+        const merchantInfo = calculateMerchantInfo(merchantName, linkID, convertedTransactions, data);
         setMerchantInfo(merchantInfo);
 
         toast({

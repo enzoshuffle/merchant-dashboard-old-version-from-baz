@@ -1,3 +1,4 @@
+
 import { ApiDataItem, Transaction, MerchantInfo } from '@/types/merchant';
 
 export const findMerchantByLinkId = (data: ApiDataItem[], linkID: string): string => {
@@ -50,10 +51,19 @@ export const convertToTransactions = (data: ApiDataItem[], merchantName: string)
 export const calculateMerchantInfo = (
   merchantName: string,
   linkID: string,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  rawData: ApiDataItem[]
 ): MerchantInfo => {
-  const totalRevenue = transactions.reduce(
-    (sum, transaction) => sum + parseFloat(transaction.Amount || '0'),
+  // Calculate 5-month shuffle spend (sum of ValueVisiting + ValueNew + ValueReactive across all data)
+  const merchantRawData = rawData.filter(item => item.Merchant === merchantName);
+  const fiveMonthShuffleSpend = merchantRawData.reduce(
+    (sum, item) => sum + (item.ValueVisiting + item.ValueNew + item.ValueReactive),
+    0
+  );
+
+  // Calculate total cost using Impact values
+  const totalCost = merchantRawData.reduce(
+    (sum, item) => sum + item.Impact,
     0
   );
 
@@ -61,6 +71,7 @@ export const calculateMerchantInfo = (
     name: merchantName,
     linkId: linkID,
     totalTransactions: transactions.length,
-    totalRevenue: totalRevenue
+    fiveMonthShuffleSpend: fiveMonthShuffleSpend,
+    totalCost: totalCost
   };
 };
