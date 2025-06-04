@@ -53,23 +53,76 @@ export const useMerchantData = (linkID: string | null) => {
 
         const data = await response.json();
         console.log('Complete fetched data structure:', data);
-        console.log('Data keys:', Object.keys(data));
+        console.log('Data type:', typeof data);
+        console.log('Is data array?', Array.isArray(data));
+        console.log('Data length:', data.length);
+
+        // Log each element to understand the structure
+        data.forEach((item: any, index: number) => {
+          console.log(`Data[${index}]:`, item);
+          if (typeof item === 'object' && item !== null) {
+            console.log(`Data[${index}] keys:`, Object.keys(item));
+            console.log(`Data[${index}] type:`, typeof item);
+          }
+        });
 
         setMerchantData(data);
 
-        // Check what merchant_links data looks like
-        console.log('Raw merchant_links data:', data.merchant_links);
-        console.log('Type of merchant_links:', typeof data.merchant_links);
-        console.log('Is merchant_links array?', Array.isArray(data.merchant_links));
+        // Try to find merchant_links and transaction data in the array
+        let merchantLinks: MerchantLink[] = [];
+        let allTransactions: Transaction[] = [];
 
-        // Find merchant from merchant_links tab
-        const merchantLinks: MerchantLink[] = data.merchant_links || [];
-        console.log('Processed merchantLinks array:', merchantLinks);
-        console.log('MerchantLinks length:', merchantLinks.length);
-        
-        if (merchantLinks.length > 0) {
-          console.log('First merchant link object:', merchantLinks[0]);
-          console.log('Keys in first merchant link:', Object.keys(merchantLinks[0]));
+        // Look for merchant_links data - it might be in one of the array elements
+        for (let i = 0; i < data.length; i++) {
+          const item = data[i];
+          console.log(`Checking item ${i}:`, item);
+          
+          // Check if this item has merchant links data
+          if (item && typeof item === 'object') {
+            if (item.merchant_links && Array.isArray(item.merchant_links)) {
+              merchantLinks = item.merchant_links;
+              console.log('Found merchant_links in item', i, ':', merchantLinks);
+              break;
+            }
+            // Also check if the item itself is an array of merchant links
+            if (Array.isArray(item) && item.length > 0 && item[0]['Link ID']) {
+              merchantLinks = item;
+              console.log('Found merchant_links as array in item', i, ':', merchantLinks);
+              break;
+            }
+            // Check if this item directly contains Link ID (single merchant link)
+            if (item['Link ID']) {
+              merchantLinks = [item];
+              console.log('Found single merchant link in item', i, ':', merchantLinks);
+              break;
+            }
+          }
+        }
+
+        // Look for transaction data
+        for (let i = 0; i < data.length; i++) {
+          const item = data[i];
+          
+          if (item && typeof item === 'object') {
+            if (item.data && Array.isArray(item.data)) {
+              allTransactions = item.data;
+              console.log('Found transaction data in item', i, ':', allTransactions);
+              break;
+            }
+            // Also check if the item itself is an array of transactions
+            if (Array.isArray(item) && item.length > 0 && item[0].Merchant) {
+              allTransactions = item;
+              console.log('Found transaction data as array in item', i, ':', allTransactions);
+              break;
+            }
+          }
+        }
+
+        console.log('Final merchantLinks:', merchantLinks);
+        console.log('Final allTransactions:', allTransactions);
+
+        if (merchantLinks.length === 0) {
+          throw new Error('No merchant links data found in the response. Please check the data source structure.');
         }
 
         console.log('Looking for linkID:', linkID);
@@ -105,7 +158,6 @@ export const useMerchantData = (linkID: string | null) => {
         console.log('Found merchant:', merchantName);
 
         // Filter transactions by merchant
-        const allTransactions: Transaction[] = data.data || [];
         const filteredTransactions = allTransactions.filter(
           (transaction: Transaction) => transaction.Merchant === merchantName
         );
