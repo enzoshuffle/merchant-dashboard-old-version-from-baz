@@ -1,9 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MiniChart } from './MiniChart';
-import { supabase } from '@/integrations/supabase/client';
-import { getTrendCondition } from '@/services/merchantDataService';
+import { getTrendCondition, getMessageForMetric } from '@/services/trendService';
 
 interface Transaction {
   Date: string;
@@ -17,44 +15,8 @@ interface DashboardStatsProps {
   transactions: Transaction[];
 }
 
-interface MetricMessage {
-  metric_type: string;
-  trend_condition: string;
-  message: string;
-}
-
 export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) => {
-  const [messages, setMessages] = useState<MetricMessage[]>([]);
-
-  useEffect(() => {
-    const fetchMessages = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('metric_messages')
-          .select('*');
-        
-        if (error) {
-          console.error('Error fetching messages:', error);
-          return;
-        }
-        
-        setMessages(data || []);
-      } catch (error) {
-        console.error('Error fetching messages:', error);
-      }
-    };
-
-    fetchMessages();
-  }, []);
-
-  const getMessageForMetric = (metricType: string, value: number): string => {
-    const trendCondition = getTrendCondition(metricType, value);
-    const message = messages.find(
-      m => m.metric_type === metricType && m.trend_condition === trendCondition
-    );
-    
-    return message?.message || `${value} ${metricType.replace('_', ' ')}`;
-  };
+  const [messages, setMessages] = useState<{[key: string]: string}>({});
 
   const totalRevenue = transactions.reduce(
     (sum, transaction) => sum + parseFloat(transaction.Amount || '0'),
@@ -65,6 +27,34 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
   const shuffleSpend = 4951.02; // This would come from actual spend data
   const shuffleVisits = transactions.length; // Using transaction count as visits
   const newCustomers = Math.floor(transactions.length * 0.4); // Approximate new customers
+
+  useEffect(() => {
+    const fetchMessages = async () => {
+      try {
+        const [spendMessage, visitsMessage, profilesMessage] = await Promise.all([
+          getMessageForMetric('weekly_spend', shuffleSpend),
+          getMessageForMetric('weekly_visits', shuffleVisits),
+          getMessageForMetric('profiles', newCustomers),
+        ]);
+
+        setMessages({
+          weekly_spend: spendMessage,
+          weekly_visits: visitsMessage,
+          profiles: profilesMessage,
+        });
+      } catch (error) {
+        console.error('Error fetching trend messages:', error);
+        // Fallback to default messages
+        setMessages({
+          weekly_spend: `£${shuffleSpend.toLocaleString()} weekly spend`,
+          weekly_visits: `${shuffleVisits} transactions this week`,
+          profiles: `${newCustomers} new customers`,
+        });
+      }
+    };
+
+    fetchMessages();
+  }, [shuffleSpend, shuffleVisits, newCustomers]);
 
   // Mock trend data for mini charts
   const spendTrend = [
@@ -96,7 +86,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
     {
       title: "WEEKLY SHUFFLE SPEND",
       value: `£${shuffleSpend.toLocaleString()}`,
-      subtitle: getMessageForMetric('weekly_spend', shuffleSpend),
+      subtitle: messages.weekly_spend || 'Loading...',
       icon: "📈",
       color: getTrendCondition('weekly_spend', shuffleSpend) === 'positive' ? "text-green-600" : 
              getTrendCondition('weekly_spend', shuffleSpend) === 'negative' ? "text-red-600" : "text-shuffle-teal",
@@ -107,7 +97,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
     {
       title: "WEEKLY SHUFFLE VISITS",
       value: `${shuffleVisits} Transactions`,
-      subtitle: getMessageForMetric('weekly_visits', shuffleVisits),
+      subtitle: messages.weekly_visits || 'Loading...',
       icon: "👥",
       color: getTrendCondition('weekly_visits', shuffleVisits) === 'positive' ? "text-green-600" : 
              getTrendCondition('weekly_visits', shuffleVisits) === 'negative' ? "text-red-600" : "text-blue-600",
@@ -118,7 +108,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
     {
       title: "SHUFFLE PROFILES",
       value: `${newCustomers} New Customers`,
-      subtitle: getMessageForMetric('profiles', newCustomers),
+      subtitle: messages.profiles || 'Loading...',
       icon: "🆕",
       color: getTrendCondition('profiles', newCustomers) === 'positive' ? "text-green-600" : 
              getTrendCondition('profiles', newCustomers) === 'negative' ? "text-red-600" : "text-green-600",
