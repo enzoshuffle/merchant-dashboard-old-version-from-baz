@@ -1,7 +1,6 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, DollarSign, CreditCard, Calendar } from 'lucide-react';
 
 interface Transaction {
   Date: string;
@@ -21,71 +20,55 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ transactions }) 
     0
   );
 
-  const averageTransaction = transactions.length > 0 ? totalRevenue / transactions.length : 0;
-
-  const thisMonth = new Date().getMonth();
-  const thisYear = new Date().getFullYear();
-  
-  const thisMonthTransactions = transactions.filter(transaction => {
-    const transactionDate = new Date(transaction.Date);
-    return transactionDate.getMonth() === thisMonth && transactionDate.getFullYear() === thisYear;
-  });
-
-  const thisMonthRevenue = thisMonthTransactions.reduce(
-    (sum, transaction) => sum + parseFloat(transaction.Amount || '0'),
-    0
-  );
+  // Mock data for demonstration - in real implementation these would come from API
+  const shuffleSpend = 4951.02;
+  const shuffleVisits = 141;
+  const newCustomers = 62;
 
   const stats = [
     {
-      title: "Total Revenue",
-      value: `$${totalRevenue.toFixed(2)}`,
-      icon: DollarSign,
-      gradient: "from-green-400 to-green-600",
-      bgGradient: "from-green-50 to-green-100"
+      title: "WEEKLY SHUFFLE SPEND",
+      value: `£${shuffleSpend.toLocaleString()}`,
+      subtitle: "+2% increase",
+      icon: "📈",
+      color: "text-shuffle-teal"
     },
     {
-      title: "Total Transactions",
-      value: transactions.length.toString(),
-      icon: CreditCard,
-      gradient: "from-blue-400 to-blue-600",
-      bgGradient: "from-blue-50 to-blue-100"
+      title: "WEEKLY SHUFFLE VISITS",
+      value: `${shuffleVisits} Transactions`,
+      subtitle: "+2.5% increase",
+      icon: "👥",
+      color: "text-blue-600"
     },
     {
-      title: "Average Transaction",
-      value: `$${averageTransaction.toFixed(2)}`,
-      icon: TrendingUp,
-      gradient: "from-purple-400 to-purple-600",
-      bgGradient: "from-purple-50 to-purple-100"
-    },
-    {
-      title: "This Month",
-      value: `$${thisMonthRevenue.toFixed(2)}`,
-      icon: Calendar,
-      gradient: "from-orange-400 to-orange-600",
-      bgGradient: "from-orange-50 to-orange-100"
+      title: "SHUFFLE PROFILES",
+      value: `${newCustomers} New Customers`,
+      subtitle: "3.5% increase",
+      icon: "🆕",
+      color: "text-green-600"
     }
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       {stats.map((stat, index) => (
-        <Card 
+        <div 
           key={index} 
-          className={`bg-gradient-to-br ${stat.bgGradient} border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105`}
+          className="bg-white rounded-lg border-0 shadow-sm p-6"
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
               {stat.title}
-            </CardTitle>
-            <div className={`p-2 rounded-lg bg-gradient-to-r ${stat.gradient}`}>
-              <stat.icon className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-800">{stat.value}</div>
-          </CardContent>
-        </Card>
+            </p>
+            <span className="text-xl">{stat.icon}</span>
+          </div>
+          <div className="mb-2">
+            <p className={`text-2xl font-bold ${stat.color}`}>
+              {stat.value}
+            </p>
+          </div>
+          <p className="text-sm text-gray-500">{stat.subtitle}</p>
+        </div>
       ))}
     </div>
   );

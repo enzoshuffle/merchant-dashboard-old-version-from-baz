@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -18,6 +19,10 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				'onest': ['Onest', 'sans-serif'],
+				'sans': ['Onest', 'sans-serif'],
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -61,6 +66,14 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				shuffle: {
+					teal: '#4ECDC4',
+					purple: '#E84393',
+					gradient: {
+						start: '#6366F1',
+						end: '#8B5CF6'
+					}
 				}
 			},
 			borderRadius: {
