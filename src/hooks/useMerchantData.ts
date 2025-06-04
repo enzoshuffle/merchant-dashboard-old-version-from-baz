@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 
@@ -57,117 +56,53 @@ export const useMerchantData = (linkID: string | null) => {
         console.log('Is data array?', Array.isArray(data));
         console.log('Data length:', data.length);
 
-        // Log each element to understand the structure
-        data.forEach((item: any, index: number) => {
-          console.log(`Data[${index}]:`, item);
-          if (typeof item === 'object' && item !== null) {
-            console.log(`Data[${index}] keys:`, Object.keys(item));
-            console.log(`Data[${index}] type:`, typeof item);
-          }
-        });
-
         setMerchantData(data);
 
-        // Try to find merchant_links and transaction data in the array
-        let merchantLinks: MerchantLink[] = [];
-        let allTransactions: Transaction[] = [];
+        // Extract unique merchant names from the data
+        const uniqueMerchants = [...new Set(data.map((item: any) => item.Merchant))];
+        console.log('Available merchants:', uniqueMerchants);
 
-        // Look for merchant_links data - it might be in one of the array elements
-        for (let i = 0; i < data.length; i++) {
-          const item = data[i];
-          console.log(`Checking item ${i}:`, item);
-          
-          // Check if this item has merchant links data
-          if (item && typeof item === 'object') {
-            if (item.merchant_links && Array.isArray(item.merchant_links)) {
-              merchantLinks = item.merchant_links;
-              console.log('Found merchant_links in item', i, ':', merchantLinks);
-              break;
-            }
-            // Also check if the item itself is an array of merchant links
-            if (Array.isArray(item) && item.length > 0 && item[0]['Link ID']) {
-              merchantLinks = item;
-              console.log('Found merchant_links as array in item', i, ':', merchantLinks);
-              break;
-            }
-            // Check if this item directly contains Link ID (single merchant link)
-            if (item['Link ID']) {
-              merchantLinks = [item];
-              console.log('Found single merchant link in item', i, ':', merchantLinks);
-              break;
-            }
-          }
-        }
-
-        // Look for transaction data
-        for (let i = 0; i < data.length; i++) {
-          const item = data[i];
-          
-          if (item && typeof item === 'object') {
-            if (item.data && Array.isArray(item.data)) {
-              allTransactions = item.data;
-              console.log('Found transaction data in item', i, ':', allTransactions);
-              break;
-            }
-            // Also check if the item itself is an array of transactions
-            if (Array.isArray(item) && item.length > 0 && item[0].Merchant) {
-              allTransactions = item;
-              console.log('Found transaction data as array in item', i, ':', allTransactions);
-              break;
-            }
-          }
-        }
-
-        console.log('Final merchantLinks:', merchantLinks);
-        console.log('Final allTransactions:', allTransactions);
-
-        if (merchantLinks.length === 0) {
-          throw new Error('No merchant links data found in the response. Please check the data source structure.');
-        }
-
-        console.log('Looking for linkID:', linkID);
-        console.log('Available Link IDs:', merchantLinks.map(link => link['Link ID']));
-
-        // Try exact match first
-        let merchantLink = merchantLinks.find(
-          (link: MerchantLink) => link['Link ID'] === linkID
+        // Try to match the linkID with merchant names (case-insensitive)
+        const merchantName = uniqueMerchants.find(
+          (merchant: string) => merchant.toLowerCase() === linkID.toLowerCase()
         );
 
-        // If no exact match, try trimmed comparison
-        if (!merchantLink) {
-          console.log('No exact match found, trying trimmed comparison...');
-          merchantLink = merchantLinks.find(
-            (link: MerchantLink) => link['Link ID']?.toString().trim() === linkID.trim()
-          );
+        if (!merchantName) {
+          throw new Error(`No merchant found for Link ID: "${linkID}". Available merchants: ${uniqueMerchants.join(', ')}`);
         }
 
-        // If still no match, try case-insensitive comparison
-        if (!merchantLink) {
-          console.log('No trimmed match found, trying case-insensitive comparison...');
-          merchantLink = merchantLinks.find(
-            (link: MerchantLink) => link['Link ID']?.toString().toLowerCase().trim() === linkID.toLowerCase().trim()
-          );
-        }
-
-        if (!merchantLink) {
-          console.log('All available Link IDs:', merchantLinks.map(link => `"${link['Link ID']}"`));
-          throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${merchantLinks.map(link => `"${link['Link ID']}"`).join(', ')}`);
-        }
-
-        const merchantName = merchantLink.Merchant;
         console.log('Found merchant:', merchantName);
 
-        // Filter transactions by merchant
-        const filteredTransactions = allTransactions.filter(
-          (transaction: Transaction) => transaction.Merchant === merchantName
-        );
+        // Filter data by merchant and convert to transaction format
+        const merchantData = data.filter((item: any) => item.Merchant === merchantName);
+        
+        // Convert analytics data to transaction format
+        const convertedTransactions: Transaction[] = merchantData.map((item: any, index: number) => ({
+          Date: item.Time,
+          Amount: Math.abs(item.Impact).toString(), // Use Impact as transaction amount
+          Description: `Analytics Record ${index + 1}`,
+          Merchant: item.Merchant,
+          // Keep original data for potential future use
+          Impact: item.Impact,
+          CostGoods: item.CostGoods,
+          MissedRevenue: item.MissedRevenue,
+          PercentExisting: item.PercentExisting,
+          PercentNew: item.PercentNew,
+          PercentReactive: item.PercentReactive,
+          NumberVisiting: item.NumberVisiting,
+          NumberNew: item.NumberNew,
+          NumberReactive: item.NumberReactive,
+          ValueVisiting: item.ValueVisiting,
+          ValueNew: item.ValueNew,
+          ValueReactive: item.ValueReactive
+        }));
 
-        console.log('Filtered transactions:', filteredTransactions);
+        console.log('Converted transactions:', convertedTransactions);
 
-        setTransactions(filteredTransactions);
+        setTransactions(convertedTransactions);
 
         // Calculate merchant info
-        const totalRevenue = filteredTransactions.reduce(
+        const totalRevenue = convertedTransactions.reduce(
           (sum, transaction) => sum + parseFloat(transaction.Amount || '0'),
           0
         );
@@ -175,13 +110,13 @@ export const useMerchantData = (linkID: string | null) => {
         setMerchantInfo({
           name: merchantName,
           linkId: linkID,
-          totalTransactions: filteredTransactions.length,
+          totalTransactions: convertedTransactions.length,
           totalRevenue: totalRevenue
         });
 
         toast({
           title: "Dashboard Loaded",
-          description: `Loaded ${filteredTransactions.length} transactions for ${merchantName}`,
+          description: `Loaded ${convertedTransactions.length} analytics records for ${merchantName}`,
         });
 
       } catch (err) {
