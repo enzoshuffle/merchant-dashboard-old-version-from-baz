@@ -6,10 +6,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { MerchantList } from './MerchantList';
 import { MessageManager } from './MessageManager';
+import { TrendThresholds } from './TrendThresholds';
 import { toast } from '@/hooks/use-toast';
 
 export const AdminDashboard = () => {
-  const [activeTab, setActiveTab] = useState<'merchants' | 'messages'>('merchants');
+  const [activeTab, setActiveTab] = useState<'merchants' | 'messages' | 'thresholds'>('merchants');
   const { signOut, user } = useAuth();
 
   const handleSignOut = async () => {
@@ -28,6 +29,12 @@ export const AdminDashboard = () => {
     }
   };
 
+  const tabs = [
+    { id: 'merchants', label: 'Merchant Dashboards', component: <MerchantList /> },
+    { id: 'messages', label: 'Message Management', component: <MessageManager /> },
+    { id: 'thresholds', label: 'Trend Thresholds', component: <TrendThresholds /> },
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50 font-onest">
       <div className="bg-white border-b">
@@ -42,32 +49,25 @@ export const AdminDashboard = () => {
             </div>
           </div>
           <div className="flex space-x-4 mt-4">
-            <button
-              onClick={() => setActiveTab('merchants')}
-              className={`px-4 py-2 rounded-lg font-medium ${
-                activeTab === 'merchants'
-                  ? 'bg-shuffle-teal text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              Merchant Dashboards
-            </button>
-            <button
-              onClick={() => setActiveTab('messages')}
-              className={`px-4 py-2 rounded-lg font-medium ${
-                activeTab === 'messages'
-                  ? 'bg-shuffle-teal text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              Message Management
-            </button>
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  activeTab === tab.id
+                    ? 'bg-shuffle-teal text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto p-6">
-        {activeTab === 'merchants' ? <MerchantList /> : <MessageManager />}
+        {tabs.find(tab => tab.id === activeTab)?.component}
       </div>
     </div>
   );
