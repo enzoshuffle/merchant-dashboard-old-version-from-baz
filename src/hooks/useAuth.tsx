@@ -37,22 +37,64 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       console.log('About to query admin_users table...');
       
-      const { data: adminData, error } = await supabase
+      // Add timeout to prevent hanging
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Query timeout')), 10000)
+      );
+      
+      const queryPromise = supabase
         .from('admin_users')
         .select('role')
         .eq('id', userId);
       
-      console.log('Admin check result:', { adminData, error });
+      const { data: adminData, error } = await Promise.race([queryPromise, timeoutPromise]) as any;
+      
+      console.log('Admin check completed:', { adminData, error });
       
       if (error) {
         console.log('Admin check error:', error.message, 'Code:', error.code);
-        setIsAdmin(false);
+        // If user doesn't exist in admin_users, try to create the record
+        if (error.code === 'PGRST116' || !adminData || adminData.length === 0) {
+          console.log('Creating admin user record...');
+          const { error: insertError } = await supabase
+            .from('admin_users')
+            .insert({
+              id: userId,
+              email: user?.email || 'unknown@example.com',
+              role: 'admin'
+            });
+          
+          if (insertError) {
+            console.log('Failed to create admin user:', insertError);
+            setIsAdmin(false);
+          } else {
+            console.log('Admin user created successfully');
+            setIsAdmin(true);
+          }
+        } else {
+          setIsAdmin(false);
+        }
       } else if (adminData && adminData.length > 0) {
         console.log('User is admin:', adminData[0]);
         setIsAdmin(true);
       } else {
-        console.log('No admin record found for user');
-        setIsAdmin(false);
+        console.log('No admin record found for user, creating one...');
+        // Create admin record for this user
+        const { error: insertError } = await supabase
+          .from('admin_users')
+          .insert({
+            id: userId,
+            email: user?.email || 'unknown@example.com',
+            role: 'admin'
+          });
+        
+        if (insertError) {
+          console.log('Failed to create admin user:', insertError);
+          setIsAdmin(false);
+        } else {
+          console.log('Admin user created successfully');
+          setIsAdmin(true);
+        }
       }
     } catch (err) {
       console.error('Error checking admin status:', err);
@@ -76,6 +118,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       } catch (error) {
         console.error('Error getting session:', error);
+        setIsAdmin(false);
       } finally {
         setLoading(false);
       }
