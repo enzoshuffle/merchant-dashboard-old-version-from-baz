@@ -2,6 +2,8 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend } from 'recharts';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Info } from 'lucide-react';
 
 interface Transaction {
   Date: string;
@@ -88,7 +90,21 @@ export const TransactionChart: React.FC<TransactionChartProps> = ({ transactions
       {/* Chart Section */}
       <div className="bg-white rounded-lg border-0 shadow-sm p-6">
         <div className="mb-6">
-          <h3 className="text-xl font-bold text-gray-900 mb-2">Net Reward Meals Impact</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xl font-bold text-gray-900">Net Reward Meals Impact</h3>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Info className="h-4 w-4 text-gray-400" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>This chart shows the net impact of reward meals on your business, 
+                  including the positive impact from new customers and the costs 
+                  associated with providing rewards.</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
           <p className="text-gray-600">Based on Average Meal Gross Margin of 65%</p>
         </div>
         
@@ -131,13 +147,6 @@ export const TransactionChart: React.FC<TransactionChartProps> = ({ transactions
             />
           </BarChart>
         </ResponsiveContainer>
-        
-        <div className="mt-4 text-right">
-          <div className="inline-flex items-center space-x-2 bg-gray-50 px-4 py-2 rounded-lg">
-            <span className="text-2xl font-bold text-shuffle-purple">£925</span>
-            <span className="text-gray-600 text-sm">Missed revenue from existing customers</span>
-          </div>
-        </div>
       </div>
     </div>
   );

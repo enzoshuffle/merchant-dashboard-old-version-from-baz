@@ -15,7 +15,7 @@ export const MerchantHeader = ({ merchantInfo, linkID }: MerchantHeaderProps) =>
         <h1 className="text-4xl font-bold text-gray-900 mb-2">
           Welcome back, {merchantInfo?.name || 'Merchant'}
         </h1>
-        <p className="text-gray-600 text-lg">Partner Success Dashboard</p>
+        <p className="text-gray-600 text-lg">Merchant Success Dashboard</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
