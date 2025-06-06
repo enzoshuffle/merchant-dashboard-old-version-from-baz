@@ -20,8 +20,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
 
   return (
     <div className="relative w-full h-full flex flex-col">
-      {/* Chart container with fixed height */}
-      <div className="relative h-32 w-full">
+      {/* Chart container with increased height for bigger dial */}
+      <div className="relative h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <defs>
@@ -36,8 +36,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
               cy="100%"
               startAngle={180}
               endAngle={0}
-              innerRadius="40%"
-              outerRadius="90%"
+              innerRadius="45%"
+              outerRadius="100%"
               dataKey="value"
             >
               {data.map((entry, index) => (
@@ -48,7 +48,7 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
         </ResponsiveContainer>
         
         {/* Percentage text positioned in center of dial */}
-        <div className="absolute inset-0 flex items-end justify-center pb-4">
+        <div className="absolute inset-0 flex items-end justify-center pb-8">
           <div className="text-3xl font-bold text-gray-800">
             {percentage.toFixed(1)}%
           </div>
