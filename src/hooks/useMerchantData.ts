@@ -28,7 +28,7 @@ export const useMerchantData = (linkID: string | null) => {
         const data = await fetchMerchantData();
         setMerchantData(data);
 
-        const merchantName = findMerchantByLinkId(data, linkID);
+        const merchantName = await findMerchantByLinkId(data, linkID);
         const convertedTransactions = convertToTransactions(data, merchantName);
         setTransactions(convertedTransactions);
 
