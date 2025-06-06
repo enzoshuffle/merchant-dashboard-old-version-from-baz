@@ -41,21 +41,31 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
     return type === 'investment' ? '#22c55e' : '#ef4444';
   };
 
+  // Transform data to ensure proper structure for horizontal bar chart
+  const chartData = validData.map((item, index) => ({
+    ...item,
+    id: `item-${index}`,
+    displayName: item.name.length > 30 ? item.name.substring(0, 30) + '...' : item.name
+  }));
+
+  console.log('Chart data prepared:', chartData);
+
   return (
     <div className="w-full h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={validData}
+          data={chartData}
           layout="horizontal"
           margin={{ top: 20, right: 40, left: 160, bottom: 20 }}
         >
           <XAxis 
             type="number"
+            domain={[0, 'dataMax']}
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
           />
           <YAxis 
             type="category"
-            dataKey="name"
+            dataKey="displayName"
             width={150}
             tick={{ fontSize: 11 }}
           />
@@ -63,8 +73,12 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
             formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
             labelStyle={{ color: '#374151' }}
           />
-          <Bar dataKey="value" barSize={25}>
-            {validData.map((entry, index) => (
+          <Bar 
+            dataKey="value" 
+            barSize={25}
+            fill="#8884d8"
+          >
+            {chartData.map((entry, index) => (
               <Cell 
                 key={`cell-${index}`} 
                 fill={getBarColor(entry.type)} 
