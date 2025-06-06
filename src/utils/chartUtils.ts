@@ -32,21 +32,25 @@ export const prepareComparisonData = (data: any[]) => {
 export const prepareImpactData = (groupData: any) => {
   console.log('Preparing impact data from groupData:', groupData); // Debug log
   
-  const impactData = [
+  const impactData: Array<{
+    name: string;
+    value: number;
+    type: 'investment' | 'cost';
+  }> = [
     {
       name: 'Investment for Shuffle Meals',
       value: Number(groupData.LoanCompleted) || 0,
-      type: 'investment'
+      type: 'investment' as const
     },
     {
       name: 'Cost of Goods for new customers',
       value: Math.abs(Number(groupData.CostGoods)) || 0,
-      type: 'cost'
+      type: 'cost' as const
     },
     {
       name: 'Missed Revenue to existing customers',
       value: Math.abs(Number(groupData.MissedRevenue)) || 0,
-      type: 'cost'
+      type: 'cost' as const
     }
   ];
   
