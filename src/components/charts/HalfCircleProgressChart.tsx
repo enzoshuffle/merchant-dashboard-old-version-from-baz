@@ -20,8 +20,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
 
   return (
     <div className="relative w-full h-full flex flex-col">
-      {/* Chart section */}
-      <div className="relative flex-1">
+      {/* Chart container with fixed height */}
+      <div className="relative h-32 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <defs>
@@ -33,11 +33,11 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
             <Pie
               data={data}
               cx="50%"
-              cy="75%"
+              cy="100%"
               startAngle={180}
               endAngle={0}
-              innerRadius="50%"
-              outerRadius="95%"
+              innerRadius="40%"
+              outerRadius="90%"
               dataKey="value"
             >
               {data.map((entry, index) => (
@@ -47,16 +47,16 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
           </PieChart>
         </ResponsiveContainer>
         
-        {/* Percentage text centered in dial */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-4xl font-bold text-gray-800 mt-8">
+        {/* Percentage text positioned in center of dial */}
+        <div className="absolute inset-0 flex items-end justify-center pb-4">
+          <div className="text-3xl font-bold text-gray-800">
             {percentage.toFixed(1)}%
           </div>
         </div>
       </div>
       
-      {/* Monetary values section below chart */}
-      <div className="flex justify-center space-x-4 text-lg text-gray-600 pb-4">
+      {/* Monetary values section */}
+      <div className="flex justify-center space-x-6 text-base text-gray-600 mt-2">
         <span>£{completed.toLocaleString()}</span>
         <span>£{total.toLocaleString()}</span>
       </div>
