@@ -22,26 +22,71 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
     console.log('Raw merchant links response:', merchantLinks);
     console.log('Number of merchant links:', merchantLinks?.length || 0);
 
+    // Log the actual structure of the first few items to understand the data format
+    if (merchantLinks && Array.isArray(merchantLinks) && merchantLinks.length > 0) {
+      console.log('First merchant link object:', merchantLinks[0]);
+      console.log('Keys in first object:', Object.keys(merchantLinks[0]));
+      
+      // Check all possible key variations
+      merchantLinks.slice(0, 3).forEach((link, index) => {
+        console.log(`Link ${index}:`, {
+          'Link ID': link['Link ID'],
+          'Link_ID': link['Link_ID'],
+          'linkId': link['linkId'],
+          'linkID': link['linkID'],
+          'Merchant': link['Merchant'],
+          'merchant': link['merchant'],
+          allKeys: Object.keys(link)
+        });
+      });
+    }
+
     if (!merchantLinks || !Array.isArray(merchantLinks) || merchantLinks.length === 0) {
       console.warn('No merchant links data available, falling back to direct matching');
       throw new Error('No merchant links data available');
     }
 
-    // Log all available Link IDs for debugging
-    const availableLinkIds = merchantLinks.map(link => link['Link ID']).filter(Boolean);
-    console.log('Available Link IDs in merchant_links:', availableLinkIds);
+    // Try different possible key names for Link ID
+    const possibleLinkIdKeys = ['Link ID', 'Link_ID', 'linkId', 'linkID', 'link_id'];
+    const possibleMerchantKeys = ['Merchant', 'merchant', 'name', 'Name'];
 
-    // Find the merchant link that matches the provided linkID
-    const matchingLink = merchantLinks.find(
-      (link) => {
-        console.log('Comparing Link ID:', link['Link ID'], 'with target:', linkID);
-        return link['Link ID'] === linkID;
+    let matchingLink = null;
+    let usedLinkIdKey = '';
+    let usedMerchantKey = '';
+
+    // Try each possible key combination
+    for (const linkIdKey of possibleLinkIdKeys) {
+      for (const merchantKey of possibleMerchantKeys) {
+        matchingLink = merchantLinks.find((link) => {
+          const linkValue = link[linkIdKey];
+          console.log(`Checking ${linkIdKey}: "${linkValue}" against target: "${linkID}"`);
+          return linkValue === linkID;
+        });
+        
+        if (matchingLink) {
+          usedLinkIdKey = linkIdKey;
+          usedMerchantKey = merchantKey;
+          break;
+        }
       }
-    );
+      if (matchingLink) break;
+    }
 
     console.log('Matching link found:', matchingLink);
+    console.log('Used Link ID key:', usedLinkIdKey);
+    console.log('Used Merchant key:', usedMerchantKey);
 
     if (!matchingLink) {
+      // Log all available Link IDs for debugging with all possible key names
+      const allAvailableIds = [];
+      for (const linkIdKey of possibleLinkIdKeys) {
+        const ids = merchantLinks.map(link => link[linkIdKey]).filter(Boolean);
+        if (ids.length > 0) {
+          allAvailableIds.push(`${linkIdKey}: [${ids.join(', ')}]`);
+        }
+      }
+      console.log('All available Link IDs by key:', allAvailableIds);
+      
       console.log('No matching link found in merchant_links tab, trying fallback...');
       // Fallback: try to match linkID directly with merchant names in the main data
       const uniqueMerchants = [...new Set(data.map((item) => item.Merchant))];
@@ -52,14 +97,14 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       );
 
       if (!merchantName) {
-        throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${availableLinkIds.join(', ')}. Available merchants: ${uniqueMerchants.join(', ')}`);
+        throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${allAvailableIds.join('; ')}. Available merchants: ${uniqueMerchants.join(', ')}`);
       }
 
       console.log('Found merchant via fallback:', merchantName);
       return merchantName;
     }
 
-    const merchantName = matchingLink.Merchant;
+    const merchantName = matchingLink[usedMerchantKey];
     console.log('Found merchant via Link ID mapping:', merchantName);
     return merchantName;
 
