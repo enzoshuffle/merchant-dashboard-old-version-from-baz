@@ -50,24 +50,28 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
 
   console.log('Chart data prepared:', chartData);
 
+  // Calculate max value for better scaling
+  const maxValue = Math.max(...chartData.map(item => item.value));
+  console.log('Max value for chart:', maxValue);
+
   return (
     <div className="w-full h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
           layout="horizontal"
-          margin={{ top: 20, right: 40, left: 160, bottom: 20 }}
+          margin={{ top: 20, right: 40, left: 140, bottom: 20 }}
         >
           <XAxis 
             type="number"
-            domain={[0, 'dataMax']}
+            domain={[0, maxValue * 1.1]}
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
           />
           <YAxis 
             type="category"
             dataKey="displayName"
-            width={150}
-            tick={{ fontSize: 11 }}
+            width={130}
+            tick={{ fontSize: 10 }}
           />
           <Tooltip
             formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
@@ -75,8 +79,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           />
           <Bar 
             dataKey="value" 
-            barSize={25}
-            fill="#8884d8"
+            barSize={30}
           >
             {chartData.map((entry, index) => (
               <Cell 
