@@ -19,9 +19,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
   ];
 
   return (
-    <div className="relative w-full h-full flex flex-col">
-      {/* Chart container - larger dial that wraps around the percentage */}
-      <div className="relative flex-1 flex items-center justify-center">
+    <div className="relative w-full h-56 flex items-start justify-center">
+      <div className="w-full h-56">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <defs>
@@ -33,10 +32,10 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
             <Pie
               data={data}
               cx="50%"
-              cy="85%"
+              cy="75%"
               startAngle={180}
               endAngle={0}
-              innerRadius="60%"
+              innerRadius="50%"
               outerRadius="90%"
               dataKey="value"
             >
@@ -46,18 +45,13 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
             </Pie>
           </PieChart>
         </ResponsiveContainer>
-        {/* Percentage text centered in the dial */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-3xl font-bold text-gray-800" style={{ marginTop: '40px' }}>
-            {percentage.toFixed(1)}%
-          </div>
-        </div>
       </div>
-      
-      {/* Values below the chart */}
-      <div className="flex justify-center space-x-6 text-lg text-gray-600 pb-2">
-        <span>£{completed.toLocaleString()}</span>
-        <span>£{total.toLocaleString()}</span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center mt-8">
+        <div className="text-4xl font-bold text-gray-800 mb-2">{percentage.toFixed(1)}%</div>
+        <div className="flex space-x-4 text-lg text-gray-600">
+          <span>£{completed.toLocaleString()}</span>
+          <span>£{total.toLocaleString()}</span>
+        </div>
       </div>
     </div>
   );
