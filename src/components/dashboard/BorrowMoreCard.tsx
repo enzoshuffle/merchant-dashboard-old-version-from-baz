@@ -67,7 +67,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
                 Pre-Approved Offers
               </div>
               <div className="text-sm text-white opacity-90">
-                Based on your business performance, you're pre-approved for financing offers
+                Based on your business performance, you're pre-approved to borrow more
               </div>
             </div>
             <Button className="w-full bg-white text-black hover:bg-gray-100">
