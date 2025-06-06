@@ -25,7 +25,7 @@ export const MerchantHeader = ({ merchantInfo, linkID }: MerchantHeaderProps) =>
         <div className="text-center">
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
-              <div className="cursor-help hover:bg-gray-50 p-2 rounded transition-colors">
+              <div className="hover:bg-gray-50 p-2 rounded transition-colors">
                 <p className="text-4xl font-bold text-shuffle-teal mb-2">
                   £{merchantInfo?.fiveMonthShuffleSpend?.toFixed(2) || '0.00'}
                 </p>
@@ -40,7 +40,7 @@ export const MerchantHeader = ({ merchantInfo, linkID }: MerchantHeaderProps) =>
         <div className="text-center">
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
-              <div className="cursor-help hover:bg-gray-50 p-2 rounded transition-colors">
+              <div className="hover:bg-gray-50 p-2 rounded transition-colors">
                 <p className="text-4xl font-bold text-shuffle-teal mb-2">
                   £{merchantInfo?.totalCost?.toFixed(2) || '0.00'}
                 </p>
