@@ -27,28 +27,42 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       throw new Error(`Google Sheets error: ${merchantLinksResponse.error}`);
     }
 
-    // Now we should have proper merchant_links data with "Link ID" and "Merchant" columns
+    // Check if this looks like the main data instead of merchant_links data
     if (Array.isArray(merchantLinksResponse) && merchantLinksResponse.length > 0) {
-      const merchantLinks = merchantLinksResponse as MerchantLink[];
-      console.log('Number of merchant links:', merchantLinks.length);
-      console.log('First merchant link object:', merchantLinks[0]);
-      console.log('Keys in first object:', Object.keys(merchantLinks[0]));
-
-      // Look for the Link ID in the "Link ID" column
-      const matchingLink = merchantLinks.find(link => link['Link ID'] === linkID);
+      const firstItem = merchantLinksResponse[0];
+      const keys = Object.keys(firstItem);
+      console.log('Keys in first object:', keys);
       
-      if (matchingLink && matchingLink.Merchant) {
-        const merchantName = matchingLink.Merchant;
-        console.log('Found merchant via Link ID mapping:', merchantName);
-        return merchantName;
+      // Check if this looks like main data (has Time, Impact, etc.) instead of merchant_links data
+      if (keys.includes('Time') && keys.includes('Impact') && !keys.includes('Link ID')) {
+        console.error('Received main data instead of merchant_links data. Available keys:', keys);
+        throw new Error('Google Apps Script returned main data instead of merchant_links tab. Please check that the merchant_links tab exists and the script is properly deployed.');
+      }
+
+      // Now check if we have the expected merchant_links structure
+      if (keys.includes('Link ID') && keys.includes('Merchant')) {
+        const merchantLinks = merchantLinksResponse as MerchantLink[];
+        console.log('Number of merchant links:', merchantLinks.length);
+        console.log('First merchant link object:', merchantLinks[0]);
+
+        // Look for the Link ID in the "Link ID" column
+        const matchingLink = merchantLinks.find(link => link['Link ID'] === linkID);
+        
+        if (matchingLink && matchingLink.Merchant) {
+          const merchantName = matchingLink.Merchant;
+          console.log('Found merchant via Link ID mapping:', merchantName);
+          return merchantName;
+        } else {
+          console.log('No matching Link ID found in merchant_links data');
+          console.log('Available Link IDs:', merchantLinks.map(link => link['Link ID']).filter(Boolean));
+          throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${merchantLinks.map(link => link['Link ID']).filter(Boolean).join(', ')}`);
+        }
       } else {
-        console.log('No matching Link ID found in merchant_links data');
-        console.log('Available Link IDs:', merchantLinks.map(link => link['Link ID']).filter(Boolean));
-        throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${merchantLinks.map(link => link['Link ID']).filter(Boolean).join(', ')}`);
+        throw new Error(`merchant_links data missing expected columns. Found columns: ${keys.join(', ')}. Expected: Link ID, Merchant`);
       }
     }
 
-    throw new Error('No merchant links data available');
+    throw new Error('No merchant links data available or empty response');
 
   } catch (error) {
     console.error('Error fetching merchant links, falling back to direct matching:', error);
