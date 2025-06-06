@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ImpactBarChart } from '@/components/charts/ImpactBarChart';
+import { SimpleLoanImpactChart } from '@/components/charts/SimpleLoanImpactChart';
 import { GroupData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { prepareImpactData } from '@/utils/chartUtils';
 import { Info } from 'lucide-react';
@@ -18,6 +18,9 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
 }) => {
   const impactData = prepareImpactData(groupData);
   const isPositive = calculatedMetrics.netImpact >= 0;
+
+  console.log('LoanImpactCard - impactData:', impactData);
+  console.log('LoanImpactCard - calculatedMetrics:', calculatedMetrics);
 
   return (
     <Card className="h-full">
@@ -50,7 +53,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
             </div>
           </div>
         </div>
-        <ImpactBarChart data={impactData} />
+        <SimpleLoanImpactChart data={impactData} />
       </CardContent>
     </Card>
   );
