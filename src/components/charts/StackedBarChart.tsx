@@ -42,19 +42,15 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
       </div>
       <ResponsiveContainer width="100%" height="85%">
         <BarChart 
-          layout="horizontal"
           data={data} 
-          margin={{ top: 5, right: 30, left: 60, bottom: 5 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
         >
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
-            type="number"
-            tickFormatter={formatAxisValue}
+            dataKey="month"
           />
           <YAxis 
-            type="category"
-            dataKey="month"
-            width={50}
+            tickFormatter={formatAxisValue}
           />
           <Tooltip
             formatter={(value: number, name: string) => [formatValue(value), name]}
