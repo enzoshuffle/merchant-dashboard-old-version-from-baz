@@ -18,7 +18,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
   const total = groupData.LoanCompleted + groupData.LoanRemaining;
 
   return (
-    <Card className="h-64">
+    <Card className="h-80">
       <CardHeader className="pb-2 pt-3 px-4">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Loan Remaining
