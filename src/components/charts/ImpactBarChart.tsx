@@ -25,37 +25,31 @@ export const ImpactBarChart: React.FC<ImpactBarChartProps> = ({ data }) => {
   }
 
   return (
-    <div className="w-full h-96 p-4">
+    <div className="w-full h-80">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          layout="horizontal"
           data={data}
-          margin={{ top: 20, right: 60, left: 10, bottom: 20 }}
+          layout="horizontal"
+          margin={{ top: 20, right: 30, left: 150, bottom: 20 }}
         >
           <XAxis 
             type="number" 
-            axisLine={true}
-            tickLine={true}
-            tick={{ fontSize: 12 }}
-            tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
             domain={[0, 'dataMax']}
+            tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
           />
           <YAxis 
+            type="category"
             dataKey="name" 
-            type="category" 
-            width={300}
-            axisLine={true}
-            tickLine={true}
-            tick={{ fontSize: 11, textAnchor: 'end' }}
-            interval={0}
+            width={140}
+            tick={{ fontSize: 11 }}
           />
-          <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={40}>
-            {data.map((entry, index) => {
-              console.log(`Bar ${index}:`, entry.name, entry.value, entry.type);
-              return (
-                <Cell key={`cell-${index}`} fill={getColor(entry.type)} />
-              );
-            })}
+          <Bar 
+            dataKey="value" 
+            height={30}
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={getColor(entry.type)} />
+            ))}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
