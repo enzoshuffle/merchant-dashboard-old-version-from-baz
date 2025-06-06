@@ -1,7 +1,20 @@
 import { ApiDataItem, Transaction, MerchantInfo, MerchantLink } from '@/types/merchant';
 
+// Temporary hardcoded mapping while Google Sheets merchant_links tab is not accessible
+const LINK_ID_TO_MERCHANT_MAP: { [key: string]: string } = {
+  'marayw4i3r': 'Maray',
+  // Add other mappings as needed
+};
+
 export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string): Promise<string> => {
   console.log('Looking for Link ID:', linkID);
+  
+  // First try the hardcoded mapping
+  if (LINK_ID_TO_MERCHANT_MAP[linkID]) {
+    const merchantName = LINK_ID_TO_MERCHANT_MAP[linkID];
+    console.log('Found merchant via hardcoded mapping:', merchantName);
+    return merchantName;
+  }
   
   try {
     // Fetch merchant links data from Google Sheets
@@ -21,87 +34,62 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
     console.log('Raw merchant links response:', merchantLinks);
     console.log('Number of merchant links:', merchantLinks?.length || 0);
 
-    // Log the actual structure of the first few items to understand the data format
+    // Check if we actually got merchant links data (should have Link ID columns)
     if (merchantLinks && Array.isArray(merchantLinks) && merchantLinks.length > 0) {
+      const firstItem = merchantLinks[0];
+      const hasLinkIdColumn = Object.keys(firstItem).some(key => 
+        key.toLowerCase().includes('link') && key.toLowerCase().includes('id')
+      );
+      
+      if (!hasLinkIdColumn) {
+        console.warn('Merchant links API returned main analytics data instead of merchant_links tab data');
+        throw new Error('Merchant links tab not accessible');
+      }
+      
       console.log('First merchant link object:', merchantLinks[0]);
       console.log('Keys in first object:', Object.keys(merchantLinks[0]));
-      
-      // Log the ACTUAL column names and their values for the first few records
-      merchantLinks.slice(0, 3).forEach((link, index) => {
-        console.log(`=== RECORD ${index} ===`);
-        console.log('All keys and values:', link);
+
+      // Now try to find the correct column name by looking for our target linkID in ANY column
+      let matchingLink = null;
+      let usedLinkIdKey = '';
+      let usedMerchantKey = '';
+
+      // First, let's see if we can find the linkID in ANY column
+      console.log('Searching for linkID in all columns...');
+      for (const link of merchantLinks) {
         Object.keys(link).forEach(key => {
-          console.log(`"${key}": "${link[key]}"`);
+          if (link[key] === linkID) {
+            console.log(`Found linkID "${linkID}" in column "${key}"`);
+            matchingLink = link;
+            usedLinkIdKey = key;
+          }
         });
-        console.log('==================');
-      });
-    }
+        if (matchingLink) break;
+      }
 
-    if (!merchantLinks || !Array.isArray(merchantLinks) || merchantLinks.length === 0) {
-      console.warn('No merchant links data available, falling back to direct matching');
-      throw new Error('No merchant links data available');
-    }
-
-    // Now try to find the correct column name by looking for our target linkID in ANY column
-    let matchingLink = null;
-    let usedLinkIdKey = '';
-    let usedMerchantKey = '';
-
-    // First, let's see if we can find the linkID in ANY column
-    console.log('Searching for linkID in all columns...');
-    for (const link of merchantLinks) {
-      Object.keys(link).forEach(key => {
-        if (link[key] === linkID) {
-          console.log(`Found linkID "${linkID}" in column "${key}"`);
-          matchingLink = link;
-          usedLinkIdKey = key;
+      // If we found a match, now find the merchant column
+      if (matchingLink) {
+        const possibleMerchantKeys = ['Merchant', 'merchant', 'name', 'Name', 'restaurant', 'Restaurant'];
+        for (const merchantKey of possibleMerchantKeys) {
+          if (matchingLink[merchantKey]) {
+            usedMerchantKey = merchantKey;
+            break;
+          }
         }
-      });
-      if (matchingLink) break;
-    }
+      }
 
-    // If we found a match, now find the merchant column
-    if (matchingLink) {
-      const possibleMerchantKeys = ['Merchant', 'merchant', 'name', 'Name', 'restaurant', 'Restaurant'];
-      for (const merchantKey of possibleMerchantKeys) {
-        if (matchingLink[merchantKey]) {
-          usedMerchantKey = merchantKey;
-          break;
-        }
+      console.log('Matching link found:', matchingLink);
+      console.log('Used Link ID key:', usedLinkIdKey);
+      console.log('Used Merchant key:', usedMerchantKey);
+
+      if (matchingLink && usedMerchantKey) {
+        const merchantName = matchingLink[usedMerchantKey];
+        console.log('Found merchant via Link ID mapping:', merchantName);
+        return merchantName;
       }
     }
 
-    console.log('Matching link found:', matchingLink);
-    console.log('Used Link ID key:', usedLinkIdKey);
-    console.log('Used Merchant key:', usedMerchantKey);
-
-    if (!matchingLink || !usedMerchantKey) {
-      // Log all available values in all columns for debugging
-      console.log('=== ALL DATA FOR DEBUGGING ===');
-      merchantLinks.forEach((link, index) => {
-        console.log(`Record ${index}:`, link);
-      });
-      
-      console.log('No matching link found in merchant_links tab, trying fallback...');
-      // Fallback: try to match linkID directly with merchant names in the main data
-      const uniqueMerchants = [...new Set(data.map((item) => item.Merchant))];
-      console.log('Available merchants for fallback:', uniqueMerchants);
-
-      const merchantName = uniqueMerchants.find(
-        (merchant) => merchant.toLowerCase() === linkID.toLowerCase()
-      );
-
-      if (!merchantName) {
-        throw new Error(`No merchant found for Link ID: "${linkID}". Available merchants: ${uniqueMerchants.join(', ')}`);
-      }
-
-      console.log('Found merchant via fallback:', merchantName);
-      return merchantName;
-    }
-
-    const merchantName = matchingLink[usedMerchantKey];
-    console.log('Found merchant via Link ID mapping:', merchantName);
-    return merchantName;
+    throw new Error('No merchant links data available');
 
   } catch (error) {
     console.error('Error fetching merchant links, falling back to direct matching:', error);
