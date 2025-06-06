@@ -29,15 +29,15 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
       <div className="flex items-center space-x-4 mb-2 text-xs">
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-gradient-teal rounded"></div>
-          <span>New</span>
+          <span className="text-gray-900">New</span>
         </div>
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-gradient-blue-green rounded"></div>
-          <span>Reactivated</span>
+          <span className="text-gray-900">Reactivated</span>
         </div>
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-neutral-warm rounded"></div>
-          <span>Existing</span>
+          <span className="text-gray-900">Existing</span>
         </div>
       </div>
       <ResponsiveContainer width="100%" height="85%">
