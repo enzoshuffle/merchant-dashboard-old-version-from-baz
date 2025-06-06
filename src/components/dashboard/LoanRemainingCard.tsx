@@ -19,7 +19,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
 
   return (
     <Card className="h-64">
-      <CardHeader className="pb-2">
+      <CardHeader className="pb-1">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Loan Remaining
           <TooltipProvider>
@@ -34,7 +34,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
           </TooltipProvider>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center justify-start pt-4 flex-1">
+      <CardContent className="flex flex-col items-center justify-start pt-0 flex-1">
         <HalfCircleProgressChart
           percentage={calculatedMetrics.percentLoanCompleted}
           completed={groupData.LoanCompleted}
