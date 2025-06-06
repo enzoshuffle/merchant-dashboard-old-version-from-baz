@@ -41,11 +41,13 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
     return type === 'investment' ? '#22c55e' : '#ef4444';
   };
 
-  // Transform data to ensure proper structure for horizontal bar chart
+  // Transform data with shorter names for vertical chart
   const chartData = validData.map((item, index) => ({
     ...item,
     id: `item-${index}`,
-    displayName: item.name.length > 30 ? item.name.substring(0, 30) + '...' : item.name
+    shortName: item.name.includes('Investment') ? 'Investment' : 
+               item.name.includes('Cost of Goods') ? 'Cost of Goods' : 
+               'Missed Revenue'
   }));
 
   console.log('Chart data prepared:', chartData);
@@ -59,27 +61,30 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          layout="horizontal"
-          margin={{ top: 20, right: 40, left: 140, bottom: 20 }}
+          margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
         >
           <XAxis 
-            type="number"
-            domain={[0, maxValue * 1.1]}
-            tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
+            dataKey="shortName"
+            angle={-45}
+            textAnchor="end"
+            height={60}
+            interval={0}
+            tick={{ fontSize: 10 }}
           />
           <YAxis 
-            type="category"
-            dataKey="displayName"
-            width={130}
-            tick={{ fontSize: 10 }}
+            tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
+            domain={[0, maxValue * 1.1]}
           />
           <Tooltip
             formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
-            labelStyle={{ color: '#374151' }}
+            labelFormatter={(label) => {
+              const item = chartData.find(d => d.shortName === label);
+              return item ? item.name : label;
+            }}
           />
           <Bar 
             dataKey="value" 
-            barSize={30}
+            barSize={60}
           >
             {chartData.map((entry, index) => (
               <Cell 
