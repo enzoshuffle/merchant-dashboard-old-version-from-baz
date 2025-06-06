@@ -1,3 +1,4 @@
+
 import { ApiDataItem, Transaction, MerchantInfo, MerchantLink } from '@/types/merchant';
 
 export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string): Promise<string> => {
@@ -17,18 +18,19 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       throw new Error(`Failed to fetch merchant links: ${response.status}`);
     }
 
-    const merchantLinks: MerchantLink[] = await response.json();
-    console.log('Raw merchant links response:', merchantLinks);
-    console.log('Number of merchant links:', merchantLinks?.length || 0);
+    const merchantLinksResponse = await response.json();
+    console.log('Raw merchant links response:', merchantLinksResponse);
 
     // Check if we got an error response from the Google Apps Script
-    if (merchantLinks && !Array.isArray(merchantLinks) && merchantLinks.error) {
-      console.error('Google Apps Script error:', merchantLinks.error);
-      throw new Error(`Google Sheets error: ${merchantLinks.error}`);
+    if (merchantLinksResponse && typeof merchantLinksResponse === 'object' && 'error' in merchantLinksResponse) {
+      console.error('Google Apps Script error:', merchantLinksResponse.error);
+      throw new Error(`Google Sheets error: ${merchantLinksResponse.error}`);
     }
 
     // Now we should have proper merchant_links data with "Link ID" and "Merchant" columns
-    if (merchantLinks && Array.isArray(merchantLinks) && merchantLinks.length > 0) {
+    if (Array.isArray(merchantLinksResponse) && merchantLinksResponse.length > 0) {
+      const merchantLinks = merchantLinksResponse as MerchantLink[];
+      console.log('Number of merchant links:', merchantLinks.length);
       console.log('First merchant link object:', merchantLinks[0]);
       console.log('Keys in first object:', Object.keys(merchantLinks[0]));
 
