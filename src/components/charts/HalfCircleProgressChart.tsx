@@ -29,8 +29,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
               cy="75%"
               startAngle={180}
               endAngle={0}
-              innerRadius="35%"
-              outerRadius="75%"
+              innerRadius="50%"
+              outerRadius="90%"
               dataKey="value"
             >
               {data.map((entry, index) => (
