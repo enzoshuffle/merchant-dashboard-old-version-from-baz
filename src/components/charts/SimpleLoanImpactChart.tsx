@@ -57,11 +57,11 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   console.log('Max value for chart:', maxValue);
 
   return (
-    <div className="w-full h-full min-w-0 overflow-hidden">
+    <div className="w-full h-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 10, right: 10, left: 10, bottom: 40 }}
+          margin={{ top: 40, right: 10, left: 10, bottom: 40 }}
         >
           <defs>
             <linearGradient id="gradient-pink-blue" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -89,6 +89,8 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
               const item = chartData.find(d => d.shortName === label);
               return item ? item.name : label;
             }}
+            allowEscapeViewBox={{ x: false, y: true }}
+            position={{ x: undefined, y: undefined }}
           />
           <Bar 
             dataKey="value"

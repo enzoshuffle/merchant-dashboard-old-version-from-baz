@@ -51,7 +51,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
               <span className="text-base text-gray-600">{isPositive ? 'Benefit' : 'Cost'}</span>
             </div>
           </div>
-          <div className="flex-1 h-full min-w-0 overflow-hidden">
+          <div className="flex-1 h-full min-w-0">
             <SimpleLoanImpactChart data={impactData} />
           </div>
         </div>
