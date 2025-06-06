@@ -52,11 +52,13 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <StackedBarChart 
             data={customerNumberData} 
-            title="Customer Numbers" 
+            title="Customer Numbers"
+            showCurrency={false}
           />
           <StackedBarChart 
             data={customerValueData} 
-            title="Customer Values" 
+            title="Customer Values"
+            showCurrency={true}
           />
           <ComparisonBarChart data={comparisonData} />
         </div>
