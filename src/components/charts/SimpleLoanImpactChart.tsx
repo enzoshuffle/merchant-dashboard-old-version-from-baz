@@ -38,7 +38,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   }
 
   const getBarColor = (type: string) => {
-    return type === 'investment' ? '#22c55e' : '#ef4444';
+    return type === 'investment' ? 'url(#gradient-pink-blue)' : '#FEF0FB';
   };
 
   // Transform data with shorter names for vertical chart
@@ -63,6 +63,12 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           data={chartData}
           margin={{ top: 10, right: 10, left: 10, bottom: 40 }}
         >
+          <defs>
+            <linearGradient id="gradient-pink-blue" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#FF00C8" />
+              <stop offset="100%" stopColor="#527FFF" />
+            </linearGradient>
+          </defs>
           <XAxis 
             dataKey="shortName"
             angle={-45}

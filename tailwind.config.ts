@@ -74,12 +74,32 @@ export default {
 						start: '#6366F1',
 						end: '#8B5CF6'
 					}
-				}
+				},
+				// Custom gradient colors
+				'gradient-pink-blue': {
+					start: '#FF00C8',
+					end: '#527FFF'
+				},
+				'gradient-teal': {
+					start: '#14B8A6',
+					end: '#07879E'
+				},
+				'gradient-blue-green': {
+					start: '#527FFF',
+					end: '#C7FAC9'
+				},
+				'light-pink': '#FEF0FB',
+				'neutral-warm': '#D3CCC5'
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
+			},
+			backgroundImage: {
+				'gradient-pink-blue': 'linear-gradient(to right, #FF00C8, #527FFF)',
+				'gradient-teal': 'linear-gradient(to right, #14B8A6, #07879E)',
+				'gradient-blue-green': 'linear-gradient(to right, #527FFF, #C7FAC9)'
 			},
 			keyframes: {
 				'accordion-down': {

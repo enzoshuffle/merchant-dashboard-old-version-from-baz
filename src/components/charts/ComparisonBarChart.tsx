@@ -20,11 +20,11 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({ data }) 
       <h4 className="text-sm font-medium text-gray-700 mb-2">Value Comparison</h4>
       <div className="flex items-center space-x-4 mb-2 text-xs">
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gray-400 rounded"></div>
+          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
           <span>Value Before</span>
         </div>
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-blue-600 rounded"></div>
+          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
           <span>Value After</span>
         </div>
       </div>
@@ -33,6 +33,12 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({ data }) 
           data={data} 
           margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
         >
+          <defs>
+            <linearGradient id="gradient-after" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#14B8A6" />
+              <stop offset="100%" stopColor="#07879E" />
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey="month"
@@ -44,8 +50,8 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({ data }) 
             formatter={(value: number, name: string) => [formatValue(value), name]}
             labelFormatter={(label) => `Month: ${label}`}
           />
-          <Bar dataKey="before" fill="#9ca3af" />
-          <Bar dataKey="after" fill="#2563eb" />
+          <Bar dataKey="before" fill="#D3CCC5" />
+          <Bar dataKey="after" fill="url(#gradient-after)" />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -14,7 +14,7 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
   total
 }) => {
   const data = [
-    { name: 'Completed', value: percentage, color: '#22c55e' },
+    { name: 'Completed', value: percentage, color: 'url(#gradient-pink-blue)' },
     { name: 'Remaining', value: 100 - percentage, color: '#f3f4f6' }
   ];
 
@@ -23,6 +23,12 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
       <div className="w-full h-56">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
+            <defs>
+              <linearGradient id="gradient-pink-blue" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#FF00C8" />
+                <stop offset="100%" stopColor="#527FFF" />
+              </linearGradient>
+            </defs>
             <Pie
               data={data}
               cx="50%"
