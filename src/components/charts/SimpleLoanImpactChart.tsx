@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, Tooltip } from 'recharts';
 
 interface SimpleLoanImpactChartProps {
   data: Array<{
@@ -11,12 +11,28 @@ interface SimpleLoanImpactChartProps {
 }
 
 export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ data }) => {
-  console.log('SimpleLoanImpactChart data:', data);
+  console.log('SimpleLoanImpactChart received data:', data);
+  console.log('Data length:', data?.length);
+  console.log('First item:', data?.[0]);
 
   if (!data || data.length === 0) {
+    console.log('No data available for chart');
     return (
       <div className="w-full h-64 flex items-center justify-center">
         <p className="text-gray-500">No impact data available</p>
+      </div>
+    );
+  }
+
+  // Filter out any items with zero or invalid values
+  const validData = data.filter(item => item.value > 0);
+  console.log('Valid data after filtering:', validData);
+
+  if (validData.length === 0) {
+    console.log('No valid data after filtering');
+    return (
+      <div className="w-full h-64 flex items-center justify-center">
+        <p className="text-gray-500">No valid impact data to display</p>
       </div>
     );
   }
@@ -29,22 +45,26 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
     <div className="w-full h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={data}
+          data={validData}
           layout="horizontal"
-          margin={{ top: 20, right: 40, left: 200, bottom: 20 }}
+          margin={{ top: 20, right: 40, left: 160, bottom: 20 }}
         >
           <XAxis 
             type="number"
-            tickFormatter={(value) => `£${Math.round(value / 1000)}k`}
+            tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
           />
           <YAxis 
             type="category"
             dataKey="name"
-            width={180}
-            tick={{ fontSize: 12 }}
+            width={150}
+            tick={{ fontSize: 11 }}
           />
-          <Bar dataKey="value" barSize={30}>
-            {data.map((entry, index) => (
+          <Tooltip
+            formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
+            labelStyle={{ color: '#374151' }}
+          />
+          <Bar dataKey="value" barSize={25}>
+            {validData.map((entry, index) => (
               <Cell 
                 key={`cell-${index}`} 
                 fill={getBarColor(entry.type)} 
