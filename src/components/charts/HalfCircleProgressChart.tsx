@@ -19,18 +19,18 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
   ];
 
   return (
-    <div className="relative w-full max-w-xs h-48">
-      <div className="w-full h-full">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-          <PieChart width={240} height={192}>
+    <div className="relative w-full h-48 flex items-center justify-center">
+      <div className="w-full h-full max-w-xs">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
             <Pie
               data={data}
               cx="50%"
               cy="90%"
               startAngle={180}
               endAngle={0}
-              innerRadius={80}
-              outerRadius={120}
+              innerRadius="40%"
+              outerRadius="60%"
               dataKey="value"
             >
               {data.map((entry, index) => (
