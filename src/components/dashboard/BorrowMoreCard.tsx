@@ -16,12 +16,12 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
-        <CardTitle className="text-lg font-semibold flex items-center gap-2">
+        <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Borrow More
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger>
-                <Info className="h-4 w-4 text-gray-500" />
+                <Info className="h-6 w-6 text-gray-500" />
               </TooltipTrigger>
               <TooltipContent>
                 <p>Check your borrowing eligibility</p>
@@ -30,29 +30,29 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
           </TooltipProvider>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="flex flex-col h-full justify-between">
         {isPreapproved ? (
           <>
-            <div className="text-center">
-              <div className="text-lg font-medium text-gray-700 mb-2">
+            <div className="text-center flex-grow flex flex-col justify-center">
+              <div className="text-xl font-medium text-gray-700 mb-2">
                 You are pre-approved for
               </div>
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-3xl font-bold text-green-600">
                 £{groupData.PreapprovedLoan.toLocaleString()}
               </div>
             </div>
-            <Button className="w-full bg-green-600 hover:bg-green-700">
+            <Button className="w-full bg-green-600 hover:bg-green-700 mt-4">
               Apply Now
             </Button>
           </>
         ) : (
           <>
-            <div className="text-center">
-              <div className="text-lg font-medium text-gray-700 mb-4">
+            <div className="text-center flex-grow flex flex-col justify-center">
+              <div className="text-xl font-medium text-gray-700">
                 You are not pre-approved to borrow more
               </div>
             </div>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full mt-4">
               Learn More
             </Button>
           </>

@@ -40,20 +40,22 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-5xl font-bold text-blue-600">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex-shrink-0">
+            <div className="text-4xl font-bold text-blue-600">
               {calculatedMetrics.loanROI.toFixed(1)}%
             </div>
-            <div className="text-2xl font-semibold">
+            <div className="text-xl font-semibold">
               £{Math.abs(calculatedMetrics.netImpact).toLocaleString()}
             </div>
-            <div className="text-lg text-gray-600">
+            <div className="text-sm text-gray-600">
               {isPositive ? 'Benefit' : 'Cost'}
             </div>
           </div>
+          <div className="flex-1 h-48">
+            <SimpleLoanImpactChart data={impactData} />
+          </div>
         </div>
-        <SimpleLoanImpactChart data={impactData} />
       </CardContent>
     </Card>
   );

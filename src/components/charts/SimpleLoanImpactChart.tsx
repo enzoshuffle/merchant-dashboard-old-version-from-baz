@@ -18,7 +18,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   if (!data || data.length === 0) {
     console.log('No data available for chart');
     return (
-      <div className="w-full h-64 flex items-center justify-center">
+      <div className="w-full h-full flex items-center justify-center">
         <p className="text-gray-500">No impact data available</p>
       </div>
     );
@@ -31,7 +31,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   if (validData.length === 0) {
     console.log('No valid data after filtering');
     return (
-      <div className="w-full h-64 flex items-center justify-center">
+      <div className="w-full h-full flex items-center justify-center">
         <p className="text-gray-500">No valid impact data to display</p>
       </div>
     );
@@ -57,23 +57,24 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   console.log('Max value for chart:', maxValue);
 
   return (
-    <div className="w-full h-64">
+    <div className="w-full h-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+          margin={{ top: 10, right: 10, left: 10, bottom: 40 }}
         >
           <XAxis 
             dataKey="shortName"
             angle={-45}
             textAnchor="end"
-            height={60}
+            height={40}
             interval={0}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 8 }}
           />
           <YAxis 
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
             domain={[0, maxValue * 1.1]}
+            tick={{ fontSize: 8 }}
           />
           <Tooltip
             formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
@@ -84,7 +85,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           />
           <Bar 
             dataKey="value" 
-            barSize={60}
+            barSize={30}
           >
             {chartData.map((entry, index) => (
               <Cell 
