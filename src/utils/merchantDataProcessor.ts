@@ -8,7 +8,7 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
     // Fetch merchant links data from Google Sheets using the new deployment URL
     console.log('Attempting to fetch merchant links from Google Sheets...');
     const response = await fetch(
-      'https://script.google.com/macros/s/AKfycbwzCXyg2LuKZHEzaeeyAlmoWnEH3jtZU2ey80JCArdCy67OiY5HWAkWM9HpXIalVJES/exec?tab=merchant_links'
+      'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec?tab=merchant_links'
     );
 
     console.log('Merchant links response status:', response.status);

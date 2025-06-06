@@ -9,7 +9,7 @@ export interface TrendMessage {
 
 export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
   const response = await fetch(
-    'https://script.google.com/macros/s/AKfycbwzCXyg2LuKZHEzaeeyAlmoWnEH3jtZU2ey80JCArdCy67OiY5HWAkWM9HpXIalVJES/exec'
+    'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec'
   );
 
   if (!response.ok) {
@@ -27,7 +27,7 @@ export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
   // or create a separate endpoint for the trend_messages tab
   try {
     const response = await fetch(
-      'https://script.google.com/macros/s/AKfycbwzCXyg2LuKZHEzaeeyAlmoWnEH3jtZU2ey80JCArdCy67OiY5HWAkWM9HpXIalVJES/exec?tab=trend_messages'
+      'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec?tab=trend_messages'
     );
 
     if (!response.ok) {
