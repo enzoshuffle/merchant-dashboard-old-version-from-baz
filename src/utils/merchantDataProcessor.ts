@@ -1,4 +1,3 @@
-
 import { ApiDataItem, Transaction, MerchantInfo, MerchantLink } from '@/types/merchant';
 
 export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string): Promise<string> => {
@@ -27,17 +26,14 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       console.log('First merchant link object:', merchantLinks[0]);
       console.log('Keys in first object:', Object.keys(merchantLinks[0]));
       
-      // Check all possible key variations
+      // Log the ACTUAL column names and their values for the first few records
       merchantLinks.slice(0, 3).forEach((link, index) => {
-        console.log(`Link ${index}:`, {
-          'Link ID': link['Link ID'],
-          'Link_ID': link['Link_ID'],
-          'linkId': link['linkId'],
-          'linkID': link['linkID'],
-          'Merchant': link['Merchant'],
-          'merchant': link['merchant'],
-          allKeys: Object.keys(link)
+        console.log(`=== RECORD ${index} ===`);
+        console.log('All keys and values:', link);
+        Object.keys(link).forEach(key => {
+          console.log(`"${key}": "${link[key]}"`);
         });
+        console.log('==================');
       });
     }
 
@@ -46,46 +42,45 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       throw new Error('No merchant links data available');
     }
 
-    // Try different possible key names for Link ID
-    const possibleLinkIdKeys = ['Link ID', 'Link_ID', 'linkId', 'linkID', 'link_id'];
-    const possibleMerchantKeys = ['Merchant', 'merchant', 'name', 'Name'];
-
+    // Now try to find the correct column name by looking for our target linkID in ANY column
     let matchingLink = null;
     let usedLinkIdKey = '';
     let usedMerchantKey = '';
 
-    // Try each possible key combination
-    for (const linkIdKey of possibleLinkIdKeys) {
+    // First, let's see if we can find the linkID in ANY column
+    console.log('Searching for linkID in all columns...');
+    for (const link of merchantLinks) {
+      Object.keys(link).forEach(key => {
+        if (link[key] === linkID) {
+          console.log(`Found linkID "${linkID}" in column "${key}"`);
+          matchingLink = link;
+          usedLinkIdKey = key;
+        }
+      });
+      if (matchingLink) break;
+    }
+
+    // If we found a match, now find the merchant column
+    if (matchingLink) {
+      const possibleMerchantKeys = ['Merchant', 'merchant', 'name', 'Name', 'restaurant', 'Restaurant'];
       for (const merchantKey of possibleMerchantKeys) {
-        matchingLink = merchantLinks.find((link) => {
-          const linkValue = link[linkIdKey];
-          console.log(`Checking ${linkIdKey}: "${linkValue}" against target: "${linkID}"`);
-          return linkValue === linkID;
-        });
-        
-        if (matchingLink) {
-          usedLinkIdKey = linkIdKey;
+        if (matchingLink[merchantKey]) {
           usedMerchantKey = merchantKey;
           break;
         }
       }
-      if (matchingLink) break;
     }
 
     console.log('Matching link found:', matchingLink);
     console.log('Used Link ID key:', usedLinkIdKey);
     console.log('Used Merchant key:', usedMerchantKey);
 
-    if (!matchingLink) {
-      // Log all available Link IDs for debugging with all possible key names
-      const allAvailableIds = [];
-      for (const linkIdKey of possibleLinkIdKeys) {
-        const ids = merchantLinks.map(link => link[linkIdKey]).filter(Boolean);
-        if (ids.length > 0) {
-          allAvailableIds.push(`${linkIdKey}: [${ids.join(', ')}]`);
-        }
-      }
-      console.log('All available Link IDs by key:', allAvailableIds);
+    if (!matchingLink || !usedMerchantKey) {
+      // Log all available values in all columns for debugging
+      console.log('=== ALL DATA FOR DEBUGGING ===');
+      merchantLinks.forEach((link, index) => {
+        console.log(`Record ${index}:`, link);
+      });
       
       console.log('No matching link found in merchant_links tab, trying fallback...');
       // Fallback: try to match linkID directly with merchant names in the main data
@@ -97,7 +92,7 @@ export const findMerchantByLinkId = async (data: ApiDataItem[], linkID: string):
       );
 
       if (!merchantName) {
-        throw new Error(`No merchant found for Link ID: "${linkID}". Available Link IDs: ${allAvailableIds.join('; ')}. Available merchants: ${uniqueMerchants.join(', ')}`);
+        throw new Error(`No merchant found for Link ID: "${linkID}". Available merchants: ${uniqueMerchants.join(', ')}`);
       }
 
       console.log('Found merchant via fallback:', merchantName);
