@@ -1,0 +1,66 @@
+
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { StackedBarChart } from '@/components/charts/StackedBarChart';
+import { ComparisonBarChart } from '@/components/charts/ComparisonBarChart';
+import { BrandData } from '@/types/merchant';
+import { prepareStackedBarData, prepareComparisonData } from '@/utils/chartUtils';
+import { Info } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
+interface BrandPerformanceTableProps {
+  brandName: string;
+  data: BrandData[];
+}
+
+export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
+  brandName,
+  data
+}) => {
+  if (!data || data.length === 0) {
+    return (
+      <Card className="w-full">
+        <CardContent className="p-6 text-center text-gray-500">
+          No data available for {brandName}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const customerNumberData = prepareStackedBarData(data, 'Number');
+  const customerValueData = prepareStackedBarData(data, 'Value');
+  const comparisonData = prepareComparisonData(data);
+
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle className="text-xl font-semibold text-gray-700 flex items-center gap-2">
+          {brandName} Performance
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger>
+                <Info className="h-4 w-4 text-gray-500" />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Monthly performance data for {brandName}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <StackedBarChart 
+            data={customerNumberData} 
+            title="Customer Numbers" 
+          />
+          <StackedBarChart 
+            data={customerValueData} 
+            title="Customer Values" 
+          />
+          <ComparisonBarChart data={comparisonData} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
