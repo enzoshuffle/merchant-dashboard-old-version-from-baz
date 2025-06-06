@@ -9,7 +9,7 @@ export interface TrendMessage {
 
 export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
   const response = await fetch(
-    'https://script.googleusercontent.com/a/macros/shuffle.finance/echo?user_content_key=AehSKLhCvm5dH7EuoZxLs9WUtYljqlAMCi1DJxoECnnR66MjEmjhlmW9IA7HcOsxHvQZpK1ZYjMUvNcKlMzkJ8NwuuKJEXbqF8FaCE2Mo-dinnHxsyzV1FVvrYWOWtzS5tKGEQXyfED-uyCwW-hGICyk85R9wyyWNVFrn9J0GZfHLMav7xpNw6a2OtQvkH_E6_3NMf6wdXdVkX_I7jofF6Q5FezeruuzdckiFmbewMoFDk2-WFYCLo-2mVNlNeBK6qNvboLLfpPE-FCGCvL3es2CTWii0m-k2uR-JeoQf4rHMipbE_CqYc-WYOZaV3_ktA&lib=MR7Kc_td7vgARHklAwC7OQjcvJKTt5_5m'
+    'https://script.google.com/macros/s/AKfycbwzCXyg2LuKZHEzaeeyAlmoWnEH3jtZU2ey80JCArdCy67OiY5HWAkWM9HpXIalVJES/exec'
   );
 
   if (!response.ok) {
@@ -27,7 +27,7 @@ export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
   // or create a separate endpoint for the trend_messages tab
   try {
     const response = await fetch(
-      'https://script.googleusercontent.com/a/macros/shuffle.finance/echo?user_content_key=AehSKLhCvm5dH7EuoZxLs9WUtYljqlAMCi1DJxoECnnR66MjEmjhlmW9IA7HcOsxHvQZpK1ZYjMUvNcKlMzkJ8NwuuKJEXbqF8FaCE2Mo-dinnHxsyzV1FVvrYWOWtzS5tKGEQXyfED-uyCwW-hGICyk85R9wyyWNVFrn9J0GZfHLMav7xpNw6a2OtQvkH_E6_3NMf6wdXdVkX_I7jofF6Q5FezeruuzdckiFmbewMoFDk2-WFYCLo-2mVNlNeBK6qNvboLLfpPE-FCGCvL3es2CTWii0m-k2uR-JeoQf4rHMipbE_CqYc-WYOZaV3_ktA&lib=MR7Kc_td7vgARHklAwC7OQjcvJKTt5_5m&tab=trend_messages'
+      'https://script.google.com/macros/s/AKfycbwzCXyg2LuKZHEzaeeyAlmoWnEH3jtZU2ey80JCArdCy67OiY5HWAkWM9HpXIalVJES/exec?tab=trend_messages'
     );
 
     if (!response.ok) {
