@@ -37,3 +37,39 @@ export interface ApiDataItem {
   ValueNew: number;
   ValueReactive: number;
 }
+
+// New type definitions for the restructured dashboard
+export interface GroupData {
+  Merchant: string;
+  LoanCompleted: number;
+  LoanRemaining: number;
+  Preapproved: string;
+  PreapprovedLoan: number;
+  CostGoods: number;
+  MissedRevenue: number;
+}
+
+export interface GroupMapping {
+  Merchant: string;
+  Brand: string;
+}
+
+export interface BrandData {
+  [key: string]: any; // Raw monthly data with flexible structure
+}
+
+export interface MerchantDashboardData {
+  merchantName: string;
+  linkId: string;
+  groupData: GroupData;
+  brands: {
+    brandName: string;
+    data: BrandData[];
+  }[];
+}
+
+export interface CalculatedMerchantMetrics {
+  percentLoanCompleted: number;
+  netImpact: number;
+  loanROI: number;
+}

@@ -1,20 +1,19 @@
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from '@/hooks/use-toast';
-import { DashboardStats } from '@/components/dashboard/DashboardStats';
-import { TransactionChart } from '@/components/dashboard/TransactionChart';
-import { MerchantHeader } from '@/components/dashboard/MerchantHeader';
-import { useMerchantData } from '@/hooks/useMerchantData';
+import { MerchantDataTable } from '@/components/dashboard/MerchantDataTable';
+import { PreapprovalSection } from '@/components/dashboard/PreapprovalSection';
+import { BrandDataSection } from '@/components/dashboard/BrandDataSection';
+import { useNewMerchantData } from '@/hooks/useNewMerchantData';
 
 const Index = () => {
   const [searchParams] = useSearchParams();
   const linkID = searchParams.get('linkID');
   
-  const { merchantData, transactions, loading, error, merchantInfo } = useMerchantData(linkID);
+  const { dashboardData, calculatedMetrics, loading, error } = useNewMerchantData(linkID);
 
   if (!linkID) {
     return (
@@ -42,13 +41,13 @@ const Index = () => {
     return (
       <div className="min-h-screen bg-gray-50 p-6 font-onest">
         <div className="max-w-7xl mx-auto space-y-6">
+          <Skeleton className="h-32 w-full" />
           <Skeleton className="h-20 w-full" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-32" />
+              <Skeleton key={i} className="h-64 w-full" />
             ))}
           </div>
-          <Skeleton className="h-96 w-full" />
         </div>
       </div>
     );
@@ -78,14 +77,33 @@ const Index = () => {
     );
   }
 
+  if (!dashboardData || !calculatedMetrics) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center font-onest">
+        <Card className="w-full max-w-md mx-4 border-0 shadow-lg">
+          <CardContent className="text-center p-6">
+            <p className="text-gray-600">No data available for this merchant.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 font-onest">
       <div className="max-w-7xl mx-auto p-6 space-y-8">
-        <MerchantHeader merchantInfo={merchantInfo} linkID={linkID} />
+        {/* Merchant Data Table */}
+        <MerchantDataTable 
+          merchantName={dashboardData.merchantName}
+          groupData={dashboardData.groupData}
+          calculatedMetrics={calculatedMetrics}
+        />
         
-        <DashboardStats transactions={transactions} />
+        {/* Preapproval Section (conditional) */}
+        <PreapprovalSection groupData={dashboardData.groupData} />
         
-        <TransactionChart transactions={transactions} />
+        {/* Brand Data Section */}
+        <BrandDataSection brands={dashboardData.brands} />
       </div>
     </div>
   );

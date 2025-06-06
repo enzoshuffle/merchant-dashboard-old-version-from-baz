@@ -1,5 +1,5 @@
 
-import { ApiDataItem } from '@/types/merchant';
+import { ApiDataItem, GroupData, GroupMapping, BrandData } from '@/types/merchant';
 
 export interface TrendMessage {
   metric_type: string;
@@ -7,10 +7,10 @@ export interface TrendMessage {
   message: string;
 }
 
+const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
+
 export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
-  const response = await fetch(
-    'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec'
-  );
+  const response = await fetch(BASE_URL);
 
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
@@ -21,14 +21,60 @@ export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
   return data;
 };
 
-export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
-  // For now, using the same endpoint but in a real implementation,
-  // you would modify the Google Apps Script to handle a parameter for different tabs
-  // or create a separate endpoint for the trend_messages tab
+export const fetchGroupData = async (): Promise<GroupData[]> => {
   try {
-    const response = await fetch(
-      'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec?tab=trend_messages'
-    );
+    const response = await fetch(`${BASE_URL}?tab=group_data`);
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch group data: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('Fetched group data:', data);
+    return data;
+  } catch (error) {
+    console.error('Error fetching group data:', error);
+    throw error;
+  }
+};
+
+export const fetchGroupMapping = async (): Promise<GroupMapping[]> => {
+  try {
+    const response = await fetch(`${BASE_URL}?tab=group_mapping`);
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch group mapping: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('Fetched group mapping:', data);
+    return data;
+  } catch (error) {
+    console.error('Error fetching group mapping:', error);
+    throw error;
+  }
+};
+
+export const fetchBrandData = async (brandName: string): Promise<BrandData[]> => {
+  try {
+    const response = await fetch(`${BASE_URL}?tab=${encodeURIComponent(brandName)}`);
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch brand data for ${brandName}: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log(`Fetched brand data for ${brandName}:`, data);
+    return data;
+  } catch (error) {
+    console.error(`Error fetching brand data for ${brandName}:`, error);
+    throw error;
+  }
+};
+
+export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
+  try {
+    const response = await fetch(`${BASE_URL}?tab=trend_messages`);
 
     if (!response.ok) {
       console.warn('Could not fetch trend messages from Google Sheets, using fallback');
@@ -37,8 +83,6 @@ export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
 
     const data = await response.json();
     console.log('Fetched trend messages:', data);
-    
-    // Assuming the Google Sheets returns an array of objects with the required structure
     return data;
   } catch (error) {
     console.warn('Error fetching trend messages, using fallback:', error);
@@ -46,7 +90,6 @@ export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
   }
 };
 
-// Fallback messages if Google Sheets is not available or doesn't have the trend_messages tab
 const getDefaultTrendMessages = (): TrendMessage[] => [
   { metric_type: 'weekly_spend', trend_condition: 'positive', message: 'Excellent spending performance this week!' },
   { metric_type: 'weekly_spend', trend_condition: 'negative', message: 'Spending is below target this week.' },
