@@ -14,14 +14,24 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
   const isPreapproved = groupData.Preapproved === 'Yes';
 
   return (
-    <Card className="h-80 flex flex-col">
-      <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
+    <Card className={`h-80 flex flex-col relative overflow-hidden ${isPreapproved ? 'text-white' : ''}`}>
+      {isPreapproved && (
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: 'url(/lovable-uploads/c9f9ad52-81a2-4f72-8d69-3c99824abfee.png)'
+          }}
+        />
+      )}
+      <div className={`absolute inset-0 ${isPreapproved ? 'bg-black bg-opacity-40' : ''}`} />
+      
+      <CardHeader className={`pb-2 pt-3 px-4 flex-shrink-0 relative z-10 ${isPreapproved ? 'text-white' : ''}`}>
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Borrow More
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger>
-                <Info className="h-6 w-6 text-gray-500" />
+                <Info className={`h-6 w-6 ${isPreapproved ? 'text-white' : 'text-gray-500'}`} />
               </TooltipTrigger>
               <TooltipContent>
                 <p>Check your borrowing eligibility</p>
@@ -30,19 +40,38 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
           </TooltipProvider>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col justify-between flex-1 p-4">
+      <CardContent className="flex flex-col justify-between flex-1 p-4 relative z-10">
         {isPreapproved ? (
           <>
-            <div className="text-center flex-grow flex flex-col justify-center">
-              <div className="text-lg font-medium text-gray-700 mb-2">
-                You are pre-approved for
+            <div className="text-center flex-grow flex flex-col justify-center items-center">
+              <div 
+                className="inline-block px-6 py-3 rounded-full mb-4"
+                style={{
+                  backgroundColor: '#257235C2',
+                  opacity: 0.75
+                }}
+              >
+                <div 
+                  className="text-2xl font-bold"
+                  style={{
+                    background: 'linear-gradient(45deg, #FFEA00, #0FE619)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
+                  }}
+                >
+                  £{groupData.PreapprovedLoan.toLocaleString()}
+                </div>
               </div>
-              <div className="text-2xl font-bold text-green-600">
-                £{groupData.PreapprovedLoan.toLocaleString()}
+              <div className="text-lg font-medium text-white mb-2">
+                Pre-Approved Offers
+              </div>
+              <div className="text-sm text-white opacity-90">
+                Based on your business performance, you're pre-approved for financing offers
               </div>
             </div>
-            <Button className="w-full bg-green-600 hover:bg-green-700">
-              Apply Now
+            <Button className="w-full bg-white text-black hover:bg-gray-100">
+              See Offer →
             </Button>
           </>
         ) : (
