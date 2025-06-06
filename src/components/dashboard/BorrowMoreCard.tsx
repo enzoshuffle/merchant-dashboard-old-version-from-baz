@@ -14,8 +14,8 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
   const isPreapproved = groupData.Preapproved === 'Yes';
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-2">
+    <Card className="h-80 flex flex-col">
+      <CardHeader className="pb-2 flex-shrink-0">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Borrow More
           <TooltipProvider>
@@ -30,29 +30,29 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
           </TooltipProvider>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col h-full justify-between">
+      <CardContent className="flex flex-col justify-between flex-1 p-4">
         {isPreapproved ? (
           <>
             <div className="text-center flex-grow flex flex-col justify-center">
-              <div className="text-xl font-medium text-gray-700 mb-2">
+              <div className="text-lg font-medium text-gray-700 mb-2">
                 You are pre-approved for
               </div>
-              <div className="text-3xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-green-600">
                 £{groupData.PreapprovedLoan.toLocaleString()}
               </div>
             </div>
-            <Button className="w-full bg-green-600 hover:bg-green-700 mt-4">
+            <Button className="w-full bg-green-600 hover:bg-green-700">
               Apply Now
             </Button>
           </>
         ) : (
           <>
             <div className="text-center flex-grow flex flex-col justify-center">
-              <div className="text-xl font-medium text-gray-700">
+              <div className="text-lg font-medium text-gray-700">
                 You are not pre-approved to borrow more
               </div>
             </div>
-            <Button variant="outline" className="w-full mt-4">
+            <Button variant="outline" className="w-full">
               Learn More
             </Button>
           </>

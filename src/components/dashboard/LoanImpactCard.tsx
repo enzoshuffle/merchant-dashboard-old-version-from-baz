@@ -23,8 +23,8 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
   console.log('LoanImpactCard - calculatedMetrics:', calculatedMetrics);
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-2">
+    <Card className="h-80 flex flex-col">
+      <CardHeader className="pb-2 flex-shrink-0">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Loan Impact
           <TooltipProvider>
@@ -39,20 +39,19 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
           </TooltipProvider>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex-shrink-0">
-            <div className="text-4xl font-bold text-blue-600">
+      <CardContent className="flex-1 p-4">
+        <div className="flex items-center gap-6 h-full">
+          <div className="flex-shrink-0 text-center">
+            <div className="text-sm text-gray-600 mb-1">ROI</div>
+            <div className="text-3xl font-bold text-blue-600">
               {calculatedMetrics.loanROI.toFixed(1)}%
             </div>
-            <div className="text-xl font-semibold">
-              £{Math.abs(calculatedMetrics.netImpact).toLocaleString()}
-            </div>
-            <div className="text-sm text-gray-600">
-              {isPositive ? 'Benefit' : 'Cost'}
+            <div className="text-lg font-semibold flex items-center gap-2 mt-2">
+              <span>£{Math.abs(calculatedMetrics.netImpact).toLocaleString()}</span>
+              <span className="text-sm text-gray-600">{isPositive ? 'Benefit' : 'Cost'}</span>
             </div>
           </div>
-          <div className="flex-1 h-48">
+          <div className="flex-1 h-full">
             <SimpleLoanImpactChart data={impactData} />
           </div>
         </div>
