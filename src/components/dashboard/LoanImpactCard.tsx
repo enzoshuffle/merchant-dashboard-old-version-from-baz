@@ -41,7 +41,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
       </CardHeader>
       <CardContent className="flex-1 p-4">
         <div className="flex items-center gap-6 h-full">
-          <div className="flex-shrink-0 text-center">
+          <div className="flex-shrink-0 text-center ml-4">
             <div className="text-base text-gray-600 mb-1">ROI</div>
             <div className="text-4xl font-bold text-blue-600">
               {calculatedMetrics.loanROI.toFixed(1)}%
