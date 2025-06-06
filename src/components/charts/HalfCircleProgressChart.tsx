@@ -36,8 +36,8 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
               cy="85%"
               startAngle={180}
               endAngle={0}
-              innerRadius="65%"
-              outerRadius="120%"
+              innerRadius="75%"
+              outerRadius="130%"
               dataKey="value"
             >
               {data.map((entry, index) => (
@@ -50,13 +50,13 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
         {/* Percentage text positioned in center of the larger dial */}
         <div className="absolute inset-0 flex items-end justify-center pb-16">
           <div className="text-4xl font-bold text-gray-800">
-            {percentage.toFixed(1)}%
+            {percentage.toFixed(0)}%
           </div>
         </div>
       </div>
       
-      {/* More prominent monetary values section */}
-      <div className="flex justify-center space-x-8 text-lg font-semibold text-gray-700 mt-2 flex-shrink-0">
+      {/* More prominent monetary values section moved closer to dial */}
+      <div className="flex justify-center space-x-8 text-lg font-semibold text-gray-700 -mt-2 flex-shrink-0">
         <span>£{completed.toLocaleString()}</span>
         <span>£{total.toLocaleString()}</span>
       </div>
