@@ -69,12 +69,12 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
             textAnchor="end"
             height={40}
             interval={0}
-            tick={{ fontSize: 8 }}
+            tick={{ fontSize: 10 }}
           />
           <YAxis 
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
             domain={[0, maxValue * 1.1]}
-            tick={{ fontSize: 8 }}
+            tick={{ fontSize: 10 }}
           />
           <Tooltip
             formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
