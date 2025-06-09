@@ -1,5 +1,7 @@
+
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
-import { fetchGroupData, fetchGroupMapping, fetchBrandData } from '@/utils/googleSheetsApi';
+
+const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
 
 export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   const startTime = performance.now();
@@ -7,42 +9,30 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   
   try {
     const fetchStartTime = performance.now();
-    const response = await fetch(
-      'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec?tab=merchant_links'
-    );
+    const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkID)}`);
     const fetchEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Merchant links fetch took: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Filtered merchant data fetch took: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch merchant links: ${response.status}`);
+      throw new Error(`Failed to fetch merchant data: ${response.status}`);
     }
 
     const parseStartTime = performance.now();
-    const merchantLinksResponse = await response.json();
+    const data = await response.json();
     const parseEndTime = performance.now();
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    console.log('📊 [DATA] Raw merchant links response length:', Array.isArray(merchantLinksResponse) ? merchantLinksResponse.length : 'Not array');
-
-    if (Array.isArray(merchantLinksResponse) && merchantLinksResponse.length > 0) {
-      const searchStartTime = performance.now();
-      const merchantLinks = merchantLinksResponse as MerchantLink[];
-      const matchingLink = merchantLinks.find(link => link['Link ID'] === linkID);
-      const searchEndTime = performance.now();
-      console.log(`⏱️ [TIMING] Link search took: ${(searchEndTime - searchStartTime).toFixed(2)}ms`);
-      
-      if (matchingLink && matchingLink.Merchant) {
-        const merchantName = matchingLink.Merchant;
-        const totalTime = performance.now() - startTime;
-        console.log(`✅ [TIMING] Found merchant "${merchantName}" in ${totalTime.toFixed(2)}ms total`);
-        return merchantName;
-      } else {
-        console.log('❌ [ERROR] No matching Link ID found in merchant_links data');
-        throw new Error(`No merchant found for Link ID: "${linkID}"`);
-      }
+    if (data.error) {
+      throw new Error(data.error);
     }
 
-    throw new Error('No merchant links data available or empty response');
+    if (data.merchant) {
+      const totalTime = performance.now() - startTime;
+      console.log(`✅ [TIMING] Found merchant "${data.merchant}" in ${totalTime.toFixed(2)}ms total`);
+      return data.merchant;
+    }
+
+    throw new Error(`No merchant found for Link ID: "${linkID}"`);
   } catch (error) {
     const totalTime = performance.now() - startTime;
     console.error(`❌ [TIMING] Merchant lookup failed after ${totalTime.toFixed(2)}ms:`, error);
@@ -52,70 +42,62 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
 
 export const fetchMerchantDashboardData = async (merchantName: string, linkId: string): Promise<MerchantDashboardData> => {
   const overallStartTime = performance.now();
-  console.log(`🚀 [TIMING] Starting dashboard data fetch for merchant: ${merchantName}`);
+  console.log(`🚀 [TIMING] Starting optimized dashboard data fetch for merchant: ${merchantName}`);
   
   try {
-    // Fetch group data and group mapping in parallel since they don't depend on each other
-    const parallelFetchStartTime = performance.now();
-    console.log('⚡ [TIMING] Starting parallel fetch of group data and group mapping...');
+    // Use the new filtered endpoint to get all data in one call
+    const fetchStartTime = performance.now();
+    console.log('⚡ [TIMING] Fetching all merchant data with single optimized call...');
     
-    const [groupDataArray, groupMapping] = await Promise.all([
-      fetchGroupData(),
-      fetchGroupMapping()
-    ]);
+    const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkId)}`);
     
-    const parallelFetchEndTime = performance.now();
-    console.log(`⚡ [TIMING] Parallel fetch completed in: ${(parallelFetchEndTime - parallelFetchStartTime).toFixed(2)}ms`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch merchant data: ${response.status}`);
+    }
+
+    const parseStartTime = performance.now();
+    const data = await response.json();
+    const parseEndTime = performance.now();
     
-    const groupSearchStartTime = performance.now();
-    const merchantGroupData = groupDataArray.find(item => item.Merchant === merchantName);
-    const merchantBrands = groupMapping.filter(mapping => mapping.Merchant === merchantName);
-    const groupSearchEndTime = performance.now();
+    const fetchEndTime = performance.now();
+    console.log(`⚡ [TIMING] Single optimized fetch completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    console.log(`⏱️ [TIMING] Data search took: ${(groupSearchEndTime - groupSearchStartTime).toFixed(2)}ms`);
-    console.log(`📊 [DATA] Found ${merchantBrands.length} brands for merchant:`, merchantBrands.map(b => b.Brand));
+    if (data.error) {
+      throw new Error(data.error);
+    }
+
+    // Extract the data from the response
+    const groupData = data.group_data?.[0]; // Should be one item for the specific merchant
+    const groupMapping = data.group_mapping || [];
+    const relevantTabs = data.relevant_tabs || {};
+
+    console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map(b => b.Brand));
     
-    if (!merchantGroupData) {
+    if (!groupData) {
       throw new Error(`No group data found for merchant: ${merchantName}`);
     }
 
-    // Fetch data for each brand in parallel for better performance
-    const brandsDataStartTime = performance.now();
-    console.log('🏪 [TIMING] Starting parallel brand data fetches...');
+    // Process the brand data from relevant_tabs
+    const processingStartTime = performance.now();
+    console.log('🔄 [TIMING] Processing brand data from response...');
     
-    const brandPromises = merchantBrands.map(async (brandMapping) => {
-      const brandStartTime = performance.now();
-      try {
-        console.log(`🔄 [TIMING] Fetching data for brand: ${brandMapping.Brand}`);
-        const brandData = await fetchBrandData(brandMapping.Brand);
-        const brandEndTime = performance.now();
-        console.log(`✅ [TIMING] Brand "${brandMapping.Brand}" fetch took: ${(brandEndTime - brandStartTime).toFixed(2)}ms`);
-        return {
-          brandName: brandMapping.Brand,
-          data: brandData
-        };
-      } catch (error) {
-        const brandEndTime = performance.now();
-        console.warn(`❌ [TIMING] Brand "${brandMapping.Brand}" fetch failed after ${(brandEndTime - brandStartTime).toFixed(2)}ms:`, error);
-        return {
-          brandName: brandMapping.Brand,
-          data: []
-        };
-      }
-    });
-
-    const brandsData = await Promise.all(brandPromises);
-    const brandsDataEndTime = performance.now();
-    console.log(`⏱️ [TIMING] All brand data fetches completed in: ${(brandsDataEndTime - brandsDataStartTime).toFixed(2)}ms`);
+    const brands = groupMapping.map(brandMapping => ({
+      brandName: brandMapping.Brand,
+      data: relevantTabs[brandMapping.Brand] || []
+    }));
+    
+    const processingEndTime = performance.now();
+    console.log(`⏱️ [TIMING] Brand data processing took: ${(processingEndTime - processingStartTime).toFixed(2)}ms`);
 
     const overallEndTime = performance.now();
-    console.log(`🎉 [TIMING] Dashboard data fetch completed in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
+    console.log(`🎉 [TIMING] Optimized dashboard data fetch completed in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
     
     return {
       merchantName,
       linkId,
-      groupData: merchantGroupData,
-      brands: brandsData
+      groupData,
+      brands
     };
   } catch (error) {
     const overallEndTime = performance.now();
