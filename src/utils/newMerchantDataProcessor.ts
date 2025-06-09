@@ -35,13 +35,35 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
     console.log('🔍 [DEBUG] Has merchant:', !!data.merchant);
     console.log('🔍 [DEBUG] Merchant value:', data.merchant);
     
-    // NEW: Debug the merchant_links data structure if error mentions merchant not found
-    if (data.error && data.error.includes("Merchant not found")) {
-      console.log('🔍 [DEBUG] This is likely a column name case sensitivity issue!');
-      console.log('🔍 [DEBUG] Expected: script looks for "merchant" column (lowercase)');
-      console.log('🔍 [DEBUG] But your sheet has: "Merchant" column (uppercase)');
-      console.log('🔍 [DEBUG] Script also looks for "Link ID" in merchant_links');
-      console.log('🔍 [DEBUG] And "merchant" in group_data and group_mapping');
+    // NEW: More detailed debugging for script issues
+    if (data.error) {
+      console.log('🔍 [DEBUG] Script error details:', data.error);
+      console.log('🔍 [DEBUG] Available sheets:', data.availableSheets);
+      
+      // Check if it's falling back to tab-based mode
+      if (data.error.includes('Sheet "data" not found')) {
+        console.log('🔍 [DEBUG] ⚠️ Script is falling back to tab-based mode!');
+        console.log('🔍 [DEBUG] This means the filtering logic failed silently');
+        console.log('🔍 [DEBUG] Possible issues:');
+        console.log('🔍 [DEBUG] 1. linkId parameter not reaching the script properly');
+        console.log('🔍 [DEBUG] 2. Merchant lookup logic has an error');
+        console.log('🔍 [DEBUG] 3. String comparison issue in the script');
+        
+        // Enhanced error message for debugging
+        throw new Error(`Script fell back to tab-based mode looking for "data" sheet. 
+This indicates the merchant filtering failed. 
+
+Debug info:
+- Link ID sent: "${linkID}"
+- Available sheets: ${data.availableSheets?.join(', ')}
+- URL called: ${BASE_URL}?linkId=${encodeURIComponent(linkID)}
+
+The script should find "${linkID}" in merchant_links sheet and return merchant data.
+Check that:
+1. "${linkID}" exists in the "Link ID" column of merchant_links sheet
+2. The script's merchant lookup logic is working correctly
+3. Column names match exactly ("Link ID", "Merchant")`);
+      }
     }
     
     // Check if we got an error from the script
