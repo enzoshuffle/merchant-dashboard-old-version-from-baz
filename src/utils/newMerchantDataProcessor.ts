@@ -1,4 +1,3 @@
-
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './googleSheetsApi';
 
@@ -9,14 +8,17 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   console.log('🔍 [TIMING] Starting merchant lookup for Link ID:', linkID);
   
   try {
-    // Try the new filtered endpoint first
+    // Use the new filtered endpoint
     const fetchStartTime = performance.now();
+    console.log('🔗 [DEBUG] Calling filtered endpoint with URL:', `${BASE_URL}?linkId=${encodeURIComponent(linkID)}`);
+    
     const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkID)}`);
     const fetchEndTime = performance.now();
     console.log(`⏱️ [TIMING] Filtered merchant data fetch took: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch merchant data: ${response.status}`);
+      console.error('❌ [DEBUG] HTTP Error:', response.status, response.statusText);
+      throw new Error(`Failed to fetch merchant data: ${response.status} ${response.statusText}`);
     }
 
     const parseStartTime = performance.now();
@@ -24,55 +26,39 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
     const parseEndTime = performance.now();
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    // Debug: Log the actual response structure
-    console.log('🔍 [DEBUG] Response structure:', {
-      hasError: !!data.error,
-      hasMerchant: !!data.merchant,
-      isArray: Array.isArray(data),
-      keys: Object.keys(data),
-      firstItem: Array.isArray(data) ? data[0] : null
-    });
+    // Debug: Log the complete response
+    console.log('🔍 [DEBUG] Complete API response:', JSON.stringify(data, null, 2));
     
-    // If the new filtered endpoint works
+    // Check if we got an error from the script
+    if (data.error) {
+      console.error('❌ [DEBUG] Script returned error:', data.error);
+      console.log('📋 [DEBUG] Available sheets:', data.availableSheets);
+      throw new Error(`Google Apps Script Error: ${data.error}. Available sheets: ${data.availableSheets?.join(', ')}`);
+    }
+
+    // Check if we got the expected filtered response format
     if (data.merchant && !data.error) {
       const totalTime = performance.now() - startTime;
+      console.log(`✅ [DEBUG] Successfully found merchant: "${data.merchant}"`);
       console.log(`✅ [TIMING] Found merchant "${data.merchant}" in ${totalTime.toFixed(2)}ms total`);
       return data.merchant;
     }
 
-    // If we get an error from the script, fall back to the old method
-    if (data.error) {
-      console.log('⚠️ [DEBUG] New endpoint failed, falling back to merchant_links sheet method');
-      
-      // Fetch merchant links data
-      const fallbackStartTime = performance.now();
-      const merchantLinksResponse = await fetch(`${BASE_URL}?tab=merchant_links`);
-      
-      if (!merchantLinksResponse.ok) {
-        throw new Error(`Failed to fetch merchant links: ${merchantLinksResponse.status}`);
-      }
-      
-      const merchantLinks = await merchantLinksResponse.json();
-      const fallbackEndTime = performance.now();
-      console.log(`⏱️ [TIMING] Fallback merchant_links fetch took: ${(fallbackEndTime - fallbackStartTime).toFixed(2)}ms`);
-      
-      // Find the merchant by link ID
-      const merchantLink = merchantLinks.find((link: any) => 
-        link['Link ID'] === linkID || link.linkId === linkID || link.link_id === linkID
-      );
-      
-      if (merchantLink) {
-        const merchantName = merchantLink.Merchant || merchantLink.merchant;
-        const totalTime = performance.now() - startTime;
-        console.log(`✅ [TIMING] Found merchant "${merchantName}" via fallback in ${totalTime.toFixed(2)}ms total`);
-        return merchantName;
-      }
-    }
+    // If we get here, the response format is unexpected
+    console.error('❌ [DEBUG] Unexpected response format. Expected {merchant: string} but got:', data);
+    throw new Error(`Unexpected response format from Google Apps Script. Expected merchant data but got: ${JSON.stringify(data)}`);
 
-    throw new Error(`No merchant found for Link ID: "${linkID}"`);
   } catch (error) {
     const totalTime = performance.now() - startTime;
     console.error(`❌ [TIMING] Merchant lookup failed after ${totalTime.toFixed(2)}ms:`, error);
+    
+    // Provide more specific error message
+    if (error instanceof Error) {
+      if (error.message.includes('Sheet "data" not found')) {
+        throw new Error(`Google Apps Script is trying to access a "data" sheet that doesn't exist. Please check your script configuration. Link ID: ${linkID}`);
+      }
+    }
+    
     throw error;
   }
 };
@@ -82,14 +68,16 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
   console.log(`🚀 [TIMING] Starting dashboard data fetch for merchant: ${merchantName}`);
   
   try {
-    // Try the new filtered endpoint first
+    // Use the new filtered endpoint
     const fetchStartTime = performance.now();
     console.log('⚡ [TIMING] Attempting optimized single call...');
+    console.log('🔗 [DEBUG] Calling filtered endpoint with URL:', `${BASE_URL}?linkId=${encodeURIComponent(linkId)}`);
     
     const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkId)}`);
     
     if (!response.ok) {
-      throw new Error(`Failed to fetch merchant data: ${response.status}`);
+      console.error('❌ [DEBUG] HTTP Error:', response.status, response.statusText);
+      throw new Error(`Failed to fetch merchant data: ${response.status} ${response.statusText}`);
     }
 
     const parseStartTime = performance.now();
@@ -100,13 +88,27 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
     console.log(`⚡ [TIMING] Single call attempt completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
+    // Debug: Log the complete response
+    console.log('🔍 [DEBUG] Complete dashboard API response:', JSON.stringify(data, null, 2));
+    
+    // Check for errors first
+    if (data.error) {
+      console.error('❌ [DEBUG] Script returned error:', data.error);
+      console.log('📋 [DEBUG] Available sheets:', data.availableSheets);
+      throw new Error(`Google Apps Script Error: ${data.error}. Available sheets: ${data.availableSheets?.join(', ')}`);
+    }
+    
     // Check if we got the new filtered response format
-    if (data.merchant && data.group_data && data.group_mapping && !data.error) {
+    if (data.merchant && data.group_data && data.group_mapping) {
+      console.log('✅ [DEBUG] Got expected filtered response format');
+      
       const groupData = data.group_data[0]; // Should be one item for the specific merchant
       const groupMapping = data.group_mapping || [];
       const relevantTabs = data.relevant_tabs || {};
 
       console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map((b: any) => b.Brand));
+      console.log('📊 [DATA] Group data:', groupData);
+      console.log('📊 [DATA] Relevant tabs keys:', Object.keys(relevantTabs));
       
       if (!groupData) {
         throw new Error(`No group data found for merchant: ${merchantName}`);
@@ -135,55 +137,21 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
       };
     }
 
-    // Fall back to the old method if new format not available
-    console.log('⚠️ [DEBUG] New endpoint not available, using fallback method...');
-    
-    const fallbackStartTime = performance.now();
-    
-    // Fetch group data
-    console.log('📊 [TIMING] Fetching group data...');
-    const groupDataArray = await fetchGroupData();
-    const groupData = groupDataArray.find((item: GroupData) => item.Merchant === merchantName);
-    
-    if (!groupData) {
-      throw new Error(`No group data found for merchant: ${merchantName}`);
-    }
-
-    // Fetch group mapping to get brands
-    console.log('🔗 [TIMING] Fetching group mapping...');
-    const groupMapping = await fetchGroupMapping();
-    const merchantBrands = groupMapping.filter((mapping: GroupMapping) => mapping.Merchant === merchantName);
-    
-    console.log(`📊 [DATA] Found ${merchantBrands.length} brands for merchant:`, merchantBrands.map(b => b.Brand));
-
-    // Fetch brand data for each brand
-    console.log('🏪 [TIMING] Fetching brand data...');
-    const brandDataPromises = merchantBrands.map(async (brandMapping: GroupMapping) => {
-      const brandData = await fetchBrandData(brandMapping.Brand);
-      return {
-        brandName: brandMapping.Brand,
-        data: brandData
-      };
-    });
-
-    const brands = await Promise.all(brandDataPromises);
-    
-    const fallbackEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Fallback data fetch took: ${(fallbackEndTime - fallbackStartTime).toFixed(2)}ms`);
-
-    const overallEndTime = performance.now();
-    console.log(`🎉 [TIMING] Complete dashboard data fetch finished in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
-    
-    return {
-      merchantName,
-      linkId,
-      groupData,
-      brands
-    };
+    // If we get here, the response format is unexpected
+    console.error('❌ [DEBUG] Unexpected response format for dashboard data:', data);
+    throw new Error(`Unexpected response format from Google Apps Script. Expected {merchant, group_data, group_mapping} but got: ${JSON.stringify(data)}`);
 
   } catch (error) {
     const overallEndTime = performance.now();
     console.error(`❌ [TIMING] Dashboard data fetch failed after ${(overallEndTime - overallStartTime).toFixed(2)}ms:`, error);
+    
+    // Provide more specific error message
+    if (error instanceof Error) {
+      if (error.message.includes('Sheet "data" not found')) {
+        throw new Error(`Google Apps Script is trying to access a "data" sheet that doesn't exist. Please check your script configuration for linkId: ${linkId}`);
+      }
+    }
+    
     throw error;
   }
 };
