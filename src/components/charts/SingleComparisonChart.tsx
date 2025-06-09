@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 
 interface SingleComparisonChartProps {
   beforeValue: number;
@@ -67,11 +67,14 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
             tick={{ fill: '#000000', fontSize: 12 }}
           />
           <Tooltip content={<CustomTooltip />} />
-          <Bar 
-            dataKey="value" 
-            fill={(entry: any, index: number) => index === 0 ? '#D3CCC5' : 'url(#gradient-after-single)'}
-            stroke="none"
-          />
+          <Bar dataKey="value" stroke="none">
+            {data.map((entry, index) => (
+              <Cell 
+                key={`cell-${index}`} 
+                fill={index === 0 ? '#D3CCC5' : 'url(#gradient-after-single)'} 
+              />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
