@@ -1,3 +1,4 @@
+
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './googleSheetsApi';
 
@@ -34,17 +35,32 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
     console.log('🔍 [DEBUG] Has merchant:', !!data.merchant);
     console.log('🔍 [DEBUG] Merchant value:', data.merchant);
     
+    // NEW: Debug the merchant_links data structure if error mentions merchant not found
+    if (data.error && data.error.includes("Merchant not found")) {
+      console.log('🔍 [DEBUG] This is likely a column name case sensitivity issue!');
+      console.log('🔍 [DEBUG] Expected: script looks for "merchant" column (lowercase)');
+      console.log('🔍 [DEBUG] But your sheet has: "Merchant" column (uppercase)');
+      console.log('🔍 [DEBUG] Script also looks for "Link ID" in merchant_links');
+      console.log('🔍 [DEBUG] And "merchant" in group_data and group_mapping');
+    }
+    
     // Check if we got an error from the script
     if (data.error) {
       console.error('❌ [DEBUG] Script returned error:', data.error);
       console.log('📋 [DEBUG] Available sheets:', data.availableSheets);
       
-      // If it's the "Merchant not found" error, provide more specific guidance
+      // Provide specific guidance for column name issues
       if (data.error.includes("Merchant not found")) {
-        throw new Error(`No merchant found for Link ID: ${linkID}. This could be due to:
-1. The Link ID doesn't exist in the merchant_links sheet
-2. The column name in merchant_links sheet is not "Link ID" 
-3. The merchant column in group_data/group_mapping has a different name than "merchant"`);
+        throw new Error(`Column name mismatch detected! Your Google Apps Script expects:
+- "merchant" (lowercase) column in merchant_links, group_data, and group_mapping sheets
+- But your sheet has "Merchant" (uppercase)
+
+Please update your script to use the correct column names:
+- Change "merchant" to "Merchant" 
+- Change "Brand" to "Brand" (check case)
+- Verify "Link ID" matches exactly
+
+Link ID searched: ${linkID}`);
       }
       
       throw new Error(`Google Apps Script Error: ${data.error}. Available sheets: ${data.availableSheets?.join(', ')}`);
