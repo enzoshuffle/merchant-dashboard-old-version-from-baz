@@ -14,8 +14,8 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
   title = "Value Comparison" 
 }) => {
   const data = [
-    { name: 'Average Meal Value Before', value: beforeValue },
-    { name: 'Average Meal Value After', value: afterValue }
+    { name: 'Before', value: beforeValue },
+    { name: 'After', value: afterValue }
   ];
 
   const formatValue = (value: number) => {
@@ -26,7 +26,7 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
     if (active && payload && payload.length) {
       return (
         <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-lg">
-          <p className="text-black font-medium">{`${label}: ${formatValue(payload[0].value)}`}</p>
+          <p className="text-black font-medium">{`Average Meal Value ${label}: ${formatValue(payload[0].value)}`}</p>
         </div>
       );
     }
@@ -60,10 +60,8 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey="name"
-            tick={{ fill: '#000000', fontSize: 10 }}
-            angle={-45}
-            textAnchor="end"
-            height={60}
+            tick={{ fill: '#000000', fontSize: 12 }}
+            height={40}
             interval={0}
           />
           <YAxis 
@@ -71,7 +69,7 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
             tick={{ fill: '#000000', fontSize: 12 }}
           />
           <Tooltip content={<CustomTooltip />} />
-          <Bar dataKey="value" stroke="none">
+          <Bar dataKey="value">
             {data.map((entry, index) => (
               <Cell 
                 key={`cell-${index}`} 
