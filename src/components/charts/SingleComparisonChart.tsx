@@ -11,11 +11,11 @@ interface SingleComparisonChartProps {
 export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({ 
   beforeValue, 
   afterValue, 
-  title = "Meal Value Comparison" 
+  title = "Value Comparison" 
 }) => {
   const data = [
-    { name: 'Before', value: beforeValue },
-    { name: 'After', value: afterValue }
+    { name: 'Average Meal Value Before', value: beforeValue },
+    { name: 'Average Meal Value After', value: afterValue }
   ];
 
   const formatValue = (value: number) => {
@@ -49,7 +49,7 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
       <ResponsiveContainer width="100%" height="85%">
         <BarChart 
           data={data} 
-          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
         >
           <defs>
             <linearGradient id="gradient-after-single" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -60,7 +60,11 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey="name"
-            tick={{ fill: '#000000', fontSize: 12 }}
+            tick={{ fill: '#000000', fontSize: 10 }}
+            angle={-45}
+            textAnchor="end"
+            height={60}
+            interval={0}
           />
           <YAxis 
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
