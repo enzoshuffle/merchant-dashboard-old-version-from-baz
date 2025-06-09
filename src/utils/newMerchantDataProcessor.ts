@@ -44,25 +44,38 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
       if (data.error.includes('Sheet "data" not found')) {
         console.log('🔍 [DEBUG] ⚠️ Script is falling back to tab-based mode!');
         console.log('🔍 [DEBUG] This means the filtering logic failed silently');
-        console.log('🔍 [DEBUG] Possible issues:');
-        console.log('🔍 [DEBUG] 1. linkId parameter not reaching the script properly');
-        console.log('🔍 [DEBUG] 2. Merchant lookup logic has an error');
-        console.log('🔍 [DEBUG] 3. String comparison issue in the script');
+        console.log('🔍 [DEBUG] Let\'s test the script with debug info...');
+        
+        // Try to get debug information from the script
+        try {
+          console.log('🔍 [DEBUG] Attempting to get debug info from script...');
+          const debugResponse = await fetch(`${BASE_URL}?debug=true&linkId=${encodeURIComponent(linkID)}`);
+          const debugData = await debugResponse.json();
+          console.log('🔍 [DEBUG] Debug response from script:', debugData);
+        } catch (debugError) {
+          console.log('🔍 [DEBUG] Could not get debug info:', debugError);
+        }
         
         // Enhanced error message for debugging
-        throw new Error(`Script fell back to tab-based mode looking for "data" sheet. 
-This indicates the merchant filtering failed. 
+        throw new Error(`Google Apps Script filtering failed for linkId: "${linkID}".
 
-Debug info:
-- Link ID sent: "${linkID}"
-- Available sheets: ${data.availableSheets?.join(', ')}
-- URL called: ${BASE_URL}?linkId=${encodeURIComponent(linkID)}
+Possible issues in your Google Apps Script:
+1. The linkId parameter "${linkID}" might not be reaching the script properly
+2. The merchant lookup logic might have an error in the find() method
+3. String comparison issue - check for extra spaces, case sensitivity, or encoding
 
-The script should find "${linkID}" in merchant_links sheet and return merchant data.
-Check that:
-1. "${linkID}" exists in the "Link ID" column of merchant_links sheet
-2. The script's merchant lookup logic is working correctly
-3. Column names match exactly ("Link ID", "Merchant")`);
+Please check your Google Apps Script console logs for errors.
+
+Also try manually testing your script by visiting:
+${BASE_URL}?linkId=${encodeURIComponent(linkID)}
+
+Expected response should be:
+{
+  "merchant": "MerchantA",
+  "group_data": [...],
+  "group_mapping": [...],
+  "relevant_tabs": {...}
+}`);
       }
     }
     
