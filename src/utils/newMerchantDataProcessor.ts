@@ -26,13 +26,27 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
     const parseEndTime = performance.now();
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    // Debug: Log the complete response
-    console.log('🔍 [DEBUG] Complete API response:', JSON.stringify(data, null, 2));
+    // Enhanced debugging for script response
+    console.log('🔍 [DEBUG] Raw response:', data);
+    console.log('🔍 [DEBUG] Response type:', typeof data);
+    console.log('🔍 [DEBUG] Response keys:', Object.keys(data || {}));
+    console.log('🔍 [DEBUG] Has error:', !!data.error);
+    console.log('🔍 [DEBUG] Has merchant:', !!data.merchant);
+    console.log('🔍 [DEBUG] Merchant value:', data.merchant);
     
     // Check if we got an error from the script
     if (data.error) {
       console.error('❌ [DEBUG] Script returned error:', data.error);
       console.log('📋 [DEBUG] Available sheets:', data.availableSheets);
+      
+      // If it's the "Merchant not found" error, provide more specific guidance
+      if (data.error.includes("Merchant not found")) {
+        throw new Error(`No merchant found for Link ID: ${linkID}. This could be due to:
+1. The Link ID doesn't exist in the merchant_links sheet
+2. The column name in merchant_links sheet is not "Link ID" 
+3. The merchant column in group_data/group_mapping has a different name than "merchant"`);
+      }
+      
       throw new Error(`Google Apps Script Error: ${data.error}. Available sheets: ${data.availableSheets?.join(', ')}`);
     }
 
@@ -51,14 +65,6 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   } catch (error) {
     const totalTime = performance.now() - startTime;
     console.error(`❌ [TIMING] Merchant lookup failed after ${totalTime.toFixed(2)}ms:`, error);
-    
-    // Provide more specific error message
-    if (error instanceof Error) {
-      if (error.message.includes('Sheet "data" not found')) {
-        throw new Error(`Google Apps Script is trying to access a "data" sheet that doesn't exist. Please check your script configuration. Link ID: ${linkID}`);
-      }
-    }
-    
     throw error;
   }
 };
@@ -88,8 +94,21 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
     console.log(`⚡ [TIMING] Single call attempt completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    // Debug: Log the complete response
-    console.log('🔍 [DEBUG] Complete dashboard API response:', JSON.stringify(data, null, 2));
+    // Enhanced debugging for dashboard response
+    console.log('🔍 [DEBUG] Dashboard response keys:', Object.keys(data || {}));
+    console.log('🔍 [DEBUG] Group data length:', data.group_data?.length);
+    console.log('🔍 [DEBUG] Group mapping length:', data.group_mapping?.length);
+    console.log('🔍 [DEBUG] Relevant tabs keys:', Object.keys(data.relevant_tabs || {}));
+    
+    if (data.group_data?.length > 0) {
+      console.log('🔍 [DEBUG] First group data item keys:', Object.keys(data.group_data[0] || {}));
+      console.log('🔍 [DEBUG] First group data item:', data.group_data[0]);
+    }
+    
+    if (data.group_mapping?.length > 0) {
+      console.log('🔍 [DEBUG] First group mapping item keys:', Object.keys(data.group_mapping[0] || {}));
+      console.log('🔍 [DEBUG] First group mapping item:', data.group_mapping[0]);
+    }
     
     // Check for errors first
     if (data.error) {
@@ -144,14 +163,6 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
   } catch (error) {
     const overallEndTime = performance.now();
     console.error(`❌ [TIMING] Dashboard data fetch failed after ${(overallEndTime - overallStartTime).toFixed(2)}ms:`, error);
-    
-    // Provide more specific error message
-    if (error instanceof Error) {
-      if (error.message.includes('Sheet "data" not found')) {
-        throw new Error(`Google Apps Script is trying to access a "data" sheet that doesn't exist. Please check your script configuration for linkId: ${linkId}`);
-      }
-    }
-    
     throw error;
   }
 };
