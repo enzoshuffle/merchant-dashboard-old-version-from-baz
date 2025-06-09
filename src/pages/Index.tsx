@@ -3,7 +3,7 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingProgress } from '@/components/ui/loading-progress';
 import { WelcomeHeader } from '@/components/dashboard/WelcomeHeader';
 import { GroupPerformanceSection } from '@/components/dashboard/GroupPerformanceSection';
 import { BrandDataSection } from '@/components/dashboard/BrandDataSection';
@@ -13,7 +13,7 @@ const Index = () => {
   const [searchParams] = useSearchParams();
   const linkID = searchParams.get('linkID');
   
-  const { dashboardData, calculatedMetrics, loading, error } = useNewMerchantData(linkID);
+  const { dashboardData, calculatedMetrics, loading, error, loadingState } = useNewMerchantData(linkID);
 
   if (!linkID) {
     return (
@@ -39,16 +39,20 @@ const Index = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6 font-onest">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <Skeleton className="h-16 w-full" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
-          </div>
-          <Skeleton className="h-96 w-full" />
-        </div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center font-onest">
+        <Card className="w-full max-w-lg mx-4 border-0 shadow-lg">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-bold text-gray-800">
+              Loading Dashboard
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-8">
+            <LoadingProgress 
+              stage={loadingState.stage}
+              progress={loadingState.progress}
+            />
+          </CardContent>
+        </Card>
       </div>
     );
   }
