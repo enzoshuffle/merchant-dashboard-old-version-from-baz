@@ -21,7 +21,12 @@ export const LoadingProgress: React.FC<LoadingProgressProps> = ({
         <span className="text-lg font-medium text-gray-700">{stage}</span>
       </div>
       <div className="space-y-2">
-        <Progress value={progress} className="w-full h-3" />
+        <div className="relative w-full h-3 overflow-hidden rounded-full bg-secondary">
+          <div 
+            className="h-full bg-gradient-pink-blue transition-all duration-300 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
         <p className="text-sm text-gray-500 text-center">
           {progress.toFixed(0)}% complete
         </p>
