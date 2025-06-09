@@ -10,82 +10,140 @@ export interface TrendMessage {
 const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
 
 export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
+  const startTime = performance.now();
+  console.log('📡 [TIMING] Starting merchant data fetch...');
+  
   const response = await fetch(BASE_URL);
 
   if (!response.ok) {
+    const errorTime = performance.now() - startTime;
+    console.error(`❌ [TIMING] Merchant data fetch failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
+  const parseStartTime = performance.now();
   const data = await response.json();
-  console.log('Complete fetched merchant data:', data);
+  const endTime = performance.now();
+  
+  console.log(`⏱️ [TIMING] Merchant data fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+  console.log(`⏱️ [TIMING] Response parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+  console.log('📊 [DATA] Complete fetched merchant data length:', Array.isArray(data) ? data.length : 'Not array');
+  
   return data;
 };
 
 export const fetchGroupData = async (): Promise<GroupData[]> => {
+  const startTime = performance.now();
+  console.log('📊 [TIMING] Starting group data fetch...');
+  
   try {
     const response = await fetch(`${BASE_URL}?tab=group_data`);
 
     if (!response.ok) {
+      const errorTime = performance.now() - startTime;
+      console.error(`❌ [TIMING] Group data fetch failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
       throw new Error(`Failed to fetch group data: ${response.status}`);
     }
 
+    const parseStartTime = performance.now();
     const data = await response.json();
-    console.log('Fetched group data:', data);
+    const endTime = performance.now();
+    
+    console.log(`⏱️ [TIMING] Group data fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Group data parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+    console.log('📊 [DATA] Fetched group data length:', Array.isArray(data) ? data.length : 'Not array');
+    
     return data;
   } catch (error) {
-    console.error('Error fetching group data:', error);
+    const errorTime = performance.now() - startTime;
+    console.error(`❌ [TIMING] Group data fetch error after ${errorTime.toFixed(2)}ms:`, error);
     throw error;
   }
 };
 
 export const fetchGroupMapping = async (): Promise<GroupMapping[]> => {
+  const startTime = performance.now();
+  console.log('🔗 [TIMING] Starting group mapping fetch...');
+  
   try {
     const response = await fetch(`${BASE_URL}?tab=group_mapping`);
 
     if (!response.ok) {
+      const errorTime = performance.now() - startTime;
+      console.error(`❌ [TIMING] Group mapping fetch failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
       throw new Error(`Failed to fetch group mapping: ${response.status}`);
     }
 
+    const parseStartTime = performance.now();
     const data = await response.json();
-    console.log('Fetched group mapping:', data);
+    const endTime = performance.now();
+    
+    console.log(`⏱️ [TIMING] Group mapping fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Group mapping parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+    console.log('📊 [DATA] Fetched group mapping length:', Array.isArray(data) ? data.length : 'Not array');
+    
     return data;
   } catch (error) {
-    console.error('Error fetching group mapping:', error);
+    const errorTime = performance.now() - startTime;
+    console.error(`❌ [TIMING] Group mapping fetch error after ${errorTime.toFixed(2)}ms:`, error);
     throw error;
   }
 };
 
 export const fetchBrandData = async (brandName: string): Promise<BrandData[]> => {
+  const startTime = performance.now();
+  console.log(`🏪 [TIMING] Starting brand data fetch for: ${brandName}`);
+  
   try {
     const response = await fetch(`${BASE_URL}?tab=${encodeURIComponent(brandName)}`);
 
     if (!response.ok) {
+      const errorTime = performance.now() - startTime;
+      console.error(`❌ [TIMING] Brand data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
       throw new Error(`Failed to fetch brand data for ${brandName}: ${response.status}`);
     }
 
+    const parseStartTime = performance.now();
     const data = await response.json();
-    console.log(`Fetched brand data for ${brandName}:`, data);
+    const endTime = performance.now();
+    
+    console.log(`⏱️ [TIMING] Brand data fetch for "${brandName}" took: ${(endTime - startTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Brand data parsing for "${brandName}" took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+    console.log(`📊 [DATA] Fetched brand data for "${brandName}" length:`, Array.isArray(data) ? data.length : 'Not array');
+    
     return data;
   } catch (error) {
-    console.error(`Error fetching brand data for ${brandName}:`, error);
+    const errorTime = performance.now() - startTime;
+    console.error(`❌ [TIMING] Brand data fetch error for "${brandName}" after ${errorTime.toFixed(2)}ms:`, error);
     throw error;
   }
 };
 
 export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
+  const startTime = performance.now();
+  console.log('📈 [TIMING] Starting trend messages fetch...');
+  
   try {
     const response = await fetch(`${BASE_URL}?tab=trend_messages`);
 
     if (!response.ok) {
-      console.warn('Could not fetch trend messages from Google Sheets, using fallback');
+      const errorTime = performance.now() - startTime;
+      console.warn(`⚠️ [TIMING] Trend messages fetch failed after ${errorTime.toFixed(2)}ms, using fallback`);
       return getDefaultTrendMessages();
     }
 
+    const parseStartTime = performance.now();
     const data = await response.json();
-    console.log('Fetched trend messages:', data);
+    const endTime = performance.now();
+    
+    console.log(`⏱️ [TIMING] Trend messages fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Trend messages parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+    console.log('📊 [DATA] Fetched trend messages length:', Array.isArray(data) ? data.length : 'Not array');
+    
     return data;
   } catch (error) {
-    console.warn('Error fetching trend messages, using fallback:', error);
+    const errorTime = performance.now() - startTime;
+    console.warn(`⚠️ [TIMING] Trend messages fetch error after ${errorTime.toFixed(2)}ms, using fallback:`, error);
     return getDefaultTrendMessages();
   }
 };
