@@ -1,8 +1,7 @@
-
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './googleSheetsApi';
 
-const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
+const BASE_URL = 'https://script.google.com/macros/s/AKfycbyY5a7dAiimnBP2-11oVzQ4Qk0awQZIDVDaDzxIhjKMBM5PbZL1XyVkV3Hwts-GElCA/exec';
 
 export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   const startTime = performance.now();
