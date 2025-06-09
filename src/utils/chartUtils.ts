@@ -29,6 +29,15 @@ export const prepareComparisonData = (data: any[]) => {
   }));
 };
 
+export const prepareSingleComparisonData = (data: any[]) => {
+  // Since all values are the same, we just take the first row
+  const firstRow = data[0] || {};
+  return {
+    before: Number(firstRow.AvgMealsBefore || 0),
+    after: Number(firstRow.AvgMealsAfter || 0)
+  };
+};
+
 export const prepareImpactData = (groupData: any) => {
   console.log('Preparing impact data from groupData:', groupData); // Debug log
   

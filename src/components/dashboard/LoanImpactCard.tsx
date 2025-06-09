@@ -33,7 +33,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
                 <Info className="h-6 w-6 text-gray-500" />
               </TooltipTrigger>
               <TooltipContent>
-                <p>View the financial impact of your loan</p>
+                <p>The net impact of your loan, calculated as the investment associated with rewards meals spent so far, minus the cost of serving new customers, and missed revenue from existing customers</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

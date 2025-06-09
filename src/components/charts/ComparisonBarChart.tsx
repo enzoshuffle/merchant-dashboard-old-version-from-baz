@@ -15,6 +15,22 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({ data }) 
     return `£${(value / 1000).toFixed(0)}k`;
   };
 
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-lg">
+          <p className="text-black font-medium mb-2">{`Month: ${label}`}</p>
+          {payload.map((entry: any, index: number) => (
+            <p key={index} className="text-black">
+              {`${entry.name}: ${formatValue(entry.value)}`}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="w-full h-64">
       <h4 className="text-sm font-medium text-gray-700 mb-2">Value Comparison</h4>
@@ -42,14 +58,13 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({ data }) 
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey="month"
+            tick={{ fill: '#000000', fontSize: 12 }}
           />
           <YAxis 
             tickFormatter={formatAxisValue}
+            tick={{ fill: '#000000', fontSize: 12 }}
           />
-          <Tooltip
-            formatter={(value: number, name: string) => [formatValue(value), name]}
-            labelFormatter={(label) => `Month: ${label}`}
-          />
+          <Tooltip content={<CustomTooltip />} />
           <Bar dataKey="before" fill="#D3CCC5" />
           <Bar dataKey="after" fill="url(#gradient-after)" />
         </BarChart>
