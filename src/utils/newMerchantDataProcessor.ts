@@ -1,4 +1,6 @@
+
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
+import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './googleSheetsApi';
 
 const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
 
@@ -7,6 +9,7 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
   console.log('🔍 [TIMING] Starting merchant lookup for Link ID:', linkID);
   
   try {
+    // Try the new filtered endpoint first
     const fetchStartTime = performance.now();
     const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkID)}`);
     const fetchEndTime = performance.now();
@@ -30,28 +33,40 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
       firstItem: Array.isArray(data) ? data[0] : null
     });
     
-    if (data.error) {
-      console.error('❌ [DEBUG] Script returned error:', data.error);
-      throw new Error(data.error);
-    }
-
-    // Check if we got the new filtered response format
-    if (data.merchant) {
+    // If the new filtered endpoint works
+    if (data.merchant && !data.error) {
       const totalTime = performance.now() - startTime;
       console.log(`✅ [TIMING] Found merchant "${data.merchant}" in ${totalTime.toFixed(2)}ms total`);
       return data.merchant;
     }
 
-    // Fallback: If we got the old format (array), try to find merchant in the data
-    if (Array.isArray(data) && data.length > 0) {
-      // Log available merchants to help debug
-      const merchants = [...new Set(data.map(item => item.Merchant))];
-      console.log('🔍 [DEBUG] Available merchants in response:', merchants);
+    // If we get an error from the script, fall back to the old method
+    if (data.error) {
+      console.log('⚠️ [DEBUG] New endpoint failed, falling back to merchant_links sheet method');
       
-      // For now, return the first merchant as a fallback
-      const merchant = data[0].Merchant;
-      console.log(`⚠️ [DEBUG] Using fallback merchant: ${merchant}`);
-      return merchant;
+      // Fetch merchant links data
+      const fallbackStartTime = performance.now();
+      const merchantLinksResponse = await fetch(`${BASE_URL}?tab=merchant_links`);
+      
+      if (!merchantLinksResponse.ok) {
+        throw new Error(`Failed to fetch merchant links: ${merchantLinksResponse.status}`);
+      }
+      
+      const merchantLinks = await merchantLinksResponse.json();
+      const fallbackEndTime = performance.now();
+      console.log(`⏱️ [TIMING] Fallback merchant_links fetch took: ${(fallbackEndTime - fallbackStartTime).toFixed(2)}ms`);
+      
+      // Find the merchant by link ID
+      const merchantLink = merchantLinks.find((link: any) => 
+        link['Link ID'] === linkID || link.linkId === linkID || link.link_id === linkID
+      );
+      
+      if (merchantLink) {
+        const merchantName = merchantLink.Merchant || merchantLink.merchant;
+        const totalTime = performance.now() - startTime;
+        console.log(`✅ [TIMING] Found merchant "${merchantName}" via fallback in ${totalTime.toFixed(2)}ms total`);
+        return merchantName;
+      }
     }
 
     throw new Error(`No merchant found for Link ID: "${linkID}"`);
@@ -64,12 +79,12 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
 
 export const fetchMerchantDashboardData = async (merchantName: string, linkId: string): Promise<MerchantDashboardData> => {
   const overallStartTime = performance.now();
-  console.log(`🚀 [TIMING] Starting optimized dashboard data fetch for merchant: ${merchantName}`);
+  console.log(`🚀 [TIMING] Starting dashboard data fetch for merchant: ${merchantName}`);
   
   try {
-    // Use the new filtered endpoint to get all data in one call
+    // Try the new filtered endpoint first
     const fetchStartTime = performance.now();
-    console.log('⚡ [TIMING] Fetching all merchant data with single optimized call...');
+    console.log('⚡ [TIMING] Attempting optimized single call...');
     
     const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkId)}`);
     
@@ -82,30 +97,16 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
     const parseEndTime = performance.now();
     
     const fetchEndTime = performance.now();
-    console.log(`⚡ [TIMING] Single optimized fetch completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
+    console.log(`⚡ [TIMING] Single call attempt completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
-    // Debug: Log the response structure
-    console.log('🔍 [DEBUG] Dashboard data response structure:', {
-      hasError: !!data.error,
-      hasMerchant: !!data.merchant,
-      hasGroupData: !!data.group_data,
-      hasGroupMapping: !!data.group_mapping,
-      hasRelevantTabs: !!data.relevant_tabs,
-      isArray: Array.isArray(data)
-    });
-    
-    if (data.error) {
-      throw new Error(data.error);
-    }
-
     // Check if we got the new filtered response format
-    if (data.merchant && data.group_data && data.group_mapping) {
+    if (data.merchant && data.group_data && data.group_mapping && !data.error) {
       const groupData = data.group_data[0]; // Should be one item for the specific merchant
       const groupMapping = data.group_mapping || [];
       const relevantTabs = data.relevant_tabs || {};
 
-      console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map(b => b.Brand));
+      console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map((b: any) => b.Brand));
       
       if (!groupData) {
         throw new Error(`No group data found for merchant: ${merchantName}`);
@@ -115,7 +116,7 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
       const processingStartTime = performance.now();
       console.log('🔄 [TIMING] Processing brand data from response...');
       
-      const brands = groupMapping.map(brandMapping => ({
+      const brands = groupMapping.map((brandMapping: any) => ({
         brandName: brandMapping.Brand,
         data: relevantTabs[brandMapping.Brand] || []
       }));
@@ -134,9 +135,51 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
       };
     }
 
-    // Fallback to old method if new format not available
-    console.log('⚠️ [DEBUG] Falling back to old data fetching method...');
-    throw new Error('New filtered endpoint not working, need to implement fallback');
+    // Fall back to the old method if new format not available
+    console.log('⚠️ [DEBUG] New endpoint not available, using fallback method...');
+    
+    const fallbackStartTime = performance.now();
+    
+    // Fetch group data
+    console.log('📊 [TIMING] Fetching group data...');
+    const groupDataArray = await fetchGroupData();
+    const groupData = groupDataArray.find((item: GroupData) => item.Merchant === merchantName);
+    
+    if (!groupData) {
+      throw new Error(`No group data found for merchant: ${merchantName}`);
+    }
+
+    // Fetch group mapping to get brands
+    console.log('🔗 [TIMING] Fetching group mapping...');
+    const groupMapping = await fetchGroupMapping();
+    const merchantBrands = groupMapping.filter((mapping: GroupMapping) => mapping.Merchant === merchantName);
+    
+    console.log(`📊 [DATA] Found ${merchantBrands.length} brands for merchant:`, merchantBrands.map(b => b.Brand));
+
+    // Fetch brand data for each brand
+    console.log('🏪 [TIMING] Fetching brand data...');
+    const brandDataPromises = merchantBrands.map(async (brandMapping: GroupMapping) => {
+      const brandData = await fetchBrandData(brandMapping.Brand);
+      return {
+        brandName: brandMapping.Brand,
+        data: brandData
+      };
+    });
+
+    const brands = await Promise.all(brandDataPromises);
+    
+    const fallbackEndTime = performance.now();
+    console.log(`⏱️ [TIMING] Fallback data fetch took: ${(fallbackEndTime - fallbackStartTime).toFixed(2)}ms`);
+
+    const overallEndTime = performance.now();
+    console.log(`🎉 [TIMING] Complete dashboard data fetch finished in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
+    
+    return {
+      merchantName,
+      linkId,
+      groupData,
+      brands
+    };
 
   } catch (error) {
     const overallEndTime = performance.now();
