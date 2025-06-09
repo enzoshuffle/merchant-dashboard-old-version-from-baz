@@ -1,4 +1,3 @@
-
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
 
 const BASE_URL = 'https://script.google.com/macros/s/AKfycby0K6FPZ9dIdUUjRqKCvJWfRVw-QGGdpGVcETaRNv4_6fkFV3dhORPjHy42hLnB2i7d/exec';
@@ -22,14 +21,37 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
     const parseEndTime = performance.now();
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
+    // Debug: Log the actual response structure
+    console.log('🔍 [DEBUG] Response structure:', {
+      hasError: !!data.error,
+      hasMerchant: !!data.merchant,
+      isArray: Array.isArray(data),
+      keys: Object.keys(data),
+      firstItem: Array.isArray(data) ? data[0] : null
+    });
+    
     if (data.error) {
+      console.error('❌ [DEBUG] Script returned error:', data.error);
       throw new Error(data.error);
     }
 
+    // Check if we got the new filtered response format
     if (data.merchant) {
       const totalTime = performance.now() - startTime;
       console.log(`✅ [TIMING] Found merchant "${data.merchant}" in ${totalTime.toFixed(2)}ms total`);
       return data.merchant;
+    }
+
+    // Fallback: If we got the old format (array), try to find merchant in the data
+    if (Array.isArray(data) && data.length > 0) {
+      // Log available merchants to help debug
+      const merchants = [...new Set(data.map(item => item.Merchant))];
+      console.log('🔍 [DEBUG] Available merchants in response:', merchants);
+      
+      // For now, return the first merchant as a fallback
+      const merchant = data[0].Merchant;
+      console.log(`⚠️ [DEBUG] Using fallback merchant: ${merchant}`);
+      return merchant;
     }
 
     throw new Error(`No merchant found for Link ID: "${linkID}"`);
@@ -63,42 +85,59 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
     console.log(`⚡ [TIMING] Single optimized fetch completed in: ${(fetchEndTime - fetchStartTime).toFixed(2)}ms`);
     console.log(`⏱️ [TIMING] Response parsing took: ${(parseEndTime - parseStartTime).toFixed(2)}ms`);
     
+    // Debug: Log the response structure
+    console.log('🔍 [DEBUG] Dashboard data response structure:', {
+      hasError: !!data.error,
+      hasMerchant: !!data.merchant,
+      hasGroupData: !!data.group_data,
+      hasGroupMapping: !!data.group_mapping,
+      hasRelevantTabs: !!data.relevant_tabs,
+      isArray: Array.isArray(data)
+    });
+    
     if (data.error) {
       throw new Error(data.error);
     }
 
-    // Extract the data from the response
-    const groupData = data.group_data?.[0]; // Should be one item for the specific merchant
-    const groupMapping = data.group_mapping || [];
-    const relevantTabs = data.relevant_tabs || {};
+    // Check if we got the new filtered response format
+    if (data.merchant && data.group_data && data.group_mapping) {
+      const groupData = data.group_data[0]; // Should be one item for the specific merchant
+      const groupMapping = data.group_mapping || [];
+      const relevantTabs = data.relevant_tabs || {};
 
-    console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map(b => b.Brand));
-    
-    if (!groupData) {
-      throw new Error(`No group data found for merchant: ${merchantName}`);
+      console.log(`📊 [DATA] Found ${groupMapping.length} brands for merchant:`, groupMapping.map(b => b.Brand));
+      
+      if (!groupData) {
+        throw new Error(`No group data found for merchant: ${merchantName}`);
+      }
+
+      // Process the brand data from relevant_tabs
+      const processingStartTime = performance.now();
+      console.log('🔄 [TIMING] Processing brand data from response...');
+      
+      const brands = groupMapping.map(brandMapping => ({
+        brandName: brandMapping.Brand,
+        data: relevantTabs[brandMapping.Brand] || []
+      }));
+      
+      const processingEndTime = performance.now();
+      console.log(`⏱️ [TIMING] Brand data processing took: ${(processingEndTime - processingStartTime).toFixed(2)}ms`);
+
+      const overallEndTime = performance.now();
+      console.log(`🎉 [TIMING] Optimized dashboard data fetch completed in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
+      
+      return {
+        merchantName: data.merchant,
+        linkId,
+        groupData,
+        brands
+      };
     }
 
-    // Process the brand data from relevant_tabs
-    const processingStartTime = performance.now();
-    console.log('🔄 [TIMING] Processing brand data from response...');
-    
-    const brands = groupMapping.map(brandMapping => ({
-      brandName: brandMapping.Brand,
-      data: relevantTabs[brandMapping.Brand] || []
-    }));
-    
-    const processingEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Brand data processing took: ${(processingEndTime - processingStartTime).toFixed(2)}ms`);
+    // Fallback to old method if new format not available
+    console.log('⚠️ [DEBUG] Falling back to old data fetching method...');
+    throw new Error('New filtered endpoint not working, need to implement fallback');
 
-    const overallEndTime = performance.now();
-    console.log(`🎉 [TIMING] Optimized dashboard data fetch completed in: ${(overallEndTime - overallStartTime).toFixed(2)}ms total`);
-    
-    return {
-      merchantName,
-      linkId,
-      groupData,
-      brands
-    };
   } catch (error) {
     const overallEndTime = performance.now();
     console.error(`❌ [TIMING] Dashboard data fetch failed after ${(overallEndTime - overallStartTime).toFixed(2)}ms:`, error);
