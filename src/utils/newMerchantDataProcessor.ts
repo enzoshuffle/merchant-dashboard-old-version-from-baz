@@ -1,4 +1,3 @@
-
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { fetchGroupData, fetchGroupMapping, fetchBrandData } from '@/utils/googleSheetsApi';
 
@@ -56,34 +55,29 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
   console.log(`🚀 [TIMING] Starting dashboard data fetch for merchant: ${merchantName}`);
   
   try {
-    // Fetch group data
-    const groupDataStartTime = performance.now();
-    console.log('📊 [TIMING] Fetching group data...');
-    const groupDataArray = await fetchGroupData();
-    const groupDataEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Group data fetch took: ${(groupDataEndTime - groupDataStartTime).toFixed(2)}ms`);
+    // Fetch group data and group mapping in parallel since they don't depend on each other
+    const parallelFetchStartTime = performance.now();
+    console.log('⚡ [TIMING] Starting parallel fetch of group data and group mapping...');
+    
+    const [groupDataArray, groupMapping] = await Promise.all([
+      fetchGroupData(),
+      fetchGroupMapping()
+    ]);
+    
+    const parallelFetchEndTime = performance.now();
+    console.log(`⚡ [TIMING] Parallel fetch completed in: ${(parallelFetchEndTime - parallelFetchStartTime).toFixed(2)}ms`);
     
     const groupSearchStartTime = performance.now();
     const merchantGroupData = groupDataArray.find(item => item.Merchant === merchantName);
+    const merchantBrands = groupMapping.filter(mapping => mapping.Merchant === merchantName);
     const groupSearchEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Group data search took: ${(groupSearchEndTime - groupSearchStartTime).toFixed(2)}ms`);
+    
+    console.log(`⏱️ [TIMING] Data search took: ${(groupSearchEndTime - groupSearchStartTime).toFixed(2)}ms`);
+    console.log(`📊 [DATA] Found ${merchantBrands.length} brands for merchant:`, merchantBrands.map(b => b.Brand));
     
     if (!merchantGroupData) {
       throw new Error(`No group data found for merchant: ${merchantName}`);
     }
-
-    // Fetch group mapping to get associated brands
-    const mappingStartTime = performance.now();
-    console.log('🔗 [TIMING] Fetching group mapping...');
-    const groupMapping = await fetchGroupMapping();
-    const mappingEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Group mapping fetch took: ${(mappingEndTime - mappingStartTime).toFixed(2)}ms`);
-    
-    const brandSearchStartTime = performance.now();
-    const merchantBrands = groupMapping.filter(mapping => mapping.Merchant === merchantName);
-    const brandSearchEndTime = performance.now();
-    console.log(`⏱️ [TIMING] Brand search took: ${(brandSearchEndTime - brandSearchStartTime).toFixed(2)}ms`);
-    console.log(`📊 [DATA] Found ${merchantBrands.length} brands for merchant:`, merchantBrands.map(b => b.Brand));
 
     // Fetch data for each brand in parallel for better performance
     const brandsDataStartTime = performance.now();
