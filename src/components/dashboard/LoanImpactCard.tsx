@@ -5,7 +5,7 @@ import { SimpleLoanImpactChart } from '@/components/charts/SimpleLoanImpactChart
 import { GroupData, CalculatedMerchantMetrics } from '@/types/merchant';
 import { prepareImpactData } from '@/utils/chartUtils';
 import { Info } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ResponsiveTooltip } from '@/components/ui/tooltip';
 
 interface LoanImpactCardProps {
   groupData: GroupData;
@@ -22,21 +22,21 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
   console.log('LoanImpactCard - impactData:', impactData);
   console.log('LoanImpactCard - calculatedMetrics:', calculatedMetrics);
 
+  const tooltipContent = (
+    <p>
+      The net impact of your loan, calculated as the investment associated with rewards meals spent so far, 
+      minus the cost of serving new customers, and missed revenue from existing customers
+    </p>
+  );
+
   return (
     <Card className="h-80 flex flex-col">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Loan Impact
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger>
-                <Info className="h-6 w-6 text-gray-500" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>The net impact of your loan, calculated as the investment associated with rewards meals spent so far, minus the cost of serving new customers, and missed revenue from existing customers</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <ResponsiveTooltip content={tooltipContent}>
+            <Info className="h-6 w-6 text-gray-500" />
+          </ResponsiveTooltip>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 p-4 min-h-0">
