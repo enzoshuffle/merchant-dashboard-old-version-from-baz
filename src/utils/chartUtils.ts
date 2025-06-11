@@ -1,4 +1,3 @@
-
 import { format, parseISO } from 'date-fns';
 
 export const formatMonthYear = (dateString: string): string => {
@@ -37,8 +36,8 @@ export const prepareSingleComparisonData = (data: any[]) => {
   
   // Just take the first row since all values should be the same
   if (!data || data.length === 0) {
-    console.log('🚀 No data available, returning default values');
-    return { before: 0, after: 0 };
+    console.log('🚀 No data available, returning null values');
+    return { before: null, after: null };
   }
   
   const firstRow = data[0];
@@ -47,9 +46,17 @@ export const prepareSingleComparisonData = (data: any[]) => {
   console.log('🚀 AvgMealsBefore value:', firstRow.AvgMealsBefore);
   console.log('🚀 AvgMealsAfter value:', firstRow.AvgMealsAfter);
   
+  // Enhanced validation to check for valid numeric data
+  const beforeValue = firstRow.AvgMealsBefore;
+  const afterValue = firstRow.AvgMealsAfter;
+  
+  const isValidNumber = (value: any) => {
+    return value !== null && value !== undefined && value !== '' && !isNaN(Number(value)) && isFinite(Number(value));
+  };
+  
   const result = {
-    before: Number(firstRow.AvgMealsBefore || 0),
-    after: Number(firstRow.AvgMealsAfter || 0)
+    before: isValidNumber(beforeValue) ? Number(beforeValue) : null,
+    after: isValidNumber(afterValue) ? Number(afterValue) : null
   };
   
   console.log('🚀 prepareSingleComparisonData final result:', result);

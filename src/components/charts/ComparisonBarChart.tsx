@@ -4,8 +4,8 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 
 
 interface ComparisonBarChartProps {
   data: any[];
-  beforeValue?: number;
-  afterValue?: number;
+  beforeValue?: number | null;
+  afterValue?: number | null;
   useSingleValues?: boolean;
 }
 
@@ -17,11 +17,24 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
 }) => {
   console.log('🔥 ComparisonBarChart rendered with:', { data, beforeValue, afterValue, useSingleValues });
 
+  // Enhanced validation for single values
+  const isValidValue = (value: any) => {
+    return value !== null && value !== undefined && !isNaN(value) && isFinite(value);
+  };
+
   // Use single values if provided, otherwise use the monthly data
   const chartData = useSingleValues && beforeValue !== undefined && afterValue !== undefined
     ? [
-        { name: 'Before', value: beforeValue, category: 'before' },
-        { name: 'After', value: afterValue, category: 'after' }
+        { 
+          name: 'Before', 
+          value: isValidValue(beforeValue) ? beforeValue : null, 
+          category: 'before' 
+        },
+        { 
+          name: 'After', 
+          value: isValidValue(afterValue) ? afterValue : null, 
+          category: 'after' 
+        }
       ]
     : data.map(item => ({
         month: item.month,
@@ -31,11 +44,17 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
 
   console.log('🔥 Chart data being used:', chartData);
 
-  const formatValue = (value: number) => {
-    return `£${value.toFixed(2)}`;
+  const formatValue = (value: number | null) => {
+    if (!isValidValue(value)) {
+      return "Insufficient data";
+    }
+    return `£${value!.toFixed(2)}`;
   };
 
   const formatAxisValue = (value: number) => {
+    if (!isValidValue(value)) {
+      return "";
+    }
     // For values less than 1000, show the actual value with up to 2 decimal places
     if (value < 1000) {
       return `£${value.toFixed(value % 1 === 0 ? 0 : 2)}`;
@@ -47,9 +66,10 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       if (useSingleValues) {
+        const value = payload[0].value;
         return (
           <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-lg">
-            <p className="text-black font-medium">{`${label}: ${formatValue(payload[0].value)}`}</p>
+            <p className="text-black font-medium">{`${label}: ${formatValue(value)}`}</p>
           </div>
         );
       } else {
@@ -67,6 +87,24 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
     }
     return null;
   };
+
+  // Check if we have any valid data to display
+  const hasValidData = useSingleValues 
+    ? isValidValue(beforeValue) || isValidValue(afterValue)
+    : data.some(item => isValidValue(item.before) || isValidValue(item.after));
+
+  if (!hasValidData) {
+    return (
+      <div className="w-full h-80">
+        <h4 className="text-lg font-medium text-gray-700 mb-4">
+          {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
+        </h4>
+        <div className="flex items-center justify-center h-64 text-gray-500">
+          Insufficient data available
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-80">

@@ -40,6 +40,9 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
     <p>Monthly performance data for {brandName}</p>
   );
 
+  // Validate comparison data
+  const hasValidComparisonData = singleComparisonData.before !== null || singleComparisonData.after !== null;
+
   return (
     <Card className="w-full">
       <CardHeader className="px-6 py-4">
