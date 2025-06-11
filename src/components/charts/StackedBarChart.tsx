@@ -73,8 +73,6 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
           <YAxis 
             tickFormatter={formatAxisValue}
             tick={{ fill: '#000000', fontSize: 12 }}
-            tickCount={6}
-            domain={['dataMin', 'dataMax']}
           />
           <Tooltip content={<CustomTooltip />} />
           <Bar dataKey="New" stackId="a" fill="url(#gradient-new)" />
