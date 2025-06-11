@@ -43,8 +43,8 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          {brandName} Performance
+        <CardTitle className="text-xl font-bold text-gray-800 flex items-center justify-between">
+          <span>{brandName} Performance</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />
           </ResponsiveTooltip>
@@ -60,7 +60,7 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
           />
           <StackedBarChart 
             data={customerValueData} 
-            title="Customer Values"
+            title="Customer Spend"
             showCurrency={true}
           />
           <ComparisonBarChart 

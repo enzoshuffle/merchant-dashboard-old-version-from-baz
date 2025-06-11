@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface StackedBarChartProps {
   data: any[];
@@ -18,32 +18,25 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
 
   const formatAxisValue = (value: number) => {
     if (showCurrency) {
-      return `£${(value / 1000).toFixed(0)}k`;
+      // Make the axis reactive to the actual data
+      if (value >= 1000000) {
+        return `£${(value / 1000000).toFixed(1)}M`;
+      } else if (value >= 1000) {
+        return `£${(value / 1000).toFixed(0)}k`;
+      } else {
+        return `£${value}`;
+      }
     }
     return value.toString();
   };
 
   return (
     <div className="w-full h-64">
-      <h4 className="text-sm font-medium text-gray-700 mb-2">{title}</h4>
-      <div className="flex items-center space-x-4 mb-2 text-xs">
-        <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
-          <span className="text-gray-900">New</span>
-        </div>
-        <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-blue-green rounded"></div>
-          <span className="text-gray-900">Reactivated</span>
-        </div>
-        <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
-          <span className="text-gray-900">Existing</span>
-        </div>
-      </div>
-      <ResponsiveContainer width="100%" height="85%">
+      <h4 className="text-lg font-medium text-gray-700 mb-4">{title}</h4>
+      <ResponsiveContainer width="100%" height="80%">
         <BarChart 
           data={data} 
-          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 40 }}
         >
           <defs>
             <linearGradient id="gradient-new" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -55,7 +48,6 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
               <stop offset="100%" stopColor="#C7FAC9" />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey="month"
           />
@@ -71,6 +63,20 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
           <Bar dataKey="Existing" stackId="a" fill="#D3CCC5" />
         </BarChart>
       </ResponsiveContainer>
+      <div className="flex items-center justify-center space-x-4 mt-2 text-sm">
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
+          <span className="text-gray-900">New</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-gradient-blue-green rounded"></div>
+          <span className="text-gray-900">Reactivated</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
+          <span className="text-gray-900">Existing</span>
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 
 interface ComparisonBarChartProps {
   data: any[];
@@ -70,20 +70,10 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
 
   return (
     <div className="w-full h-80">
-      <h4 className="text-sm font-medium text-gray-700 mb-2">
-        {useSingleValues ? "Average Meal Value Comparison" : "Value Comparison"}
+      <h4 className="text-lg font-medium text-gray-700 mb-4">
+        {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
       </h4>
-      <div className="flex items-center space-x-4 mb-2 text-xs">
-        <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
-          <span>{useSingleValues ? "Before" : "Value Before"}</span>
-        </div>
-        <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
-          <span>{useSingleValues ? "After" : "Value After"}</span>
-        </div>
-      </div>
-      <ResponsiveContainer width="100%" height="85%">
+      <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={chartData} 
           margin={{ top: 5, right: 30, left: 20, bottom: useSingleValues ? 40 : 5 }}
@@ -94,7 +84,6 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
               <stop offset="100%" stopColor="#07879E" />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" />
           <XAxis 
             dataKey={useSingleValues ? "name" : "month"}
             tick={{ fill: '#000000', fontSize: 12 }}
@@ -123,6 +112,16 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
           )}
         </BarChart>
       </ResponsiveContainer>
+      <div className="flex items-center justify-center space-x-4 mt-2 text-sm">
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
+          <span>{useSingleValues ? "Before" : "Value Before"}</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
+          <span>{useSingleValues ? "After" : "Value After"}</span>
+        </div>
+      </div>
     </div>
   );
 };
