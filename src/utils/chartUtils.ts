@@ -30,18 +30,15 @@ export const prepareComparisonData = (data: any[]) => {
 };
 
 export const prepareSingleComparisonData = (data: any[]) => {
-  // Calculate the average across all months since all values should be the same
+  // Just take the first row since all values should be the same
   if (!data || data.length === 0) {
     return { before: 0, after: 0 };
   }
   
-  // Sum all values and divide by length to get average (though they should all be the same)
-  const totalBefore = data.reduce((sum, row) => sum + Number(row.AvgMealsBefore || 0), 0);
-  const totalAfter = data.reduce((sum, row) => sum + Number(row.AvgMealsAfter || 0), 0);
-  
+  const firstRow = data[0];
   return {
-    before: totalBefore / data.length,
-    after: totalAfter / data.length
+    before: Number(firstRow.AvgMealsBefore || 0),
+    after: Number(firstRow.AvgMealsAfter || 0)
   };
 };
 
