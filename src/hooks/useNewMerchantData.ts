@@ -60,11 +60,6 @@ export const useNewMerchantData = (linkID: string | null) => {
         const overallEndTime = performance.now();
         const totalTime = overallEndTime - overallStartTime;
         console.log(`🎉 [TIMING] Complete dashboard load finished in: ${totalTime.toFixed(2)}ms`);
-        
-        toast({
-          title: "Dashboard Loaded",
-          description: `Loaded data for ${merchantName} with ${data.brands.length} brands in ${totalTime.toFixed(0)}ms`,
-        });
 
         // Small delay to show 100% completion
         setTimeout(() => {
