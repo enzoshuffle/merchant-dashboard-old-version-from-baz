@@ -32,10 +32,15 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   console.log('🔥 Chart data being used:', chartData);
 
   const formatValue = (value: number) => {
-    return `£${value.toLocaleString()}`;
+    return `£${value.toFixed(2)}`;
   };
 
   const formatAxisValue = (value: number) => {
+    // For values less than 1000, show the actual value with up to 2 decimal places
+    if (value < 1000) {
+      return `£${value.toFixed(value % 1 === 0 ? 0 : 2)}`;
+    }
+    // For larger values, use the k notation
     return `£${(value / 1000).toFixed(0)}k`;
   };
 
@@ -64,7 +69,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   };
 
   return (
-    <div className="w-full h-64">
+    <div className="w-full h-80">
       <h4 className="text-sm font-medium text-gray-700 mb-2">
         {useSingleValues ? "Average Meal Value Comparison" : "Value Comparison"}
       </h4>
