@@ -1,12 +1,13 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import { StackedBarChart } from '@/components/charts/StackedBarChart';
 import { ComparisonBarChart } from '@/components/charts/ComparisonBarChart';
 import { BrandData } from '@/types/merchant';
 import { prepareStackedBarData, prepareSingleComparisonData } from '@/utils/chartUtils';
 import { Info } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ResponsiveTooltip } from '@/components/ui/tooltip';
 
 interface BrandPerformanceTableProps {
   brandName: string;
@@ -35,22 +36,20 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
 
   console.log('🎯 BrandPerformanceTable singleComparisonData:', singleComparisonData);
 
+  const tooltipContent = (
+    <p>Monthly performance data for {brandName}</p>
+  );
+
   return (
     <Card className="w-full">
       <CardHeader>
         <CardTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           {brandName} Performance
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger>
-                <Info className="h-6 w-6 text-gray-500" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Monthly performance data for {brandName}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <ResponsiveTooltip content={tooltipContent}>
+            <Info className="h-6 w-6 text-gray-500" />
+          </ResponsiveTooltip>
         </CardTitle>
+        <Separator className="mt-2" />
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -14,7 +14,7 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
   total
 }) => {
   const data = [
-    { name: 'Completed', value: percentage, color: 'url(#gradient-pink-blue)' },
+    { name: 'Completed', value: percentage, color: '#14B8A6' },
     { name: 'Remaining', value: 100 - percentage, color: '#f3f4f6' }
   ];
 
@@ -24,21 +24,16 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
       <div className="relative h-56 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <defs>
-              <linearGradient id="gradient-pink-blue" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#FF00C8" />
-                <stop offset="100%" stopColor="#527FFF" />
-              </linearGradient>
-            </defs>
             <Pie
               data={data}
               cx="50%"
               cy="85%"
               startAngle={180}
               endAngle={0}
-              innerRadius="75%"
-              outerRadius="130%"
+              innerRadius="80%"
+              outerRadius="125%"
               dataKey="value"
+              stroke="none"
             >
               {data.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.color} />
@@ -55,10 +50,9 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
         </div>
       </div>
       
-      {/* More prominent monetary values section moved closer to dial */}
-      <div className="flex justify-center space-x-8 text-lg font-semibold text-gray-700 -mt-2 flex-shrink-0">
-        <span>£{completed.toLocaleString()}</span>
-        <span>£{total.toLocaleString()}</span>
+      {/* Single line monetary values without decimals */}
+      <div className="flex justify-center text-2xl font-bold text-gray-700 -mt-2 flex-shrink-0">
+        <span>£{Math.round(completed).toLocaleString()} out of £{Math.round(total).toLocaleString()}</span>
       </div>
     </div>
   );
