@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StackedBarChart } from '@/components/charts/StackedBarChart';
 import { ComparisonBarChart } from '@/components/charts/ComparisonBarChart';
 import { BrandData } from '@/types/merchant';
-import { prepareStackedBarData, prepareComparisonData } from '@/utils/chartUtils';
+import { prepareStackedBarData, prepareSingleComparisonData } from '@/utils/chartUtils';
 import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -17,6 +17,8 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
   brandName,
   data
 }) => {
+  console.log('🎯 BrandPerformanceTable rendering for:', brandName, 'with data:', data);
+
   if (!data || data.length === 0) {
     return (
       <Card className="w-full">
@@ -29,7 +31,9 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
 
   const customerNumberData = prepareStackedBarData(data, 'Number');
   const customerValueData = prepareStackedBarData(data, 'Value');
-  const comparisonData = prepareComparisonData(data);
+  const singleComparisonData = prepareSingleComparisonData(data);
+
+  console.log('🎯 BrandPerformanceTable singleComparisonData:', singleComparisonData);
 
   return (
     <Card className="w-full">
@@ -60,7 +64,12 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
             title="Customer Values"
             showCurrency={true}
           />
-          <ComparisonBarChart data={comparisonData} />
+          <ComparisonBarChart 
+            data={[]} 
+            beforeValue={singleComparisonData.before}
+            afterValue={singleComparisonData.after}
+            useSingleValues={true}
+          />
         </div>
       </CardContent>
     </Card>

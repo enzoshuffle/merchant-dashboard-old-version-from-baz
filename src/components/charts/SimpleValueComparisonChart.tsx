@@ -40,9 +40,6 @@ export const SimpleValueComparisonChart: React.FC<SimpleValueComparisonChartProp
   return (
     <div className="w-full h-64">
       <h4 className="text-sm font-medium text-gray-700 mb-2">{title}</h4>
-      <div style={{ background: 'red', color: 'white', padding: '5px', margin: '5px' }}>
-        DEBUG: Chart Data Length: {data.length}, Values: {JSON.stringify(data)}
-      </div>
       <div className="flex items-center space-x-4 mb-2 text-xs">
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-neutral-warm rounded"></div>
