@@ -19,7 +19,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
   );
 
   return (
-    <Card className={`h-80 flex flex-col relative overflow-hidden ${isPreapproved ? 'text-white' : ''}`}>
+    <Card className={`h-96 flex flex-col relative overflow-hidden ${isPreapproved ? 'text-white' : ''}`}>
       {isPreapproved && (
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -31,15 +31,15 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
       <div className={`absolute inset-0 ${isPreapproved ? 'bg-black bg-opacity-40' : ''}`} />
       
       <CardHeader className={`pb-2 pt-3 px-4 flex-shrink-0 relative z-10 ${isPreapproved ? 'text-white' : ''}`}>
-        <CardTitle className="text-2xl font-semibold flex items-center gap-2">
-          Borrow More
+        <CardTitle className="text-xl font-semibold flex items-center justify-between">
+          <span>Borrow More</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className={`h-6 w-6 ${isPreapproved ? 'text-white' : 'text-gray-500'}`} />
           </ResponsiveTooltip>
         </CardTitle>
         <Separator className={`mt-2 ${isPreapproved ? 'bg-white bg-opacity-30' : ''}`} />
       </CardHeader>
-      <CardContent className="flex flex-col justify-between flex-1 p-4 relative z-10">
+      <CardContent className="flex flex-col flex-1 p-4 relative z-10">
         {isPreapproved ? (
           <>
             <div className="text-center flex-grow flex flex-col justify-center items-center">
@@ -51,7 +51,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
                 }}
               >
                 <div 
-                  className="text-4xl font-bold"
+                  className="text-5xl font-bold"
                   style={{
                     background: 'linear-gradient(45deg, #FFEA00, #0FE619)',
                     WebkitBackgroundClip: 'text',
@@ -62,27 +62,33 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
                   £{groupData.PreapprovedLoan.toLocaleString()}
                 </div>
               </div>
-              <div className="text-2xl font-medium text-white mb-2">
+              <div className="text-xl font-medium text-white mb-2">
                 Pre-Approved Offers
               </div>
-              <div className="text-2xl text-white opacity-90">
+              <div className="text-lg text-white opacity-90">
                 Based on your business performance, you're pre-approved to borrow more
               </div>
             </div>
-            <Button className="w-full bg-white text-black hover:bg-gray-100">
-              See Offer →
-            </Button>
+            <div className="flex-shrink-0 mt-4">
+              <Separator className="mb-4 bg-white bg-opacity-30" />
+              <Button className="w-full bg-white text-black hover:bg-gray-100 text-lg py-3">
+                See Offer →
+              </Button>
+            </div>
           </>
         ) : (
           <>
             <div className="text-center flex-grow flex flex-col justify-center">
-              <div className="text-2xl font-medium text-gray-700">
+              <div className="text-xl font-medium text-gray-700">
                 You are not pre-approved to borrow more
               </div>
             </div>
-            <Button variant="outline" className="w-full">
-              Learn More
-            </Button>
+            <div className="flex-shrink-0 mt-4">
+              <Separator className="mb-4" />
+              <Button variant="outline" className="w-full text-lg py-3">
+                Learn More
+              </Button>
+            </div>
           </>
         )}
       </CardContent>

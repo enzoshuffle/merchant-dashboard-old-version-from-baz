@@ -43,15 +43,15 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
         </ResponsiveContainer>
         
         {/* Percentage text positioned lower in center of the dial */}
-        <div className="absolute inset-0 flex items-end justify-center pb-8">
-          <div className="text-4xl font-bold text-gray-800">
+        <div className="absolute inset-0 flex items-end justify-center pb-6">
+          <div className="text-5xl font-bold text-gray-800">
             {percentage.toFixed(0)}%
           </div>
         </div>
       </div>
       
       {/* Single line monetary values without bold and in lighter gray */}
-      <div className="flex justify-center text-2xl text-gray-500 -mt-2 flex-shrink-0">
+      <div className="flex justify-center text-xl text-gray-500 -mt-2 flex-shrink-0">
         <span>£{Math.round(completed).toLocaleString()} out of £{Math.round(total).toLocaleString()}</span>
       </div>
     </div>
