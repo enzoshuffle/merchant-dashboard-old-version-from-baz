@@ -2,7 +2,6 @@
 import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { X } from "lucide-react"
-import { useIsMobile } from "@/hooks/use-mobile"
 
 import { cn } from "@/lib/utils"
 
@@ -12,28 +11,14 @@ const Tooltip = TooltipPrimitive.Root
 
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger> & {
-    isMobile?: boolean;
-  }
->(({ className, isMobile, ...props }, ref) => {
-  if (isMobile) {
-    return (
-      <TooltipPrimitive.Trigger
-        ref={ref}
-        className={cn("cursor-pointer", className)}
-        {...props}
-      />
-    )
-  }
-  
-  return (
-    <TooltipPrimitive.Trigger
-      ref={ref}
-      className={className}
-      {...props}
-    />
-  )
-})
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
+>(({ className, ...props }, ref) => (
+  <TooltipPrimitive.Trigger
+    ref={ref}
+    className={cn("cursor-pointer", className)}
+    {...props}
+  />
+))
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
 const TooltipContent = React.forwardRef<
@@ -57,7 +42,7 @@ const TooltipContent = React.forwardRef<
       {showCloseButton && onClose && (
         <button
           onClick={onClose}
-          className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+          className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center z-10"
           aria-label="Close tooltip"
         >
           <X className="h-3 w-3" />
@@ -71,7 +56,7 @@ const TooltipContent = React.forwardRef<
 ))
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
-// Enhanced tooltip wrapper for mobile-friendly behavior
+// Unified tooltip wrapper with click-to-toggle behavior for all devices
 const ResponsiveTooltip = React.forwardRef<
   HTMLDivElement,
   {
@@ -80,50 +65,48 @@ const ResponsiveTooltip = React.forwardRef<
     className?: string;
   }
 >(({ children, content, className }, ref) => {
-  const isMobile = useIsMobile()
   const [isOpen, setIsOpen] = React.useState(false)
 
   const handleOpenChange = (open: boolean) => {
-    if (isMobile) {
-      setIsOpen(open)
-    }
+    setIsOpen(open)
+  }
+
+  const handleToggle = () => {
+    setIsOpen(!isOpen)
   }
 
   const handleClose = () => {
     setIsOpen(false)
   }
 
-  if (isMobile) {
-    return (
-      <TooltipProvider>
-        <Tooltip open={isOpen} onOpenChange={handleOpenChange}>
-          <TooltipTrigger 
-            isMobile={true}
-            onClick={() => setIsOpen(!isOpen)}
-            className={className}
-          >
-            {children}
-          </TooltipTrigger>
-          <TooltipContent 
-            showCloseButton={true} 
-            onClose={handleClose}
-            side="bottom"
-            align="center"
-          >
-            {content}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    )
-  }
+  // Handle escape key to close
+  React.useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen) {
+        setIsOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [isOpen])
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger className={className}>
+    <TooltipProvider delayDuration={0}>
+      <Tooltip open={isOpen} onOpenChange={handleOpenChange}>
+        <TooltipTrigger 
+          onClick={handleToggle}
+          className={className}
+        >
           {children}
         </TooltipTrigger>
-        <TooltipContent>
+        <TooltipContent 
+          showCloseButton={true} 
+          onClose={handleClose}
+          side="bottom"
+          align="center"
+          onPointerDownOutside={() => setIsOpen(false)}
+        >
           {content}
         </TooltipContent>
       </Tooltip>
