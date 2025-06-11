@@ -23,7 +23,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
   );
 
   return (
-    <Card className="h-80 flex flex-col">
+    <Card className="h-96 flex flex-col">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
         <CardTitle className="text-2xl font-semibold flex items-center gap-2">
           Loan Remaining

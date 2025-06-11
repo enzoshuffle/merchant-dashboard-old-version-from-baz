@@ -42,16 +42,16 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
           </PieChart>
         </ResponsiveContainer>
         
-        {/* Percentage text positioned in center of the larger dial */}
-        <div className="absolute inset-0 flex items-end justify-center pb-16">
+        {/* Percentage text positioned lower in center of the dial */}
+        <div className="absolute inset-0 flex items-end justify-center pb-8">
           <div className="text-4xl font-bold text-gray-800">
             {percentage.toFixed(0)}%
           </div>
         </div>
       </div>
       
-      {/* Single line monetary values without decimals */}
-      <div className="flex justify-center text-2xl font-bold text-gray-700 -mt-2 flex-shrink-0">
+      {/* Single line monetary values without bold and in lighter gray */}
+      <div className="flex justify-center text-2xl text-gray-500 -mt-2 flex-shrink-0">
         <span>£{Math.round(completed).toLocaleString()} out of £{Math.round(total).toLocaleString()}</span>
       </div>
     </div>
