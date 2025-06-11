@@ -1,4 +1,3 @@
-
 import { format, parseISO } from 'date-fns';
 
 export const formatMonthYear = (dateString: string): string => {
@@ -30,16 +29,24 @@ export const prepareComparisonData = (data: any[]) => {
 };
 
 export const prepareSingleComparisonData = (data: any[]) => {
+  console.log('prepareSingleComparisonData input:', data);
+  
   // Just take the first row since all values should be the same
   if (!data || data.length === 0) {
+    console.log('No data available, returning default values');
     return { before: 0, after: 0 };
   }
   
   const firstRow = data[0];
-  return {
+  console.log('First row data:', firstRow);
+  
+  const result = {
     before: Number(firstRow.AvgMealsBefore || 0),
     after: Number(firstRow.AvgMealsAfter || 0)
   };
+  
+  console.log('prepareSingleComparisonData result:', result);
+  return result;
 };
 
 export const prepareImpactData = (groupData: any) => {

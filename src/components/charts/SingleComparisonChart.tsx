@@ -13,6 +13,8 @@ export const SingleComparisonChart: React.FC<SingleComparisonChartProps> = ({
   afterValue, 
   title = "Value Comparison" 
 }) => {
+  console.log('SingleComparisonChart props:', { beforeValue, afterValue, title });
+  
   return (
     <SimpleValueComparisonChart 
       beforeValue={beforeValue}
