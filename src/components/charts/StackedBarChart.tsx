@@ -30,10 +30,26 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
     return value.toString();
   };
 
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-lg">
+          <p className="text-black font-medium mb-2">{`Month: ${label}`}</p>
+          {payload.map((entry: any, index: number) => (
+            <p key={index} className="text-black">
+              {`${entry.name}: ${formatValue(entry.value)}`}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
-    <div className="w-full h-64">
+    <div className="w-full h-80">
       <h4 className="text-lg font-medium text-gray-700 mb-4">{title}</h4>
-      <ResponsiveContainer width="100%" height="80%">
+      <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={data} 
           margin={{ top: 5, right: 30, left: 20, bottom: 40 }}
@@ -50,14 +66,17 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
           </defs>
           <XAxis 
             dataKey="month"
+            tick={{ fill: '#000000', fontSize: 12 }}
+            axisLine={true}
+            tickLine={true}
           />
           <YAxis 
             tickFormatter={formatAxisValue}
+            tick={{ fill: '#000000', fontSize: 12 }}
+            tickCount={6}
+            domain={['dataMin', 'dataMax']}
           />
-          <Tooltip
-            formatter={(value: number, name: string) => [formatValue(value), name]}
-            labelFormatter={(label) => `Month: ${label}`}
-          />
+          <Tooltip content={<CustomTooltip />} />
           <Bar dataKey="New" stackId="a" fill="url(#gradient-new)" />
           <Bar dataKey="Reactivated" stackId="a" fill="url(#gradient-reactivated)" />
           <Bar dataKey="Existing" stackId="a" fill="#D3CCC5" />

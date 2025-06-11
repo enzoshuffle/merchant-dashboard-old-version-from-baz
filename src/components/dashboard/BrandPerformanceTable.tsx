@@ -42,16 +42,18 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
 
   return (
     <Card className="w-full">
-      <CardHeader>
+      <CardHeader className="px-6 py-4">
         <CardTitle className="text-xl font-bold text-gray-800 flex items-center justify-between">
           <span>{brandName} Performance</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />
           </ResponsiveTooltip>
         </CardTitle>
-        <Separator className="mt-2" />
+        <div className="mt-4">
+          <Separator />
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <StackedBarChart 
             data={customerNumberData} 
