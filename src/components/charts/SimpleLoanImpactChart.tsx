@@ -38,7 +38,11 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   }
 
   const getBarColor = (type: string) => {
-    return type === 'investment' ? 'url(#gradient-pink-blue)' : '#FEF0FB';
+    return type === 'investment' ? '#7FDD9D' : '#FEF0FB';
+  };
+
+  const getBarStroke = (type: string) => {
+    return type === 'investment' ? '#4AC270' : 'none';
   };
 
   // Transform data with shorter names for vertical chart
@@ -77,14 +81,8 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 40, right: 10, left: 10, bottom: 40 }}
+          margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
         >
-          <defs>
-            <linearGradient id="gradient-pink-blue" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#FF00C8" />
-              <stop offset="100%" stopColor="#527FFF" />
-            </linearGradient>
-          </defs>
           <XAxis 
             dataKey="shortName"
             angle={-45}
@@ -110,7 +108,9 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
             {chartData.map((entry, index) => (
               <Cell 
                 key={`cell-${index}`} 
-                fill={getBarColor(entry.type)} 
+                fill={getBarColor(entry.type)}
+                stroke={getBarStroke(entry.type)}
+                strokeWidth={entry.type === 'investment' ? 2 : 0}
               />
             ))}
           </Bar>

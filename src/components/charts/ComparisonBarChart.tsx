@@ -116,12 +116,6 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
           data={chartData} 
           margin={{ top: 5, right: 30, left: 20, bottom: useSingleValues ? 40 : 5 }}
         >
-          <defs>
-            <linearGradient id="gradient-after" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#14B8A6" />
-              <stop offset="100%" stopColor="#07879E" />
-            </linearGradient>
-          </defs>
           <XAxis 
             dataKey={useSingleValues ? "name" : "month"}
             tick={{ fill: '#000000', fontSize: 12 }}
@@ -132,31 +126,43 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
             tickFormatter={formatAxisValue}
             tick={{ fill: '#000000', fontSize: 12 }}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={<CustomTooltip />} cursor={false} />
           {useSingleValues ? (
             <Bar dataKey="value" barSize={60}>
               {chartData.map((entry: any, index: number) => (
                 <Cell 
                   key={`cell-${index}`} 
-                  fill={entry.category === 'before' ? '#D3CCC5' : 'url(#gradient-after)'} 
+                  fill={entry.category === 'before' ? '#C17FDD' : '#7FD5DD'} 
+                  stroke={entry.category === 'before' ? '#AA4AC2' : '#4AAAC2'}
+                  strokeWidth={2}
                 />
               ))}
             </Bar>
           ) : (
             <>
-              <Bar dataKey="before" fill="#D3CCC5" />
-              <Bar dataKey="after" fill="url(#gradient-after)" />
+              <Bar 
+                dataKey="before" 
+                fill="#C17FDD" 
+                stroke="#AA4AC2" 
+                strokeWidth={2}
+              />
+              <Bar 
+                dataKey="after" 
+                fill="#7FD5DD" 
+                stroke="#4AAAC2" 
+                strokeWidth={2}
+              />
             </>
           )}
         </BarChart>
       </ResponsiveContainer>
       <div className="flex items-center justify-center space-x-4 mt-2 text-sm">
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: '#C17FDD' }}></div>
           <span>{useSingleValues ? "Before" : "Value Before"}</span>
         </div>
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: '#7FD5DD' }}></div>
           <span>{useSingleValues ? "After" : "Value After"}</span>
         </div>
       </div>

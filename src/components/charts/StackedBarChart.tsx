@@ -54,16 +54,6 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
           data={data} 
           margin={{ top: 5, right: 30, left: 20, bottom: 40 }}
         >
-          <defs>
-            <linearGradient id="gradient-new" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#14B8A6" />
-              <stop offset="100%" stopColor="#07879E" />
-            </linearGradient>
-            <linearGradient id="gradient-reactivated" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#527FFF" />
-              <stop offset="100%" stopColor="#C7FAC9" />
-            </linearGradient>
-          </defs>
           <XAxis 
             dataKey="month"
             tick={{ fill: '#000000', fontSize: 12 }}
@@ -74,23 +64,41 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
             tickFormatter={formatAxisValue}
             tick={{ fill: '#000000', fontSize: 12 }}
           />
-          <Tooltip content={<CustomTooltip />} />
-          <Bar dataKey="New" stackId="a" fill="url(#gradient-new)" />
-          <Bar dataKey="Reactivated" stackId="a" fill="url(#gradient-reactivated)" />
-          <Bar dataKey="Existing" stackId="a" fill="#D3CCC5" />
+          <Tooltip content={<CustomTooltip />} cursor={false} />
+          <Bar 
+            dataKey="New" 
+            stackId="a" 
+            fill="#7FDD9D" 
+            stroke="#4AC270" 
+            strokeWidth={2}
+          />
+          <Bar 
+            dataKey="Reactivated" 
+            stackId="a" 
+            fill="#325976" 
+            stroke="#0F2A41" 
+            strokeWidth={2}
+          />
+          <Bar 
+            dataKey="Existing" 
+            stackId="a" 
+            fill="#DEE7E4" 
+            stroke="#CAD8D4" 
+            strokeWidth={2}
+          />
         </BarChart>
       </ResponsiveContainer>
       <div className="flex items-center justify-center space-x-4 mt-2 text-sm">
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-teal rounded"></div>
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: '#7FDD9D' }}></div>
           <span className="text-gray-900">New</span>
         </div>
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-gradient-blue-green rounded"></div>
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: '#325976' }}></div>
           <span className="text-gray-900">Reactivated</span>
         </div>
         <div className="flex items-center space-x-1">
-          <div className="w-3 h-3 bg-neutral-warm rounded"></div>
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: '#DEE7E4' }}></div>
           <span className="text-gray-900">Existing</span>
         </div>
       </div>
