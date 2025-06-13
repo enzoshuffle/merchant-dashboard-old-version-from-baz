@@ -14,7 +14,7 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
   total
 }) => {
   const data = [
-    { name: 'Completed', value: percentage, color: '#14B8A6' },
+    { name: 'Completed', value: percentage, color: '#7FDD9D' },
     { name: 'Remaining', value: 100 - percentage, color: '#f3f4f6' }
   ];
 
@@ -33,10 +33,14 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
               innerRadius="80%"
               outerRadius="125%"
               dataKey="value"
-              stroke="none"
             >
               {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
+                <Cell 
+                  key={`cell-${index}`} 
+                  fill={entry.color}
+                  stroke={index === 0 ? '#4AC270' : 'none'}
+                  strokeWidth={index === 0 ? 2 : 0}
+                />
               ))}
             </Pie>
           </PieChart>

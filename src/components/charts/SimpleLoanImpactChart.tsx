@@ -56,6 +56,22 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
   const maxValue = Math.max(...chartData.map(item => item.value));
   console.log('Max value for chart:', maxValue);
 
+  // Custom tooltip component with proper styling
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0];
+      const item = chartData.find(d => d.shortName === label);
+      
+      return (
+        <div className="z-[9999] overflow-hidden rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-lg">
+          <div className="font-medium">{item ? item.name : label}</div>
+          <div className="text-gray-600">£{data.value.toLocaleString()}</div>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="w-full h-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -84,13 +100,9 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
             width={50}
           />
           <Tooltip
-            formatter={(value: number) => [`£${value.toLocaleString()}`, 'Value']}
-            labelFormatter={(label) => {
-              const item = chartData.find(d => d.shortName === label);
-              return item ? item.name : label;
-            }}
-            allowEscapeViewBox={{ x: false, y: true }}
-            position={{ x: undefined, y: undefined }}
+            content={<CustomTooltip />}
+            cursor={false}
+            wrapperStyle={{ zIndex: 9999 }}
           />
           <Bar 
             dataKey="value"
