@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -18,6 +17,13 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
     <p>Check your borrowing eligibility</p>
   );
 
+  const handleLearnMoreClick = () => {
+    const subject = encodeURIComponent("Enquire about Borrowing More");
+    const body = encodeURIComponent("Let's schedule a time to talk about borrowing more?\n\nThe best way to contact me is [Email / Phone call / Whatsapp]");
+    const mailtoUrl = `mailto:ollie@shuffle.finance?subject=${subject}&body=${body}`;
+    window.location.href = mailtoUrl;
+  };
+
   return (
     <Card className={`h-96 flex flex-col relative overflow-hidden ${isPreapproved ? 'text-white' : ''}`}>
       {isPreapproved && (
@@ -31,7 +37,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
       <div className={`absolute inset-0 ${isPreapproved ? 'bg-black bg-opacity-40' : ''}`} />
       
       <CardHeader className={`pb-2 pt-3 px-4 flex-shrink-0 relative z-10 ${isPreapproved ? 'text-white' : ''}`}>
-        <CardTitle className="text-xl font-semibold flex items-center justify-between">
+        <CardTitle className="text-4xl-custom font-semibold flex items-center justify-between">
           <span>Borrow More</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className={`h-6 w-6 ${isPreapproved ? 'text-white' : 'text-gray-500'}`} />
@@ -42,6 +48,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
       <CardContent className="flex flex-col flex-1 p-4 relative z-10">
         {isPreapproved ? (
           <>
+            
             <div className="text-center flex-grow flex flex-col justify-center items-center">
               <div 
                 className="inline-block px-6 py-3 rounded-full mb-4"
@@ -85,7 +92,11 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
             </div>
             <div className="flex-shrink-0 mt-4">
               <Separator className="mb-4" />
-              <Button variant="outline" className="w-full text-lg py-3">
+              <Button 
+                variant="outline" 
+                className="w-full text-lg py-3"
+                onClick={handleLearnMoreClick}
+              >
                 Learn More
               </Button>
             </div>

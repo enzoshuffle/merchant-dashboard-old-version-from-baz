@@ -102,3 +102,13 @@
     font-family: 'Onest', sans-serif;
   }
 }
+
+@layer utilities {
+  .text-5xl-custom {
+    font-size: 40px;
+  }
+  
+  .text-4xl-custom {
+    font-size: 32px;
+  }
+}
