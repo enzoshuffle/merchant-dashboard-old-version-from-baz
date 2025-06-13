@@ -38,7 +38,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
       <div className={`absolute inset-0 ${isPreapproved ? 'bg-black bg-opacity-40' : ''}`} />
       
       <CardHeader className={`pb-2 pt-3 px-4 flex-shrink-0 relative z-10 ${isPreapproved ? 'text-white' : ''}`}>
-        <CardTitle className={`text-4xl font-bold ${isPreapproved ? 'text-white' : 'text-gray-800'} flex items-center justify-between`}>
+        <CardTitle className={`text-4xl-custom font-bold ${isPreapproved ? 'text-white' : 'text-gray-800'} flex items-center justify-between`}>
           <span>Borrow More</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className={`h-6 w-6 ${isPreapproved ? 'text-white' : 'text-gray-500'}`} />
