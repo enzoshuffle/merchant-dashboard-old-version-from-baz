@@ -47,7 +47,7 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
     <Card className="w-full">
       <CardHeader className="px-6 py-4">
         <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
-          <span>{brandName} Performance</span>
+          <span>{brandName}</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />
           </ResponsiveTooltip>
