@@ -104,6 +104,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           />
           <Bar 
             dataKey="value"
+            radius={[4, 4, 4, 4]}
           >
             {chartData.map((entry, index) => (
               <Cell 

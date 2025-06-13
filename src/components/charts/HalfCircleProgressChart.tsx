@@ -33,6 +33,7 @@ export const HalfCircleProgressChart: React.FC<HalfCircleProgressChartProps> = (
               innerRadius="80%"
               outerRadius="125%"
               dataKey="value"
+              cornerRadius={6}
             >
               {data.map((entry, index) => (
                 <Cell 

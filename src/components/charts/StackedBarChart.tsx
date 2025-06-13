@@ -66,11 +66,12 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
           />
           <Tooltip content={<CustomTooltip />} cursor={false} />
           <Bar 
-            dataKey="New" 
+            dataKey="Existing" 
             stackId="a" 
-            fill="#7FDD9D" 
-            stroke="#4AC270" 
+            fill="#DEE7E4" 
+            stroke="#CAD8D4" 
             strokeWidth={2}
+            radius={[0, 0, 4, 4]}
           />
           <Bar 
             dataKey="Reactivated" 
@@ -78,13 +79,15 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
             fill="#325976" 
             stroke="#0F2A41" 
             strokeWidth={2}
+            radius={[0, 0, 0, 0]}
           />
           <Bar 
-            dataKey="Existing" 
+            dataKey="New" 
             stackId="a" 
-            fill="#DEE7E4" 
-            stroke="#CAD8D4" 
+            fill="#7FDD9D" 
+            stroke="#4AC270" 
             strokeWidth={2}
+            radius={[4, 4, 0, 0]}
           />
         </BarChart>
       </ResponsiveContainer>

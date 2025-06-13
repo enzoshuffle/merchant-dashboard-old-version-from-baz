@@ -91,3 +91,20 @@ export const prepareImpactData = (groupData: any) => {
   console.log('Prepared impact data:', impactData); // Debug log
   return impactData;
 };
+
+export const calculateNewCustomerPercentage = (data: any[], type: 'Number' | 'Value') => {
+  if (!data || data.length === 0) return 0;
+  
+  const totals = data.reduce((acc, row) => {
+    const newValue = Number(row[`${type}New`] || 0);
+    const reactivatedValue = Number(row[`${type}Reactive`] || 0);
+    const existingValue = Number(row[`${type}Existing`] || 0);
+    
+    return {
+      new: acc.new + newValue,
+      total: acc.total + newValue + reactivatedValue + existingValue
+    };
+  }, { new: 0, total: 0 });
+  
+  return totals.total > 0 ? (totals.new / totals.total) * 100 : 0;
+};
