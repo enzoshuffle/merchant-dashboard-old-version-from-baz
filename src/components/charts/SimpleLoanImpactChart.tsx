@@ -69,7 +69,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       return (
         <div className="z-[9999] overflow-hidden rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-lg">
           <div className="font-medium">{item ? item.name : label}</div>
-          <div className="text-gray-600">£{data.value.toLocaleString()}</div>
+          <div className="text-gray-600">£{Math.round(data.value).toLocaleString()}</div>
         </div>
       );
     }
@@ -81,13 +81,13 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
+          margin={{ top: 20, right: 5, left: 5, bottom: 25 }}
         >
           <XAxis 
             dataKey="shortName"
             angle={-45}
             textAnchor="end"
-            height={40}
+            height={50}
             interval={0}
             tick={{ fontSize: 10 }}
             axisLine={false}

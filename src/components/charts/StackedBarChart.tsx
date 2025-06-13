@@ -92,7 +92,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
             fill="#DEE7E4" 
             stroke="#CAD8D4" 
             strokeWidth={2}
-            radius={[0, 0, 4, 4]}
+            radius={[0, 0, 0, 0]}
           />
           <Bar 
             dataKey="Reactivated" 

@@ -46,7 +46,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
           <div className="flex-shrink-0 text-center min-w-[140px]">
             <div className="text-xl text-gray-600 mb-1">ROI</div>
             <div className="text-5xl font-bold text-gray-800">
-              {calculatedMetrics.loanROI.toFixed(1)}%
+              {Math.round(calculatedMetrics.loanROI)}%
             </div>
           </div>
           <div className="flex-1 h-full min-w-0">
@@ -56,7 +56,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
         <div className="flex-shrink-0 mt-4">
           <Separator className="mb-4" />
           <div className="text-xl text-gray-600 text-center">
-            Shuffle's {isPositive ? 'benefit' : 'cost'} is £{Math.abs(calculatedMetrics.netImpact).toLocaleString()}
+            Shuffle's {isPositive ? 'benefit' : 'cost'} is £{Math.round(Math.abs(calculatedMetrics.netImpact)).toLocaleString()}
           </div>
         </div>
       </CardContent>

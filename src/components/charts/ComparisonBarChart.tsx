@@ -95,7 +95,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
 
   if (!hasValidData) {
     return (
-      <div className="w-full h-96">
+      <div className="w-full h-[26rem]">
         <h4 className="text-lg font-medium text-gray-700 mb-4">
           {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
         </h4>
@@ -107,7 +107,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   }
 
   return (
-    <div className="w-full h-96">
+    <div className="w-full h-[26rem]">
       <h4 className="text-lg font-medium text-gray-700 mb-4">
         {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
       </h4>
