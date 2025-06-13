@@ -25,7 +25,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
   return (
     <Card className="h-96 flex flex-col">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-        <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+        <CardTitle className="text-4xl font-bold text-gray-800 flex items-center justify-between">
           <span>Loan Remaining</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />
