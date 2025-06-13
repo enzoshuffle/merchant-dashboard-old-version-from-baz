@@ -73,12 +73,12 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
       <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={data} 
-          margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 20 }}
         >
           <XAxis 
             dataKey="month"
             tick={{ fill: '#000000', fontSize: 12 }}
-            axisLine={true}
+            axisLine={false}
             tickLine={true}
           />
           <YAxis 

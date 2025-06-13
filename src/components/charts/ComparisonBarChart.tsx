@@ -95,7 +95,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
 
   if (!hasValidData) {
     return (
-      <div className="w-full h-80">
+      <div className="w-full h-96">
         <h4 className="text-lg font-medium text-gray-700 mb-4">
           {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
         </h4>
@@ -107,19 +107,19 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   }
 
   return (
-    <div className="w-full h-80">
+    <div className="w-full h-96">
       <h4 className="text-lg font-medium text-gray-700 mb-4">
         {useSingleValues ? "Average Meal Spend Comparison" : "Value Comparison"}
       </h4>
       <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={chartData} 
-          margin={{ top: 5, right: 30, left: 20, bottom: useSingleValues ? 60 : 60 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 20 }}
         >
           <XAxis 
             dataKey={useSingleValues ? "name" : "month"}
             tick={{ fill: '#000000', fontSize: 12 }}
-            axisLine={true}
+            axisLine={false}
             tickLine={true}
           />
           <YAxis 

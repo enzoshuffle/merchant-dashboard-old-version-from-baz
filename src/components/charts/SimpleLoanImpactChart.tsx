@@ -81,7 +81,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 5, left: 5, bottom: 60 }}
+          margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
         >
           <XAxis 
             dataKey="shortName"
@@ -90,6 +90,8 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
             height={40}
             interval={0}
             tick={{ fontSize: 10 }}
+            axisLine={false}
+            tickLine={true}
           />
           <YAxis 
             tickFormatter={(value) => `£${(value / 1000).toFixed(0)}k`}
