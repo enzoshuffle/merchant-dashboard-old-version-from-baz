@@ -1,14 +1,24 @@
 
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { NewCustomerPercentage } from './NewCustomerPercentage';
+import { calculateNewCustomerPercentage } from '@/utils/chartUtils';
 
 interface StackedBarChartProps {
   data: any[];
   title: string;
   showCurrency?: boolean;
+  rawData?: any[];
+  type?: 'numbers' | 'spend';
 }
 
-export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, showCurrency = false }) => {
+export const StackedBarChart: React.FC<StackedBarChartProps> = ({ 
+  data, 
+  title, 
+  showCurrency = false, 
+  rawData = [],
+  type = 'numbers'
+}) => {
   const formatValue = (value: number) => {
     if (showCurrency) {
       return `£${value.toLocaleString()}`;
@@ -46,13 +56,24 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({ data, title, s
     return null;
   };
 
+  // Calculate new customer percentage if rawData is provided
+  const newCustomerPercentage = rawData.length > 0 
+    ? calculateNewCustomerPercentage(rawData, type === 'numbers' ? 'Number' : 'Value')
+    : 0;
+
   return (
     <div className="w-full h-80">
       <h4 className="text-lg font-medium text-gray-700 mb-4">{title}</h4>
+      {rawData.length > 0 && (
+        <NewCustomerPercentage 
+          percentage={newCustomerPercentage} 
+          type={type} 
+        />
+      )}
       <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={data} 
-          margin={{ top: 5, right: 30, left: 20, bottom: 40 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
         >
           <XAxis 
             dataKey="month"

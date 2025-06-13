@@ -4,9 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { StackedBarChart } from '@/components/charts/StackedBarChart';
 import { ComparisonBarChart } from '@/components/charts/ComparisonBarChart';
-import { NewCustomerPercentage } from '@/components/charts/NewCustomerPercentage';
 import { BrandData } from '@/types/merchant';
-import { prepareStackedBarData, prepareSingleComparisonData, calculateNewCustomerPercentage } from '@/utils/chartUtils';
+import { prepareStackedBarData, prepareSingleComparisonData } from '@/utils/chartUtils';
 import { Info } from 'lucide-react';
 import { ResponsiveTooltip } from '@/components/ui/tooltip';
 
@@ -34,10 +33,6 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
   const customerNumberData = prepareStackedBarData(data, 'Number');
   const customerValueData = prepareStackedBarData(data, 'Value');
   const singleComparisonData = prepareSingleComparisonData(data);
-  
-  // Calculate percentages for new customers
-  const newCustomerPercentageByNumbers = calculateNewCustomerPercentage(data, 'Number');
-  const newCustomerPercentageBySpend = calculateNewCustomerPercentage(data, 'Value');
 
   console.log('🎯 BrandPerformanceTable singleComparisonData:', singleComparisonData);
 
@@ -64,25 +59,21 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
       <CardContent className="p-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
-            <NewCustomerPercentage 
-              percentage={newCustomerPercentageByNumbers} 
-              type="numbers" 
-            />
             <StackedBarChart 
               data={customerNumberData} 
               title="Customer Numbers"
               showCurrency={false}
+              rawData={data}
+              type="numbers"
             />
           </div>
           <div>
-            <NewCustomerPercentage 
-              percentage={newCustomerPercentageBySpend} 
-              type="spend" 
-            />
             <StackedBarChart 
               data={customerValueData} 
               title="Customer Spend"
               showCurrency={true}
+              rawData={data}
+              type="spend"
             />
           </div>
           <ComparisonBarChart 

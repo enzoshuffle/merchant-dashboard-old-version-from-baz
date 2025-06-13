@@ -81,7 +81,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
+          margin={{ top: 20, right: 5, left: 5, bottom: 60 }}
         >
           <XAxis 
             dataKey="shortName"
@@ -104,7 +104,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           />
           <Bar 
             dataKey="value"
-            radius={[4, 4, 4, 4]}
+            radius={[4, 4, 0, 0]}
           >
             {chartData.map((entry, index) => (
               <Cell 

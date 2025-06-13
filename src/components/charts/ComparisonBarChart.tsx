@@ -114,7 +114,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
       <ResponsiveContainer width="100%" height="75%">
         <BarChart 
           data={chartData} 
-          margin={{ top: 5, right: 30, left: 20, bottom: useSingleValues ? 40 : 5 }}
+          margin={{ top: 5, right: 30, left: 20, bottom: useSingleValues ? 60 : 60 }}
         >
           <XAxis 
             dataKey={useSingleValues ? "name" : "month"}
@@ -128,7 +128,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
           />
           <Tooltip content={<CustomTooltip />} cursor={false} />
           {useSingleValues ? (
-            <Bar dataKey="value" barSize={60} radius={[4, 4, 4, 4]}>
+            <Bar dataKey="value" barSize={60} radius={[4, 4, 0, 0]}>
               {chartData.map((entry: any, index: number) => (
                 <Cell 
                   key={`cell-${index}`} 
@@ -145,14 +145,14 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
                 fill="#C17FDD" 
                 stroke="#AA4AC2" 
                 strokeWidth={2}
-                radius={[4, 4, 4, 4]}
+                radius={[4, 4, 0, 0]}
               />
               <Bar 
                 dataKey="after" 
                 fill="#7FD5DD" 
                 stroke="#4AAAC2" 
                 strokeWidth={2}
-                radius={[4, 4, 4, 4]}
+                radius={[4, 4, 0, 0]}
               />
             </>
           )}
