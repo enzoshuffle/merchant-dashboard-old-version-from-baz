@@ -56,7 +56,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
         <div className="flex-shrink-0 mt-4">
           <Separator className="mb-4" />
           <div className="text-xl text-gray-600 text-center">
-            Shuffle's {isPositive ? 'benefit' : 'cost'} is £{Math.round(Math.abs(calculatedMetrics.netImpact)).toLocaleString()}
+            Shuffle's total {isPositive ? 'benefit' : 'cost'} is £{Math.round(Math.abs(calculatedMetrics.netImpact)).toLocaleString()}
           </div>
         </div>
       </CardContent>
