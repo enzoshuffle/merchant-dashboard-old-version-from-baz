@@ -26,7 +26,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
     <Card className="h-96 flex flex-col">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
         <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
-          <span>Loan Remaining</span>
+          <span>Advance Remaining</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />
           </ResponsiveTooltip>
@@ -44,7 +44,7 @@ export const LoanRemainingCard: React.FC<LoanRemainingCardProps> = ({
         <div className="flex-shrink-0 pb-4">
           <Separator className="mb-4" />
           <div className="text-xl text-gray-600 text-center">
-            You've got £{Math.round(groupData.LoanRemaining).toLocaleString()} outstanding
+            You've got £{Math.round(2 * groupData.LoanRemaining).toLocaleString()} reward meals remaining
           </div>
         </div>
       </CardContent>

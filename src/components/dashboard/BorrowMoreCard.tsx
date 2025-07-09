@@ -39,7 +39,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
       
       <CardHeader className={`pb-2 pt-3 px-4 flex-shrink-0 relative z-10 ${isPreapproved ? 'text-white' : ''}`}>
         <CardTitle className={`text-4xl-custom font-bold ${isPreapproved ? 'text-white' : 'text-gray-800'} flex items-center justify-between`}>
-          <span>Borrow More</span>
+          <span>Access further funding</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className={`h-6 w-6 ${isPreapproved ? 'text-white' : 'text-gray-500'}`} />
           </ResponsiveTooltip>
@@ -71,10 +71,10 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
                 </div>
               </div>
               <div className="text-xl font-medium text-white mb-2">
-                Pre-Approved Offers
+                Ready to grow with Shuffle?
               </div>
               <div className="text-lg text-white opacity-90">
-                Based on your business performance, you're pre-approved to borrow more
+                Based on your performance, we're willing to invest more in your business
               </div>
             </div>
             <div className="flex-shrink-0 mt-4">
@@ -88,7 +88,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
           <>
             <div className="text-center flex-grow flex flex-col justify-center">
               <div className="text-xl font-medium text-gray-700">
-                You are not pre-approved to borrow more
+                No pre-approved investment available - but chat to us to see if we can help
               </div>
             </div>
             <div className="flex-shrink-0 mt-4">

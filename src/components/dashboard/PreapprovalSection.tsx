@@ -17,7 +17,7 @@ export const PreapprovalSection: React.FC<PreapprovalSectionProps> = ({ groupDat
     <Card className="w-full border-green-200 bg-green-50">
       <CardHeader>
         <CardTitle className="text-xl font-bold text-green-800">
-          🎉 You're Preapproved for Additional Funding!
+          🎉 We can invest more in your business!
         </CardTitle>
       </CardHeader>
       <CardContent>

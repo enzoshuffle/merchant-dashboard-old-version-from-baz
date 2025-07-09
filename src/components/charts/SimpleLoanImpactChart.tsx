@@ -45,6 +45,44 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
     return type === 'investment' ? '#4AC270' : 'none';
   };
 
+  // Custom label rendering function for vertical bars
+  const renderCustomLabel = (props: any) => {
+    const { x, y, width, height, value, payload } = props;
+    const labelY = y - 10; // Position label above the bar
+    const labelX = x + width / 2; // Center the label horizontally
+    
+    // Debug log to see the actual payload structure
+    console.log('Label payload:', payload);
+    console.log('Payload keys:', payload ? Object.keys(payload) : 'no payload');
+    
+    // Check if this is a cost item (Cost of Goods or Missed Revenue)
+    // Try different ways to access the type field
+    const isCostItem = payload && (
+      payload.type === 'cost' || 
+      payload.payload?.type === 'cost' ||
+      (payload.name && (
+        payload.name.includes('Cost of Goods') || 
+        payload.name.includes('Missed Revenue')
+      ))
+    );
+    
+    const prefix = isCostItem ? '-' : '';
+    const labelValue = `${prefix}£${(value / 1000).toFixed(1)}k`; // Add negative symbol for cost items
+    
+    return (
+      <text
+        x={labelX}
+        y={labelY}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        className="fill-gray-700 text-sm font-medium"
+        fontSize="11"
+      >
+        {labelValue}
+      </text>
+    );
+  };
+
   // Transform data with shorter names for vertical chart
   const chartData = validData.map((item, index) => ({
     ...item,
@@ -81,7 +119,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 5, left: 5, bottom: 25 }}
+          margin={{ top: 35, right: 5, left: 5, bottom: 25 }}
         >
           <XAxis 
             dataKey="shortName"
@@ -107,6 +145,7 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
           <Bar 
             dataKey="value"
             radius={[4, 4, 0, 0]}
+            label={renderCustomLabel}
           >
             {chartData.map((entry, index) => (
               <Cell 
