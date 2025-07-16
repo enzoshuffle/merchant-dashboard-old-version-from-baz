@@ -1,4 +1,6 @@
-# Welcome to your Lovable project
+# Merchant Link Dashboard
+
+A React-based dashboard for viewing merchant performance data from Google Sheets.
 
 ## Project info
 
@@ -49,6 +51,34 @@ npm run dev
 - Select the "Codespaces" tab.
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
+
+## Project Structure
+
+```
+src/
+├── components/
+│   ├── dashboard/          # Dashboard-specific components
+│   │   ├── LastUpdatedPill.tsx  # Last updated pillbox component
+│   │   └── ...            # Other dashboard components
+│   ├── charts/            # Chart components
+│   └── ui/                # Reusable UI components
+├── hooks/                 # Custom React hooks
+├── pages/                 # Page components
+├── services/              # External service integrations
+├── types/                 # TypeScript type definitions
+├── utils/                 # Utility functions
+│   ├── googleSheetsApi.ts # Google Sheets API integration
+│   └── ...                # Other utilities
+└── integrations/          # Third-party integrations
+```
+
+## Major Functionality
+
+- **Merchant Dashboard**: Displays performance metrics for individual merchants
+- **Last Updated Pillbox**: Shows when data was last updated from Google Sheets
+- **Real-time Data**: Fetches data from Google Sheets via Apps Script
+- **Responsive Design**: Works on desktop and mobile devices
+- **Loading States**: Smooth loading experience with progress indicators
 
 ## What technologies are used for this project?
 

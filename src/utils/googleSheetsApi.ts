@@ -147,6 +147,53 @@ export const fetchTrendMessages = async (): Promise<TrendMessage[]> => {
   }
 };
 
+export const fetchLastUpdated = async (linkId: string): Promise<string | null> => {
+  const startTime = performance.now();
+  console.log(`🕒 [TIMING] Starting last updated fetch for linkId: ${linkId}`);
+  
+  try {
+    const response = await fetch(`${BASE_URL}?tab=merchant_links`);
+
+    if (!response.ok) {
+      const errorTime = performance.now() - startTime;
+      console.warn(`⚠️ [TIMING] Last updated fetch failed after ${errorTime.toFixed(2)}ms, using fallback`);
+      return null;
+    }
+
+    const parseStartTime = performance.now();
+    const data = await response.json();
+    const endTime = performance.now();
+    
+    console.log(`⏱️ [TIMING] Last updated fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+    console.log(`⏱️ [TIMING] Last updated parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+    
+    // Look for the specific merchant link and get its LastUpdated field
+    if (Array.isArray(data) && data.length > 0) {
+      const merchantLink = data.find((row: any) => row['Link ID'] === linkId);
+      
+      if (merchantLink && merchantLink.LastUpdated) {
+        console.log(`📅 [DATA] Found LastUpdated for linkId ${linkId}:`, merchantLink.LastUpdated);
+        return merchantLink.LastUpdated;
+      }
+      
+      // If no LastUpdated field found for this specific link, log available data
+      if (merchantLink) {
+        console.log(`📅 [DATA] Found merchant link but no LastUpdated field. Available fields:`, Object.keys(merchantLink));
+      } else {
+        console.log(`📅 [DATA] No merchant link found for linkId: ${linkId}`);
+        console.log(`📅 [DATA] Available Link IDs:`, data.map((row: any) => row['Link ID']).filter(Boolean));
+      }
+    }
+    
+    console.log('📅 [DATA] No LastUpdated field found for this merchant link');
+    return null;
+  } catch (error) {
+    const errorTime = performance.now() - startTime;
+    console.warn(`⚠️ [TIMING] Last updated fetch error after ${errorTime.toFixed(2)}ms:`, error);
+    return null;
+  }
+};
+
 const getDefaultTrendMessages = (): TrendMessage[] => [
   { metric_type: 'weekly_spend', trend_condition: 'positive', message: 'Excellent spending performance this week!' },
   { metric_type: 'weekly_spend', trend_condition: 'negative', message: 'Spending is below target this week.' },
