@@ -67,7 +67,8 @@ src/
 ├── services/              # External service integrations
 ├── types/                 # TypeScript type definitions
 ├── utils/                 # Utility functions
-│   ├── googleSheetsApi.ts # Google Sheets API integration
+│   ├── csvDataService.ts  # CSV data service (primary data source)
+│   ├── newMerchantDataProcessor.ts # Merchant data processing
 │   └── ...                # Other utilities
 └── integrations/          # Third-party integrations
 ```
@@ -75,8 +76,8 @@ src/
 ## Major Functionality
 
 - **Merchant Dashboard**: Displays performance metrics for individual merchants
-- **Last Updated Pillbox**: Shows when data was last updated from Google Sheets
-- **Real-time Data**: Fetches data from Google Sheets via Apps Script
+- **Last Updated Pillbox**: Shows when data was last updated from CSV files
+- **Fast Data Loading**: Fetches data from local CSV files (~22ms vs 15+ seconds)
 - **Responsive Design**: Works on desktop and mobile devices
 - **Loading States**: Smooth loading experience with progress indicators
 

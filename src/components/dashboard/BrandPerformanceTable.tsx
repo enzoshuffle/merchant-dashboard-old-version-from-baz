@@ -18,7 +18,7 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
   brandName,
   data
 }) => {
-  console.log('🎯 BrandPerformanceTable rendering for:', brandName, 'with data:', data);
+  // Table rendering
 
   if (!data || data.length === 0) {
     return (
@@ -34,7 +34,7 @@ export const BrandPerformanceTable: React.FC<BrandPerformanceTableProps> = ({
   const customerValueData = prepareStackedBarData(data, 'Value');
   const singleComparisonData = prepareSingleComparisonData(data);
 
-  console.log('🎯 BrandPerformanceTable singleComparisonData:', singleComparisonData);
+  // Comparison data prepared
 
   const tooltipContent = (
     <p>Monthly performance data for {brandName}</p>

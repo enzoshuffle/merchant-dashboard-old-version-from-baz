@@ -20,8 +20,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
   const impactData = prepareImpactData(groupData);
   const isPositive = calculatedMetrics.netImpact >= 0;
 
-  console.log('LoanImpactCard - impactData:', impactData);
-  console.log('LoanImpactCard - calculatedMetrics:', calculatedMetrics);
+  // Card data prepared
 
   const tooltipContent = (
     <p>

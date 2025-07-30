@@ -15,7 +15,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
   afterValue, 
   useSingleValues = false 
 }) => {
-  console.log('🔥 ComparisonBarChart rendered with:', { data, beforeValue, afterValue, useSingleValues });
+  // Chart rendered
 
   // Enhanced validation for single values
   const isValidValue = (value: any) => {
@@ -42,7 +42,7 @@ export const ComparisonBarChart: React.FC<ComparisonBarChartProps> = ({
         after: item.after
       }));
 
-  console.log('🔥 Chart data being used:', chartData);
+  // Chart data prepared
 
   const formatValue = (value: number | null) => {
     if (!isValidValue(value)) {

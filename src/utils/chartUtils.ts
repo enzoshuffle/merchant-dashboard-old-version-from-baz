@@ -37,22 +37,15 @@ export const prepareComparisonData = (data: any[]) => {
 };
 
 export const prepareSingleComparisonData = (data: any[]) => {
-  console.log('🚀 prepareSingleComparisonData called with:', data);
-  console.log('🚀 Data type:', typeof data);
-  console.log('🚀 Is Array:', Array.isArray(data));
-  console.log('🚀 Data length:', data?.length);
+  // Processing comparison data
   
   // Just take the first row since all values should be the same
   if (!data || data.length === 0) {
-    console.log('🚀 No data available, returning null values');
     return { before: null, after: null };
   }
   
   const firstRow = data[0];
-  console.log('🚀 First row data:', firstRow);
-  console.log('🚀 First row keys:', Object.keys(firstRow || {}));
-  console.log('🚀 AvgMealsBefore value:', firstRow.AvgMealsBefore);
-  console.log('🚀 AvgMealsAfter value:', firstRow.AvgMealsAfter);
+  // Processing first row data
   
   // Enhanced validation to check for valid numeric data
   const beforeValue = firstRow.AvgMealsBefore;
@@ -67,13 +60,10 @@ export const prepareSingleComparisonData = (data: any[]) => {
     after: isValidNumber(afterValue) ? Number(afterValue) : null
   };
   
-  console.log('🚀 prepareSingleComparisonData final result:', result);
   return result;
 };
 
 export const prepareImpactData = (groupData: any) => {
-  console.log('Preparing impact data from groupData:', groupData); // Debug log
-  
   const impactData: Array<{
     name: string;
     value: number;
@@ -96,7 +86,6 @@ export const prepareImpactData = (groupData: any) => {
     }
   ];
   
-  console.log('Prepared impact data:', impactData); // Debug log
   return impactData;
 };
 

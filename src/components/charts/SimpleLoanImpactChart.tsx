@@ -11,12 +11,9 @@ interface SimpleLoanImpactChartProps {
 }
 
 export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ data }) => {
-  console.log('SimpleLoanImpactChart received data:', data);
-  console.log('Data length:', data?.length);
-  console.log('First item:', data?.[0]);
+  // Chart data received
 
   if (!data || data.length === 0) {
-    console.log('No data available for chart');
     return (
       <div className="w-full h-full flex items-center justify-center">
         <p className="text-gray-500">No impact data available</p>
@@ -26,10 +23,8 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
 
   // Filter out any items with zero or invalid values
   const validData = data.filter(item => item.value > 0);
-  console.log('Valid data after filtering:', validData);
 
   if (validData.length === 0) {
-    console.log('No valid data after filtering');
     return (
       <div className="w-full h-full flex items-center justify-center">
         <p className="text-gray-500">No valid impact data to display</p>
@@ -52,8 +47,6 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
     const labelX = x + width / 2; // Center the label horizontally
     
     // Debug log to see the actual payload structure
-    console.log('Label payload:', payload);
-    console.log('Payload keys:', payload ? Object.keys(payload) : 'no payload');
     
     // Check if this is a cost item (Cost of Goods or Missed Revenue)
     // Try different ways to access the type field
@@ -92,11 +85,8 @@ export const SimpleLoanImpactChart: React.FC<SimpleLoanImpactChartProps> = ({ da
                'Missed Revenue'
   }));
 
-  console.log('Chart data prepared:', chartData);
-
   // Calculate max value for better scaling
   const maxValue = Math.max(...chartData.map(item => item.value));
-  console.log('Max value for chart:', maxValue);
 
   // Custom tooltip component with proper styling
   const CustomTooltip = ({ active, payload, label }: any) => {
