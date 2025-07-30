@@ -7,7 +7,7 @@ export interface TrendMessage {
 }
 
 // Feature flag to switch between CSV and Google Sheets
-const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true';
+const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true' || true; // Default to CSV
 
 // Enhanced CSV parser that handles quoted values and currency symbols
 function parseCSV(csvText: string): any[] {
@@ -91,10 +91,6 @@ export const fetchMerchantData = async (): Promise<ApiDataItem[]> => {
       console.error(`❌ [TIMING] CSV merchant data fetch error after ${errorTime.toFixed(2)}ms:`, error);
       throw error;
     }
-  } else {
-    // Fallback to Google Sheets API
-    const { fetchMerchantData: fetchGoogleSheetsData } = await import('./googleSheetsApi');
-    return fetchGoogleSheetsData();
   }
 };
 

@@ -2,7 +2,7 @@ import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData
 import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './csvDataService';
 
 // Feature flag to switch between CSV and Google Sheets
-const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true';
+const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true' || true; // Default to CSV
 
 // Google Sheets fallback URL (kept for feature flag fallback)
 const BASE_URL = 'https://script.google.com/macros/s/AKfycbyY5a7dAiimnBP2-11oVzQ4Qk0awQZIDVDaDzxIhjKMBM5PbZL1XyVkV3Hwts-GElCA/exec';
