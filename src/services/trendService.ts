@@ -1,5 +1,5 @@
 
-import { fetchTrendMessages, TrendMessage } from '@/utils/googleSheetsApi';
+import { fetchTrendMessages, TrendMessage } from '@/utils/csvDataService';
 
 // Define trend thresholds (hardcoded as requested)
 export const TREND_THRESHOLDS = {

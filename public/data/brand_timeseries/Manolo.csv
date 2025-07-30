@@ -1,0 +1,6 @@
+MonthYear,NumberNew,NumberReactive,NumberExisting,ValueNew,ValueReactive,ValueExisting,AvgMealsBefore,AvgMealsAfter,Delta spend
+January 2025,0,0,0,£0.00,£0.00,£0.00,Insufficient data,Insufficient data,#VALUE!
+February 2025,0,0,0,£0.00,£0.00,£0.00,,,
+March 2025,1,0,0,£26.40,£0.00,£0.00,,,
+April 2025,1,0,0,£144.10,£0.00,£0.00,,,
+May 2025,1,0,1,£28.60,£0.00,£21.00,,,

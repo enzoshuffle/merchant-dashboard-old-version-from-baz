@@ -1,5 +1,5 @@
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
-import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './googleSheetsApi';
+import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './csvDataService';
 
 const BASE_URL = 'https://script.google.com/macros/s/AKfycbyY5a7dAiimnBP2-11oVzQ4Qk0awQZIDVDaDzxIhjKMBM5PbZL1XyVkV3Hwts-GElCA/exec';
 

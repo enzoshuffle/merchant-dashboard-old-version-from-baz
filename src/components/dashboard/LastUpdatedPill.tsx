@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { fetchLastUpdated } from '@/utils/googleSheetsApi';
+import { fetchLastUpdated } from '@/utils/csvDataService';
 
 interface LastUpdatedPillProps {
   className?: string;
