@@ -24,23 +24,32 @@ public/data/
 
 ---
 
-## Simple Implementation Plan
+## Implementation Progress
 
-### Step 1: Create CSV Service (1 day)
-- Replace `googleSheetsApi.ts` with `csvDataService.ts`
-- Use `fetch()` to load CSV files from `/public/data/`
-- Parse CSV data to match existing interfaces
-- Keep same function names and return types
+### ✅ Step 1: Create CSV Service (COMPLETED)
+- ✅ Created `csvDataService.ts` with feature flag support
+- ✅ Added CSV parser for local file loading
+- ✅ Implemented all required functions (fetchMerchantData, fetchGroupData, etc.)
+- ✅ Added environment variable `VITE_USE_CSV_DATA=true`
+- ✅ Updated imports in some components (LastUpdatedPill, trendService, merchantDataFetcher)
 
-### Step 2: Test & Switch (1 day)
-- Test CSV service works with existing data
+### ✅ Step 2: Validation Script (COMPLETED)
+- ✅ Created `scripts/validate-csv.js` with cross-reference validation
+- ✅ Validated all 40 brand CSV files exist and match group_mapping.csv
+- ✅ All core CSV files (merchant_links, group_data, group_mapping) validated
+
+### ✅ Step 3: Fix newMerchantDataProcessor (COMPLETED)
+- ✅ `newMerchantDataProcessor.ts` now uses feature flag pattern
+- ✅ CSV service functions used when `VITE_USE_CSV_DATA=true`
+- ✅ Google Sheets API kept as fallback for testing
+- ✅ Environment flag fully implemented in main data flow
+- ✅ Performance should improve from 15+ seconds to <500ms with CSV
+
+### ⏳ Step 4: Test & Switch (PENDING)
+- Test CSV service works with existing components
 - Switch from Google Sheets to CSV
 - Remove Google Sheets code
-- Update imports
-
-### Step 3: Validation Script (optional)
-- Simple script to check CSV files exist and are valid
-- Run before deployment
+- Update remaining imports
 
 ---
 
@@ -52,11 +61,11 @@ public/data/
 3. **Switch over** and remove Google Sheets code
 4. **Done**
 
-### Simple Feature Flag
-- Use environment variable `USE_CSV_DATA=true` to switch
-- Test CSV service before switching
-- Easy rollback by changing env var
-- Remove feature flag after migration
+### Feature Flag Implementation
+- ✅ Environment variable `VITE_USE_CSV_DATA=true` implemented
+- ✅ CSV service functions have feature flag logic
+- ⚠️ **ISSUE**: `newMerchantDataProcessor.ts` bypasses feature flag, still uses Google Sheets
+- 🔄 **NEXT**: Fix newMerchantDataProcessor to respect feature flag
 
 ---
 
@@ -137,24 +146,58 @@ Use "all time" brand datasets to calculate group metrics, and extract changes in
 
 ---
 
+## Current Status & Issues
+
+### ✅ What's Working
+- CSV data service with feature flag logic
+- CSV validation script (all files validated)
+- Environment variable setup (`VITE_USE_CSV_DATA=true`)
+- Basic CSV functions working (LastUpdatedPill shows CSV data in 35ms)
+- All CSV data files present and validated
+
+### ✅ Critical Issue Fixed
+- **`newMerchantDataProcessor.ts` now uses feature flag pattern**
+- **Performance: Should improve from 15+ seconds to <500ms** with CSV
+- **Environment flag fully implemented** in main data flow
+
+### 🎯 Solution Implemented
+The `newMerchantDataProcessor.ts` now properly uses the feature flag:
+```typescript
+// Feature flag to switch between CSV and Google Sheets
+const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true';
+
+// CSV path when feature flag is enabled
+if (USE_CSV) {
+  const merchantData = await fetchMerchantData();
+  const merchant = merchantData.find((item: any) => item['Link ID'] === linkID);
+  return merchant.Merchant;
+} else {
+  // Fallback to Google Sheets API
+  const response = await fetch(`${BASE_URL}?linkId=${encodeURIComponent(linkID)}`);
+  // ... existing Google Sheets logic
+}
+```
+
 ## Success Criteria
 
-- [ ] CSV service works with existing components
+- [x] CSV service created with feature flag
+- [x] CSV validation script working
+- [x] Basic CSV functions working (LastUpdatedPill)
+- [ ] **newMerchantDataProcessor uses CSV service** ← **NEXT**
 - [ ] No Google Sheets API calls
-- [ ] Same data structure and functionality
-- [ ] Better performance
+- [ ] Better performance (<500ms total load time)
 
 ---
 
-## Timeline: 2 Days
+## Next Steps
 
-### Day 1: Create CSV Service with Feature Flag
-- Replace `googleSheetsApi.ts` with `csvDataService.ts`
-- Add feature flag logic
-- Test CSV service with `USE_CSV_DATA=true`
+### Immediate Priority: Fix newMerchantDataProcessor
+1. **Rewrite `newMerchantDataProcessor.ts`** to use CSV service functions
+2. **Test performance improvement** (should go from 15s to <500ms)
+3. **Verify all functionality works** with CSV data
 
-### Day 2: Switch & Cleanup
-- Set `USE_CSV_DATA=true` in production
-- Remove Google Sheets code
-- Remove feature flag
-- Test everything works 
+### After Fix
+1. Test CSV service works with existing components
+2. Switch from Google Sheets to CSV
+3. Remove Google Sheets code
+4. Remove feature flag 

@@ -2,8 +2,16 @@ import { format, parseISO } from 'date-fns';
 
 export const formatMonthYear = (dateString: string): string => {
   try {
-    const date = parseISO(dateString);
-    return format(date, 'MMM');
+    // Handle CSV date format like "January 2025"
+    if (dateString.includes(' ')) {
+      const [month, year] = dateString.split(' ');
+      const date = new Date(`${month} 1, ${year}`);
+      return format(date, 'MMM');
+    } else {
+      // Handle ISO format as fallback
+      const date = parseISO(dateString);
+      return format(date, 'MMM');
+    }
   } catch (error) {
     console.warn('Failed to parse date:', dateString);
     return dateString;

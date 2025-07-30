@@ -9,16 +9,53 @@ export interface TrendMessage {
 // Feature flag to switch between CSV and Google Sheets
 const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true';
 
-// Simple CSV parser
+// Enhanced CSV parser that handles quoted values and currency symbols
 function parseCSV(csvText: string): any[] {
   const lines = csvText.split('\n').filter(line => line.trim());
   if (lines.length === 0) return [];
   
   const headers = lines[0].split(',').map(h => h.trim());
+  
   return lines.slice(1).map(line => {
-    const values = line.split(',').map(v => v.trim());
+    // Parse CSV line properly handling quoted values
+    const values: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        values.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    values.push(current.trim()); // Add the last value
+    
     return headers.reduce((obj, header, i) => {
-      obj[header] = values[i] || '';
+      let value = values[i] || '';
+      
+      // Remove quotes if present
+      if (value.startsWith('"') && value.endsWith('"')) {
+        value = value.slice(1, -1);
+      }
+      
+      // Clean currency symbols and convert to number if possible
+      if (value.includes('£') || value.includes('$') || value.includes('%')) {
+        // Remove currency symbols and percentage signs
+        const cleaned = value.replace(/[£$%]/g, '').replace(/,/g, '');
+        const numValue = parseFloat(cleaned);
+        obj[header] = isNaN(numValue) ? value : numValue;
+      } else {
+        // Try to convert to number if it's numeric
+        const numValue = parseFloat(value);
+        obj[header] = isNaN(numValue) ? value : numValue;
+      }
+      
       return obj;
     }, {} as any);
   });
