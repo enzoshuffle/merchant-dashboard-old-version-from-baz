@@ -176,27 +176,40 @@ export const fetchBrandData = async (brandName: string): Promise<BrandData[]> =>
       let response;
       let lastError;
       
-      // Approach 1: Standard URL encoding
+      // Approach 1: Try without encoding first (works better with production servers)
       try {
-        response = await fetch(`/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`);
+        response = await fetch(`/data/brand_timeseries/${brandName}.csv`);
         if (response.ok) {
-          console.log(`✅ [DEBUG] Successfully fetched brand data using URL encoding`);
+          console.log(`✅ [DEBUG] Successfully fetched brand data without encoding`);
         }
       } catch (error) {
         lastError = error;
-        console.log(`⚠️ [DEBUG] URL encoding approach failed:`, error);
+        console.log(`⚠️ [DEBUG] No encoding approach failed:`, error);
       }
       
-      // Approach 2: Try without encoding (fallback for some servers)
+      // Approach 2: Try with encodeURI (less aggressive than encodeURIComponent)
       if (!response || !response.ok) {
         try {
-          response = await fetch(`/data/brand_timeseries/${brandName}.csv`);
+          response = await fetch(`/data/brand_timeseries/${encodeURI(brandName)}.csv`);
           if (response.ok) {
-            console.log(`✅ [DEBUG] Successfully fetched brand data without encoding`);
+            console.log(`✅ [DEBUG] Successfully fetched brand data using encodeURI`);
           }
         } catch (error) {
           lastError = error;
-          console.log(`⚠️ [DEBUG] No encoding approach failed:`, error);
+          console.log(`⚠️ [DEBUG] encodeURI approach failed:`, error);
+        }
+      }
+      
+      // Approach 3: Try with encodeURIComponent (most aggressive encoding)
+      if (!response || !response.ok) {
+        try {
+          response = await fetch(`/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`);
+          if (response.ok) {
+            console.log(`✅ [DEBUG] Successfully fetched brand data using encodeURIComponent`);
+          }
+        } catch (error) {
+          lastError = error;
+          console.log(`⚠️ [DEBUG] encodeURIComponent approach failed:`, error);
         }
       }
       
@@ -204,6 +217,11 @@ export const fetchBrandData = async (brandName: string): Promise<BrandData[]> =>
       if (!response || !response.ok) {
         const errorTime = performance.now() - startTime;
         console.error(`❌ [TIMING] CSV brand data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${response?.status || 'unknown'}`);
+        console.error(`❌ [DEBUG] Tried URLs:`, [
+          `/data/brand_timeseries/${brandName}.csv`,
+          `/data/brand_timeseries/${encodeURI(brandName)}.csv`,
+          `/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`
+        ]);
         throw new Error(`Failed to fetch brand data for ${brandName}: ${response?.status || 'unknown error'}`);
       }
 
