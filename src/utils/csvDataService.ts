@@ -130,18 +130,18 @@ export const fetchGroupData = async (): Promise<GroupData[]> => {
   }
 };
 
-export const fetchGroupMapping = async (): Promise<GroupMapping[]> => {
+export const fetchBrandNamesFromGroupTotals = async (merchantName: string): Promise<string[]> => {
   if (USE_CSV) {
     const startTime = performance.now();
-    console.log('🔗 [TIMING] Starting CSV group mapping fetch...');
+    console.log(`🔗 [TIMING] Starting brand names fetch for merchant: ${merchantName}`);
     
     try {
-      const response = await fetch('/data/group_mapping.csv');
+      const response = await fetch('/data/loan_remaining_csv/group_totals.csv');
       
       if (!response.ok) {
         const errorTime = performance.now() - startTime;
-        console.error(`❌ [TIMING] CSV group mapping fetch failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
-        throw new Error(`Failed to fetch group mapping: ${response.status}`);
+        console.error(`❌ [TIMING] CSV group totals fetch failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
+        throw new Error(`Failed to fetch group totals: ${response.status}`);
       }
 
       const parseStartTime = performance.now();
@@ -149,22 +149,50 @@ export const fetchGroupMapping = async (): Promise<GroupMapping[]> => {
       const data = parseCSV(csvText);
       const endTime = performance.now();
       
-      console.log(`⏱️ [TIMING] CSV group mapping fetch took: ${(endTime - startTime).toFixed(2)}ms`);
+      console.log(`⏱️ [TIMING] CSV group totals fetch took: ${(endTime - startTime).toFixed(2)}ms`);
       console.log(`⏱️ [TIMING] CSV parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
-      console.log('📊 [DATA] CSV group mapping length:', data.length);
       
-      return data;
+      // Find the merchant's group data
+      const merchantGroup = data.find((item: any) => item['Group Name'] === merchantName);
+      if (!merchantGroup) {
+        console.log(`⚠️ [DEBUG] No group found for merchant: ${merchantName}`);
+        return [];
+      }
+      
+      // Extract brand names from Merchants Processed field
+      const merchantsProcessed = merchantGroup['Merchants Processed'];
+      if (!merchantsProcessed) {
+        console.log(`⚠️ [DEBUG] No merchants processed for group: ${merchantName}`);
+        return [];
+      }
+      
+      // Remove quotes and split by comma
+      const brandNames = merchantsProcessed.replace(/^"|"$/g, '').split(',').map((brand: string) => brand.trim());
+      
+      console.log(`📊 [DATA] Found ${brandNames.length} brands for merchant ${merchantName}:`, brandNames);
+      
+      return brandNames;
     } catch (error) {
       const errorTime = performance.now() - startTime;
-      console.error(`❌ [TIMING] CSV group mapping fetch error after ${errorTime.toFixed(2)}ms:`, error);
+      console.error(`❌ [TIMING] CSV brand names fetch error after ${errorTime.toFixed(2)}ms:`, error);
       throw error;
     }
   } else {
-    // Fallback to Google Sheets API
-    const { fetchGroupMapping: fetchGoogleSheetsGroupMapping } = await import('./googleSheetsApi');
-    return fetchGoogleSheetsGroupMapping();
+    // Fallback to Google Sheets API - would need to implement this
+    throw new Error('Brand names from group totals not implemented for Google Sheets');
   }
 };
+
+/**
+ * Convert normalized brand name to display format
+ * e.g., "affleck__brown" -> "Affleck Brown"
+ */
+function normalizeBrandNameForDisplay(normalizedName: string): string {
+  return normalizedName
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export const fetchBrandData = async (brandName: string): Promise<BrandData[]> => {
   if (USE_CSV) {
@@ -172,69 +200,64 @@ export const fetchBrandData = async (brandName: string): Promise<BrandData[]> =>
     console.log(`🏪 [TIMING] Starting CSV brand data fetch for: ${brandName}`);
     
     try {
-      // Try multiple approaches for fetching brand data files
-      let response;
-      let lastError;
+      // Fetch monthly impact stats
+      const monthlyUrl = `/data/monthly_impact_stats/${brandName}_monthly_impact_stats_2025.csv`;
+      console.log(`🔍 [DEBUG] Attempting to fetch monthly data from: ${monthlyUrl}`);
       
-      // Approach 1: Try without encoding first (works better with production servers)
-      try {
-        response = await fetch(`/data/brand_timeseries/${brandName}.csv`);
-        if (response.ok) {
-          console.log(`✅ [DEBUG] Successfully fetched brand data without encoding`);
-        }
-      } catch (error) {
-        lastError = error;
-        console.log(`⚠️ [DEBUG] No encoding approach failed:`, error);
-      }
+      const monthlyResponse = await fetch(monthlyUrl);
       
-      // Approach 2: Try with encodeURI (less aggressive than encodeURIComponent)
-      if (!response || !response.ok) {
-        try {
-          response = await fetch(`/data/brand_timeseries/${encodeURI(brandName)}.csv`);
-          if (response.ok) {
-            console.log(`✅ [DEBUG] Successfully fetched brand data using encodeURI`);
-          }
-        } catch (error) {
-          lastError = error;
-          console.log(`⚠️ [DEBUG] encodeURI approach failed:`, error);
-        }
-      }
-      
-      // Approach 3: Try with encodeURIComponent (most aggressive encoding)
-      if (!response || !response.ok) {
-        try {
-          response = await fetch(`/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`);
-          if (response.ok) {
-            console.log(`✅ [DEBUG] Successfully fetched brand data using encodeURIComponent`);
-          }
-        } catch (error) {
-          lastError = error;
-          console.log(`⚠️ [DEBUG] encodeURIComponent approach failed:`, error);
-        }
-      }
-      
-      // If all approaches failed, throw the last error
-      if (!response || !response.ok) {
+      if (!monthlyResponse.ok) {
         const errorTime = performance.now() - startTime;
-        console.error(`❌ [TIMING] CSV brand data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${response?.status || 'unknown'}`);
-        console.error(`❌ [DEBUG] Tried URLs:`, [
-          `/data/brand_timeseries/${brandName}.csv`,
-          `/data/brand_timeseries/${encodeURI(brandName)}.csv`,
-          `/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`
-        ]);
-        throw new Error(`Failed to fetch brand data for ${brandName}: ${response?.status || 'unknown error'}`);
+        console.error(`❌ [TIMING] CSV monthly data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${monthlyResponse.status}`);
+        console.error(`❌ [DEBUG] Failed URL: ${monthlyUrl}`);
+        throw new Error(`Failed to fetch monthly data for ${brandName}: ${monthlyResponse.status}`);
+      }
+
+      // Fetch overall impact stats for avg_amount_before and avg_amount_after
+      const overallUrl = `/data/overall_impact_stats/${brandName}_overall_impact_stats.csv`;
+      console.log(`🔍 [DEBUG] Attempting to fetch overall data from: ${overallUrl}`);
+      
+      const overallResponse = await fetch(overallUrl);
+      
+      if (!overallResponse.ok) {
+        const errorTime = performance.now() - startTime;
+        console.error(`❌ [TIMING] CSV overall data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${overallResponse.status}`);
+        console.error(`❌ [DEBUG] Failed URL: ${overallUrl}`);
+        throw new Error(`Failed to fetch overall data for ${brandName}: ${overallResponse.status}`);
       }
 
       const parseStartTime = performance.now();
-      const csvText = await response.text();
-      const data = parseCSV(csvText);
+      const monthlyCsvText = await monthlyResponse.text();
+      const overallCsvText = await overallResponse.text();
+      
+      const monthlyData = parseCSV(monthlyCsvText);
+      const overallData = parseCSV(overallCsvText);
+      
       const endTime = performance.now();
       
       console.log(`⏱️ [TIMING] CSV brand data fetch for "${brandName}" took: ${(endTime - startTime).toFixed(2)}ms`);
       console.log(`⏱️ [TIMING] CSV parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
-      console.log(`📊 [DATA] CSV brand data for "${brandName}" length:`, data.length);
+      console.log(`📊 [DATA] CSV monthly data for "${brandName}" length:`, monthlyData.length);
+      console.log(`📊 [DATA] CSV overall data for "${brandName}" length:`, overallData.length);
       
-      return data;
+      // Combine monthly data with overall data (avg_amount_before and avg_amount_after)
+      if (overallData.length > 0) {
+        const overallStats = overallData[0];
+        const combinedData = monthlyData.map(monthlyRow => ({
+          ...monthlyRow,
+          AvgMealsBefore: overallStats.avg_amount_before,
+          AvgMealsAfter: overallStats.avg_amount_after
+        }));
+        
+        console.log(`📊 [DATA] Combined data for "${brandName}" with avg amounts:`, {
+          before: overallStats.avg_amount_before,
+          after: overallStats.avg_amount_after
+        });
+        
+        return combinedData;
+      }
+      
+      return monthlyData;
     } catch (error) {
       const errorTime = performance.now() - startTime;
       console.error(`❌ [TIMING] CSV brand data fetch error for "${brandName}" after ${errorTime.toFixed(2)}ms:`, error);
@@ -264,7 +287,7 @@ export const fetchLastUpdated = async (linkId: string): Promise<string | null> =
     console.log(`🕒 [TIMING] Starting CSV last updated fetch for linkId: ${linkId}`);
     
     try {
-      const response = await fetch('/data/merchant_links.csv');
+      const response = await fetch('/data/last-updated.json');
       
       if (!response.ok) {
         const errorTime = performance.now() - startTime;
@@ -273,35 +296,22 @@ export const fetchLastUpdated = async (linkId: string): Promise<string | null> =
       }
 
       const parseStartTime = performance.now();
-      const csvText = await response.text();
-      const data = parseCSV(csvText);
+      const data = await response.json();
       const endTime = performance.now();
       
       console.log(`⏱️ [TIMING] CSV last updated fetch took: ${(endTime - startTime).toFixed(2)}ms`);
-      console.log(`⏱️ [TIMING] CSV parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
+      console.log(`⏱️ [TIMING] JSON parsing took: ${(endTime - parseStartTime).toFixed(2)}ms`);
       
-      // Look for the specific merchant link and get its LastUpdated field
-      if (Array.isArray(data) && data.length > 0) {
-        const merchantLink = data.find((row: any) => row['Link ID'] === linkId);
-        
-        if (merchantLink && merchantLink.LastUpdated) {
-          console.log(`📅 [DATA] Found LastUpdated for linkId ${linkId}:`, merchantLink.LastUpdated);
-          return merchantLink.LastUpdated;
-        }
-        
-        if (merchantLink) {
-          console.log(`📅 [DATA] Found merchant link but no LastUpdated field. Available fields:`, Object.keys(merchantLink));
-        } else {
-          console.log(`📅 [DATA] No merchant link found for linkId: ${linkId}`);
-          console.log(`📅 [DATA] Available Link IDs:`, data.map((row: any) => row['Link ID']).filter(Boolean));
-        }
+      if (data && data.lastUpdatedFormatted) {
+        console.log(`📅 [DATA] Found last updated date: ${data.lastUpdatedFormatted}`);
+        return data.lastUpdatedFormatted;
       }
       
-      console.log('📅 [DATA] No LastUpdated field found for this merchant link');
+      console.log('📅 [DATA] No lastUpdatedFormatted field found in JSON');
       return null;
     } catch (error) {
       const errorTime = performance.now() - startTime;
-      console.warn(`⚠️ [TIMING] CSV last updated fetch error after ${errorTime.toFixed(2)}ms:`, error);
+      console.error(`❌ [TIMING] CSV last updated fetch error after ${errorTime.toFixed(2)}ms:`, error);
       return null;
     }
   } else {

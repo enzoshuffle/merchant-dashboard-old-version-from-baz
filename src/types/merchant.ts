@@ -47,6 +47,11 @@ export interface GroupData {
   PreapprovedLoan: number;
   CostGoods: number;
   MissedRevenue: number;
+  NetCost: number;
+  GroupROI: number;
+  TotalSpend: number;
+  BrandCount: number;
+  BrandDetails: string;
 }
 
 export interface GroupMapping {

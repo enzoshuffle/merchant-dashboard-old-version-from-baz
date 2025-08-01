@@ -2,6 +2,11 @@ import { format, parseISO } from 'date-fns';
 
 export const formatMonthYear = (dateString: string): string => {
   try {
+    // Handle empty or null date strings
+    if (!dateString || dateString.trim() === '') {
+      return '';
+    }
+    
     // Handle CSV date format like "January 2025"
     if (dateString.includes(' ')) {
       const [month, year] = dateString.split(' ');

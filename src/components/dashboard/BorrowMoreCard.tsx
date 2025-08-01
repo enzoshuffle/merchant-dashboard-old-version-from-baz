@@ -88,7 +88,7 @@ export const BorrowMoreCard: React.FC<BorrowMoreCardProps> = ({ groupData }) => 
           <>
             <div className="text-center flex-grow flex flex-col justify-center">
               <div className="text-xl font-medium text-gray-700">
-                No pre-approved investment available - but chat to us to see if we can help
+                Contact us if you are interested in a further advance
               </div>
             </div>
             <div className="flex-shrink-0 mt-4">

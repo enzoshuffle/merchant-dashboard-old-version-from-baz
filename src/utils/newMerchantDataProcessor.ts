@@ -1,5 +1,5 @@
 import { MerchantLink, GroupData, GroupMapping, BrandData, MerchantDashboardData, CalculatedMerchantMetrics } from '@/types/merchant';
-import { fetchMerchantData, fetchGroupData, fetchGroupMapping, fetchBrandData } from './csvDataService';
+import { fetchMerchantData, fetchGroupData, fetchBrandData, fetchBrandNamesFromGroupTotals } from './csvDataService';
 
 // Feature flag to switch between CSV and Google Sheets
 const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true' || true; // Default to CSV
@@ -190,10 +190,9 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
       console.log('📡 [CSV] Fetching dashboard data from CSV files...');
       
       // Fetch all required data in parallel
-      const [merchantData, groupData, groupMapping] = await Promise.all([
+      const [merchantData, groupData] = await Promise.all([
         fetchMerchantData(),
-        fetchGroupData(),
-        fetchGroupMapping()
+        fetchGroupData()
       ]);
       
       // Find the specific merchant's data
@@ -208,15 +207,20 @@ export const fetchMerchantDashboardData = async (merchantName: string, linkId: s
         throw new Error(`Group data not found for merchant: ${merchant.Merchant}`);
       }
       
-      // Find brand mappings for this merchant
-      const merchantBrandMappings = groupMapping.filter((item: any) => item.Merchant === merchant.Merchant);
+      // Get brand names from group totals (using normalized names)
+      const brandNames = await fetchBrandNamesFromGroupTotals(merchant.Merchant);
       
       // Fetch brand data for each brand
       const brands = await Promise.all(
-        merchantBrandMappings.map(async (brandMapping: any) => {
-          const brandData = await fetchBrandData(brandMapping.Brand);
+        brandNames.map(async (brandName: string) => {
+          const brandData = await fetchBrandData(brandName);
+          // Convert normalized name to display format (e.g., "affleck__brown" -> "Affleck Brown")
+          const displayName = brandName
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
           return {
-            brandName: brandMapping.Brand,
+            brandName: displayName,
             data: brandData
           };
         })
@@ -333,11 +337,16 @@ export const calculateMerchantMetrics = (groupData: GroupData): CalculatedMercha
   console.log('🧮 [TIMING] Starting metrics calculation...');
   
   const percentLoanCompleted = (groupData.LoanCompleted / (groupData.LoanCompleted + groupData.LoanRemaining)) * 100;
-  const netImpact = groupData.LoanCompleted + groupData.CostGoods + groupData.MissedRevenue;
-  const loanROI = (netImpact / groupData.LoanCompleted) * 100;
+  
+  // Use the pre-calculated NetCost from our CSV instead of recalculating incorrectly
+  const netImpact = groupData.NetCost;
+  
+  // Use the pre-calculated GroupROI from our CSV (convert from decimal to percentage)
+  const loanROI = groupData.GroupROI * 100;
 
   const endTime = performance.now();
   console.log(`⏱️ [TIMING] Metrics calculation took: ${(endTime - startTime).toFixed(2)}ms`);
+  console.log(`📊 [DATA] Using pre-calculated values - NetCost: £${netImpact.toFixed(2)}, GroupROI: ${loanROI.toFixed(1)}%`);
 
   return {
     percentLoanCompleted,
