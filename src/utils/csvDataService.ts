@@ -172,12 +172,39 @@ export const fetchBrandData = async (brandName: string): Promise<BrandData[]> =>
     console.log(`🏪 [TIMING] Starting CSV brand data fetch for: ${brandName}`);
     
     try {
-      const response = await fetch(`/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`);
+      // Try multiple approaches for fetching brand data files
+      let response;
+      let lastError;
       
-      if (!response.ok) {
+      // Approach 1: Standard URL encoding
+      try {
+        response = await fetch(`/data/brand_timeseries/${encodeURIComponent(brandName)}.csv`);
+        if (response.ok) {
+          console.log(`✅ [DEBUG] Successfully fetched brand data using URL encoding`);
+        }
+      } catch (error) {
+        lastError = error;
+        console.log(`⚠️ [DEBUG] URL encoding approach failed:`, error);
+      }
+      
+      // Approach 2: Try without encoding (fallback for some servers)
+      if (!response || !response.ok) {
+        try {
+          response = await fetch(`/data/brand_timeseries/${brandName}.csv`);
+          if (response.ok) {
+            console.log(`✅ [DEBUG] Successfully fetched brand data without encoding`);
+          }
+        } catch (error) {
+          lastError = error;
+          console.log(`⚠️ [DEBUG] No encoding approach failed:`, error);
+        }
+      }
+      
+      // If all approaches failed, throw the last error
+      if (!response || !response.ok) {
         const errorTime = performance.now() - startTime;
-        console.error(`❌ [TIMING] CSV brand data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${response.status}`);
-        throw new Error(`Failed to fetch brand data for ${brandName}: ${response.status}`);
+        console.error(`❌ [TIMING] CSV brand data fetch for "${brandName}" failed after ${errorTime.toFixed(2)}ms with status: ${response?.status || 'unknown'}`);
+        throw new Error(`Failed to fetch brand data for ${brandName}: ${response?.status || 'unknown error'}`);
       }
 
       const parseStartTime = performance.now();

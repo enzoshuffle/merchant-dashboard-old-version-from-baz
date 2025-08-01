@@ -18,7 +18,35 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
       console.log('📡 [CSV] Fetching merchant data from CSV...');
       const merchantData = await fetchMerchantData();
       
-      const merchant = merchantData.find((item: any) => item['Link ID'] === linkID);
+      // Robust merchant lookup that handles URL encoding variations
+      let merchant = merchantData.find((item: any) => item['Link ID'] === linkID);
+      
+      // If exact match fails, try with URL decoding (in case the linkID was double-encoded)
+      if (!merchant) {
+        const decodedLinkID = decodeURIComponent(linkID);
+        if (decodedLinkID !== linkID) {
+          console.log(`🔍 [DEBUG] Trying decoded Link ID: "${decodedLinkID}"`);
+          merchant = merchantData.find((item: any) => item['Link ID'] === decodedLinkID);
+        }
+      }
+      
+      // If still no match, try with URL encoding (in case the CSV has encoded values)
+      if (!merchant) {
+        const encodedLinkID = encodeURIComponent(linkID);
+        if (encodedLinkID !== linkID) {
+          console.log(`🔍 [DEBUG] Trying encoded Link ID: "${encodedLinkID}"`);
+          merchant = merchantData.find((item: any) => item['Link ID'] === encodedLinkID);
+        }
+      }
+      
+      // If still no match, try trimming whitespace
+      if (!merchant) {
+        const trimmedLinkID = linkID.trim();
+        if (trimmedLinkID !== linkID) {
+          console.log(`🔍 [DEBUG] Trying trimmed Link ID: "${trimmedLinkID}"`);
+          merchant = merchantData.find((item: any) => item['Link ID'] === trimmedLinkID);
+        }
+      }
       
       if (merchant && merchant.Merchant) {
         const totalTime = performance.now() - startTime;
@@ -26,6 +54,15 @@ export const findMerchantByLinkId = async (linkID: string): Promise<string> => {
         console.log(`✅ [TIMING] CSV merchant lookup took: ${totalTime.toFixed(2)}ms total`);
         return merchant.Merchant;
       } else {
+        // Provide helpful debugging information when merchant is not found
+        console.log(`❌ [DEBUG] Merchant not found for Link ID: "${linkID}"`);
+        console.log(`❌ [DEBUG] Available Link IDs in CSV:`);
+        merchantData.slice(0, 10).forEach((item, index) => {
+          console.log(`  ${index}: "${item['Link ID']}"`);
+        });
+        if (merchantData.length > 10) {
+          console.log(`  ... and ${merchantData.length - 10} more`);
+        }
         throw new Error(`Merchant not found for Link ID: ${linkID}`);
       }
     } else {
