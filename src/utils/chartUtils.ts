@@ -76,7 +76,7 @@ export const prepareImpactData = (groupData: any) => {
   }> = [
     {
       name: 'Investment for Shuffle Meals',
-      value: Number(groupData.LoanCompleted) || 0,
+      value: (Number(groupData.LoanCompleted) / 2) || 0,
       type: 'investment' as const
     },
     {
