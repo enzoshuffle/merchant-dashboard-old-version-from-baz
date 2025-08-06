@@ -25,7 +25,7 @@ def calculate_group_totals():
         # Process each merchant in the group
         for merchant_name in merchants:
             csv_prefix = get_csv_prefix(merchant_name)
-            overall_stats_file = f'frontend/public/data/overall_impact_stats/{csv_prefix}_overall_impact_stats.csv'
+            overall_stats_file = f'public/data/overall_impact_stats/{csv_prefix}_overall_impact_stats.csv'
             
             if os.path.exists(overall_stats_file):
                 # Read the overall stats CSV
@@ -44,8 +44,8 @@ def calculate_group_totals():
         print(f"  Group total: £{group_totals[group_name]['total_spend']:.2f}")
     
     # Write group totals to CSV
-    output_file = 'frontend/public/data/loan_remaining_csv/group_totals.csv'
-    os.makedirs('frontend/public/data/loan_remaining_csv', exist_ok=True)
+    output_file = 'public/data/loan_remaining_csv/group_totals.csv'
+    os.makedirs('public/data/loan_remaining_csv', exist_ok=True)
     
     with open(output_file, 'w', newline='') as csvfile:
         fieldnames = ['Group Name', 'Total Spend', 'Merchants Processed', 'Merchants Missing']
@@ -63,7 +63,7 @@ def calculate_group_totals():
     print(f"\nGroup totals written to: {output_file}")
     
     # Write group totals with loan credits to a new CSV
-    output_file_credits = 'frontend/public/data/loan_remaining_csv/group_totals_with_credits.csv'
+    output_file_credits = 'public/data/loan_remaining_csv/group_totals_with_credits.csv'
     with open(output_file_credits, 'w', newline='') as csvfile:
         fieldnames = ['Group Name', 'Total Spend', 'Loan Credits']
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)

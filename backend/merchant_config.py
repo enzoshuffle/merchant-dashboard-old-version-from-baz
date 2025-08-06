@@ -3,11 +3,6 @@
 # Value: dictionary with descriptors, merchant_id, and other metadata
 
 MERCHANT_CONFIG = {
-    '81': {
-        'descriptors': ['Salt Dogs Slims'],
-        'display_name': '81',
-        'merchant_id': '166647f0-f2bc-11ef-b58f-71c68edb9eb4'
-    },
     'Affleck & Brown': {
         'descriptors': ['Affleck And Brown'],
         'display_name': 'Affleck & Brown',
@@ -413,7 +408,6 @@ GROUP_CONFIG = {
     },
     "GSG Hospitality": {
         "merchants": [
-            "81",
             "Bold Street Coffee",
             "El Bandito",
             "Manolo",

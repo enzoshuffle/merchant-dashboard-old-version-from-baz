@@ -16,7 +16,7 @@ if __name__ == "__main__":
     "backend/user_stats_calc.py",
     "backend/join_user_stats_to_cleaned_tnx.py",
     "backend/impact_stats.py",
-    "backend/calculate_group_totals.py"
+    "backend/calculate_group_totals.py" 
 ]
     for script in scripts:
         run_script(script)

@@ -123,7 +123,7 @@ print(f"Processed {transaction_count} transactions")
 print(f"Total unique users: {len(overall_stats['total_users'])}")
 
 # Write monthly stats (only 2025)
-monthly_output_dir = "frontend/public/data/test_csvs"
+monthly_output_dir = "public/data/test_csvs"
 os.makedirs(monthly_output_dir, exist_ok=True)
 monthly_output = f'{monthly_output_dir}/{csv_prefix}_monthly_impact_stats_2025.csv'
 with open(monthly_output, 'w', newline='') as outfile:
@@ -151,7 +151,7 @@ with open(monthly_output, 'w', newline='') as outfile:
         })
 
 # Write overall stats
-overall_output_dir = "frontend/public/data/test_csvs"
+overall_output_dir = "../public/data/test_csvs"
 os.makedirs(overall_output_dir, exist_ok=True)
 overall_output = f'{overall_output_dir}/{csv_prefix}_overall_impact_stats.csv'
 with open(overall_output, 'w', newline='') as outfile:
