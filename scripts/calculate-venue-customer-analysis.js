@@ -5,6 +5,27 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Restaurant brands list
+const RESTAURANT_BRANDS = [
+  'climat',
+  'maray', 
+  'bundobust',
+  'bunny_jacksons',
+  'dougs',
+  'detroit_slims',
+  'madre',
+  'diecast',
+  'nells_pizza',
+  'maricarmen',
+  'junior_jacksons',
+  'ramona',
+  'wolf_at_the_door',
+  'another_heart_to_feed',
+  'nord',
+  'queens_wine_bar__bistro',
+  'belzan'
+];
+
 /**
  * Parse CSV content
  */
@@ -25,13 +46,19 @@ function parseCSV(csvContent) {
 /**
  * Get all brand names from monthly_impact_stats directory
  */
-function getBrandNames() {
+function getBrandNames(restaurantsOnly = false) {
   const monthlyStatsDir = path.join(__dirname, '../public/data/monthly_impact_stats');
   const files = fs.readdirSync(monthlyStatsDir);
   
-  return files
+  let brandNames = files
     .filter(file => file.endsWith('_monthly_impact_stats_2025.csv'))
     .map(file => file.replace('_monthly_impact_stats_2025.csv', ''));
+  
+  if (restaurantsOnly) {
+    brandNames = brandNames.filter(brand => RESTAURANT_BRANDS.includes(brand));
+  }
+  
+  return brandNames;
 }
 
 /**
@@ -63,6 +90,99 @@ function loadOverallStats(brandName) {
   const content = fs.readFileSync(filePath, 'utf8');
   const rows = parseCSV(content);
   return rows.length > 0 ? rows[0] : null;
+}
+
+/**
+ * Load ROI data from group_data.csv
+ */
+function loadROIData() {
+  const filePath = path.join(__dirname, '../public/data/group_data.csv');
+  
+  if (!fs.existsSync(filePath)) {
+    console.warn(`⚠️  Group data file not found: ${filePath}`);
+    return {};
+  }
+  
+  const content = fs.readFileSync(filePath, 'utf8');
+  const lines = content.split('\n');
+  const roiData = {};
+  
+  // Skip header
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    // Parse CSV line manually, handling quoted fields
+    let inQuotes = false;
+    let currentField = '';
+    let fields = [];
+    let fieldStart = 0;
+    
+    for (let j = 0; j < line.length; j++) {
+      const char = line[j];
+      
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        fields.push(line.substring(fieldStart, j));
+        fieldStart = j + 1;
+      }
+    }
+    
+    // Add the last field
+    fields.push(line.substring(fieldStart));
+    
+    // The BrandDetails should be the last field
+    const brandDetailsStr = fields[fields.length - 1];
+    
+    // Debug: Show first 200 chars of the first line
+    if (i === 1) {
+      console.log(`🔍 Debug: First line BrandDetails (first 200 chars):`, brandDetailsStr.substring(0, 200));
+    }
+    
+    // Remove outer quotes if present
+    let cleanStr = brandDetailsStr;
+    if (cleanStr.startsWith('"') && cleanStr.endsWith('"')) {
+      cleanStr = cleanStr.slice(1, -1);
+    }
+    
+    // Debug: Show cleaned string for first line
+    if (i === 1) {
+      console.log(`🔍 Debug: Cleaned string (first 200 chars):`, cleanStr.substring(0, 200));
+    }
+    
+    // Now extract brand and roi using simple string operations
+    const brandMatches = cleanStr.match(/""brand"":""([^""]+)""/g);
+    const roiMatches = cleanStr.match(/""roi"":([^,}]+)/g);
+    
+    // Debug: Show matches for first line
+    if (i === 1) {
+      console.log(`🔍 Debug: brandMatches:`, brandMatches);
+      console.log(`🔍 Debug: roiMatches:`, roiMatches);
+    }
+    
+    if (brandMatches && roiMatches && brandMatches.length === roiMatches.length) {
+      for (let j = 0; j < brandMatches.length; j++) {
+        const brandMatch = brandMatches[j].match(/""brand"":""([^""]+)""/);
+        const roiMatch = roiMatches[j].match(/""roi"":([^,}]+)/);
+        
+        if (brandMatch && roiMatch) {
+          const brandName = brandMatch[1];
+          const roi = Number(roiMatch[1]) || 0;
+          
+          roiData[brandName] = {
+            roi: roi,
+            totalSpend: 0 // We'll get this from overall stats
+          };
+          
+          console.log(`✅ Extracted ROI for ${brandName}: ${roi}`);
+        }
+      }
+    }
+  }
+  
+  console.log(`📈 Loaded ROI data for ${Object.keys(roiData).length} brands:`, Object.keys(roiData));
+  return roiData;
 }
 
 /**
@@ -158,11 +278,18 @@ function generateCSV(data) {
 /**
  * Main function to calculate venue customer analysis
  */
-function calculateVenueCustomerAnalysis() {
+function calculateVenueCustomerAnalysis(restaurantsOnly = false) {
   console.log('🚀 Starting venue customer analysis...');
+  if (restaurantsOnly) {
+    console.log('🍽️  Filtering for restaurants only');
+  }
   
-  const brandNames = getBrandNames();
+  const brandNames = getBrandNames(restaurantsOnly);
   console.log(`📊 Found ${brandNames.length} brands to analyze`);
+  
+  // Load ROI data
+  const roiData = loadROIData();
+  console.log(`📈 Loaded ROI data for ${Object.keys(roiData).length} brands`);
   
   const results = [];
   let totalNewUsers = 0;
@@ -171,6 +298,8 @@ function calculateVenueCustomerAnalysis() {
   let totalUsers = 0;
   let totalSpendChangeWeighted = 0;
   let totalSpendForWeighting = 0;
+  let totalROIWeighted = 0;
+  let totalSpendForROIWeighting = 0;
   
   // Process each brand
   for (const brandName of brandNames) {
@@ -190,6 +319,12 @@ function calculateVenueCustomerAnalysis() {
     // Calculate spend change
     const spendChangeData = calculateSpendChange(overallData);
     
+    // Get ROI data
+    const brandROIData = roiData[brandName] || { roi: 0, totalSpend: 0 };
+    
+    // Use the totalSpend from overallData for ROI weighting
+    const roiTotalSpend = overallData ? Number(overallData.total_spend) || 0 : 0;
+    
     // Accumulate totals for overall calculation
     monthlyData.forEach(row => {
       const newUsers = Number(row.NumberNew) || 0;
@@ -208,17 +343,24 @@ function calculateVenueCustomerAnalysis() {
       totalSpendForWeighting += spendChangeData.totalSpend;
     }
     
+    if (roiTotalSpend > 0) {
+      totalROIWeighted += brandROIData.roi * roiTotalSpend;
+      totalSpendForROIWeighting += roiTotalSpend;
+    }
+    
     results.push({
       Brand: brandName,
       NewCustomersPercent: customerPercentages.newPercent,
       ExistingCustomersPercent: customerPercentages.existingPercent,
       ReactivatedCustomersPercent: customerPercentages.reactivatedPercent,
       SpendChangePercent: spendChangeData.spendChangePercent,
+      ROI: brandROIData.roi * 100, // Convert to percentage
       TotalSpend: spendChangeData.totalSpend
     });
     
     console.log(`   ✅ New: ${customerPercentages.newPercent.toFixed(1)}%, Existing: ${customerPercentages.existingPercent.toFixed(1)}%, Reactivated: ${customerPercentages.reactivatedPercent.toFixed(1)}%`);
     console.log(`   ✅ Spend Change: ${spendChangeData.spendChangePercent.toFixed(1)}%`);
+    console.log(`   ✅ ROI: ${(brandROIData.roi * 100).toFixed(1)}%`);
   }
   
   // Calculate overall totals
@@ -226,6 +368,7 @@ function calculateVenueCustomerAnalysis() {
   const overallExistingPercent = totalUsers > 0 ? (totalExistingUsers / totalUsers) * 100 : 0;
   const overallReactivatedPercent = totalUsers > 0 ? (totalReactivatedUsers / totalUsers) * 100 : 0;
   const overallSpendChangePercent = totalSpendForWeighting > 0 ? totalSpendChangeWeighted / totalSpendForWeighting : 0;
+  const overallROI = totalSpendForROIWeighting > 0 ? (totalROIWeighted / totalSpendForROIWeighting) * 100 : 0;
   
   // Add overall row
   results.push({
@@ -234,15 +377,17 @@ function calculateVenueCustomerAnalysis() {
     ExistingCustomersPercent: overallExistingPercent,
     ReactivatedCustomersPercent: overallReactivatedPercent,
     SpendChangePercent: overallSpendChangePercent,
+    ROI: overallROI,
     TotalSpend: totalSpendForWeighting
   });
   
   console.log(`\n📈 Overall Totals:`);
   console.log(`   ✅ New: ${overallNewPercent.toFixed(1)}%, Existing: ${overallExistingPercent.toFixed(1)}%, Reactivated: ${overallReactivatedPercent.toFixed(1)}%`);
   console.log(`   ✅ Spend Change: ${overallSpendChangePercent.toFixed(1)}%`);
+  console.log(`   ✅ ROI: ${overallROI.toFixed(1)}%`);
   
   // Generate and save CSV
-  const outputPath = path.join(__dirname, '../public/data/venue_customer_analysis.csv');
+  const outputPath = path.join(__dirname, `../public/data/venue_customer_analysis${restaurantsOnly ? '_restaurants' : ''}.csv`);
   const csvContent = generateCSV(results);
   fs.writeFileSync(outputPath, csvContent);
   
@@ -253,7 +398,15 @@ function calculateVenueCustomerAnalysis() {
   return results;
 }
 
+// Parse command line arguments
+function parseArguments() {
+  const args = process.argv.slice(2);
+  const restaurantsOnly = args.includes('--restaurants-only');
+  return { restaurantsOnly };
+}
+
 // Run the analysis
 if (import.meta.url === `file://${process.argv[1]}`) {
-  calculateVenueCustomerAnalysis();
+  const { restaurantsOnly } = parseArguments();
+  calculateVenueCustomerAnalysis(restaurantsOnly);
 } 
