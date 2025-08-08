@@ -176,9 +176,14 @@ MERCHANT_CONFIG = {
         'display_name': 'Manolo',
         'merchant_id': 'eeea1470-f2c2-11ef-9104-5bd906bad59c'
     },
-    'Maray': {
-        'descriptors': ['Maray'],
-        'display_name': 'Maray',
+    'Maray Manchester': {
+        'descriptors': ['Maray', 'Maray Manchester'],
+        'display_name': 'Maray Manchester',
+        'merchant_id': '4d44d94f-d583-3f7d-831b-645a1f9099e9'
+    },
+    'Maray Liverpool': {
+        'descriptors': ['Maray Liverpool', 'Maray Bold Street', 'Maray Albert Dock'],
+        'display_name': 'Maray Liverpool',
         'merchant_id': '4d44d94f-d583-3f7d-831b-645a1f9099e9'
     },
     'Maricarmen': {
@@ -379,7 +384,8 @@ GROUP_CONFIG = {
     },
     "Falafale LTD": {
         "merchants": [
-            "Maray",
+            "Maray Liverpool",
+            "Maray Manchester",
             "The One O'Clock Gun"
         ],
         "loan_credits": 140000,

@@ -22,8 +22,20 @@ def match_transaction_to_merchant(transaction_info: str, merchant_descriptors: l
         return False
     
     transaction_info_lower = transaction_info.lower()
-    return any(re.search(rf".*{re.escape(descriptor.lower())}.*", transaction_info_lower) 
-               for descriptor in merchant_descriptors)
+    
+    for descriptor in merchant_descriptors:
+        descriptor_lower = descriptor.lower()
+        
+        # Special case for Maray: if descriptor is exactly "maray", match exactly
+        if descriptor_lower == "maray":
+            if descriptor_lower == transaction_info_lower:
+                return True
+        else:
+            # Use regex matching for other descriptors
+            if re.search(rf".*{re.escape(descriptor_lower)}.*", transaction_info_lower):
+                return True
+    
+    return False
 
 def create_merchant_csvs(transactions_df: pd.DataFrame, output_dir: str = "backend/csv_results/dynamodb_merchant_csvs"):
     """
