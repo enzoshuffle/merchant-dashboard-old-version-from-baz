@@ -6,6 +6,33 @@ A React-based dashboard for viewing merchant performance data from CSV files.
 
 **URL**: https://lovable.dev/projects/96ddef8d-9848-4363-8cbf-e32c364c51cb
 
+## Dashboard V2 Development
+
+**Current Status**: Planning Phase
+
+We are currently developing Dashboard V2, which will transform the current single-page dashboard into a tabbed interface with enhanced functionality. See the [Dashboard V2 Execution Plan](DASHBOARD_V2_EXECUTION_PLAN.md) for detailed implementation steps.
+
+### Key V2 Features
+- **Tabbed Navigation**: Home and Brand Performance tabs
+- **Weekly Reward Meal Progress**: Enhanced tracking with direct debit status
+- **Enhanced Brand Performance**: Detailed transaction views and Tenzo POS integration
+- **API Integration**: GoCardless and Tenzo API support
+
+### Development Phases
+1. **Phase 1**: Tabbed Navigation Foundation (1-2 weeks)
+2. **Phase 2**: Enhanced Home Tab (2-3 weeks)
+3. **Phase 3**: Enhanced Brand Performance Tab (3-4 weeks)
+4. **Phase 4**: API Integration (2-3 weeks)
+
+### New Data Approach: Maray Use Case
+We're using **Maray** (corresponding to merchant "Falafale") as a use case for enhanced transaction data:
+
+- **`TxnData_Maray.csv`**: Individual transaction line items (1,286 transactions)
+- **`UserStats_Maray.csv`**: Customer status classification (new/existing/reactivated) with spending patterns
+- **Real-world Testing**: Actual merchant data for development and validation
+
+This approach provides granular transaction data, customer insights, and real-world testing capabilities.
+
 ## How can I edit this code?
 
 There are several ways of editing your application.
@@ -78,6 +105,10 @@ public/
 │   ├── loan_remaining_csv/       # Loan and credit data
 │   ├── group_data.csv           # Calculated group impact data
 │   ├── merchant_links.csv       # Merchant link mappings
+│   ├── payments_index-export-EX00046M88AHF3.csv  # GoCardless payment data
+│   ├── Tenzo Ticket ID w_ Closed Time - 1st Jul 2025 to 1st Aug 2025.csv  # Tenzo POS data
+│   ├── TxnData_Maray.csv        # Maray transaction line items (use case)
+│   ├── UserStats_Maray.csv      # Maray user statistics (use case)
 │   └── last-updated.json        # Last update timestamp
 └── ...
 scripts/

@@ -21,7 +21,6 @@ export const BrandDataSection: React.FC<BrandDataSectionProps> = ({ brands }) =>
 
   return (
     <div className="space-y-8">
-      <h2 className="text-4xl font-bold text-gray-800 mb-6">Brand Performance</h2>
       {brands.map((brand, index) => (
         <BrandPerformanceTable 
           key={index} 

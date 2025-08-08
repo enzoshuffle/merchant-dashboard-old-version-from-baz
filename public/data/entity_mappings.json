@@ -1,0 +1,59 @@
+{
+  "entityMappings": [
+    {
+      "gocardlessEntity": "Falafale Ltd",
+      "dashboardMerchant": "falafale",
+      "displayName": "Falafale"
+    },
+    {
+      "gocardlessEntity": "Madre Manchester LTD",
+      "dashboardMerchant": "madre",
+      "displayName": "Madre"
+    },
+    {
+      "gocardlessEntity": "Medlock canteen Ltd",
+      "dashboardMerchant": "belzan",
+      "displayName": "Belzan"
+    },
+    {
+      "gocardlessEntity": "Salt Dog Slims Manchester (Manchester 2020 Trading)",
+      "dashboardMerchant": "salt_dogs_slims",
+      "displayName": "Salt Dogs Slim's"
+    },
+    {
+      "gocardlessEntity": "Bundobust",
+      "dashboardMerchant": "bundobust",
+      "displayName": "Bundobust"
+    },
+    {
+      "gocardlessEntity": "Trof",
+      "dashboardMerchant": "trof",
+      "displayName": "Trof"
+    },
+    {
+      "gocardlessEntity": "Foundation Coffee House",
+      "dashboardMerchant": "foundation_coffee_house",
+      "displayName": "Foundation Coffee House"
+    },
+    {
+      "gocardlessEntity": "The Freemount",
+      "dashboardMerchant": "the_freemount",
+      "displayName": "The Freemount"
+    },
+    {
+      "gocardlessEntity": "New Wave Ramen",
+      "dashboardMerchant": "new_wave_ramen",
+      "displayName": "New Wave Ramen"
+    },
+    {
+      "gocardlessEntity": "Fort Coffee ltd Deansgate",
+      "dashboardMerchant": "fort_coffee",
+      "displayName": "Fort Coffee"
+    },
+    {
+      "gocardlessEntity": "DIECAST LTD",
+      "dashboardMerchant": "diecast",
+      "displayName": "Diecast"
+    }
+  ]
+}

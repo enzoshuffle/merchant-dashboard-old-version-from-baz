@@ -1,25 +1,53 @@
 
-import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LoadingProgress } from '@/components/ui/loading-progress';
 import { WelcomeHeader } from '@/components/dashboard/WelcomeHeader';
-import { GroupPerformanceSection } from '@/components/dashboard/GroupPerformanceSection';
-import { BrandDataSection } from '@/components/dashboard/BrandDataSection';
+import { DashboardTabs } from '@/components/dashboard/DashboardTabs';
 import { LastUpdatedPill } from '@/components/dashboard/LastUpdatedPill';
 import { useNewMerchantData } from '@/hooks/useNewMerchantData';
 
 const Index = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const linkID = searchParams.get('linkID');
+  const tabParam = searchParams.get('tab');
+  const contentRef = useRef<HTMLDivElement>(null);
   
   const { dashboardData, calculatedMetrics, loading, error, loadingState } = useNewMerchantData(linkID);
+  
+  // Default to 'overview' tab if no tab specified
+  const [activeTab, setActiveTab] = useState(tabParam || 'overview');
+
+  // Update URL when tab changes and scroll to top
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    const newSearchParams = new URLSearchParams(searchParams);
+    newSearchParams.set('tab', tab);
+    setSearchParams(newSearchParams);
+    
+    // Auto-scroll to top of content
+    if (contentRef.current) {
+      contentRef.current.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  };
+
+  // Sync tab with URL param on mount
+  useEffect(() => {
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   if (!linkID) {
     return (
       <div className="min-h-screen bg-gray-50 font-onest">
-        <LastUpdatedPill linkId={linkID} />
+        <LastUpdatedPill linkId={linkID} variant="fixed" />
         <div className="flex items-center justify-center min-h-screen">
           <Card className="w-full max-w-md mx-4 border-0 shadow-lg">
             <CardHeader className="text-center">
@@ -44,7 +72,7 @@ const Index = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 font-onest">
-        <LastUpdatedPill linkId={linkID} />
+        <LastUpdatedPill linkId={linkID} variant="fixed" />
         <div className="flex items-center justify-center min-h-screen">
           <Card className="w-full max-w-lg mx-4 border-0 shadow-lg">
             <CardHeader className="text-center">
@@ -67,7 +95,7 @@ const Index = () => {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 font-onest">
-        <LastUpdatedPill linkId={linkID} />
+        <LastUpdatedPill linkId={linkID} variant="fixed" />
         <div className="flex items-center justify-center min-h-screen">
           <Card className="w-full max-w-md mx-4 border-0 shadow-lg">
             <CardHeader className="text-center">
@@ -94,7 +122,7 @@ const Index = () => {
   if (!dashboardData || !calculatedMetrics) {
     return (
       <div className="min-h-screen bg-gray-50 font-onest">
-        <LastUpdatedPill linkId={linkID} />
+        <LastUpdatedPill linkId={linkID} variant="fixed" />
         <div className="flex items-center justify-center min-h-screen">
           <Card className="w-full max-w-md mx-4 border-0 shadow-lg">
             <CardContent className="text-center p-6">
@@ -108,16 +136,38 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 font-onest">
-      <LastUpdatedPill linkId={linkID} />
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
-        <WelcomeHeader merchantName={dashboardData.merchantName} />
-        
-        <GroupPerformanceSection 
+      {/* Sticky header section with tabs */}
+      <div className="sticky top-0 z-20 bg-gray-50/95 backdrop-blur-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6">
+          <WelcomeHeader merchantName={dashboardData.merchantName} />
+          <div className="flex justify-end mb-2">
+            <LastUpdatedPill linkId={linkID} variant="relative" />
+          </div>
+          
+          {/* Tabs navigation */}
+          <DashboardTabs
+            groupData={dashboardData.groupData}
+            calculatedMetrics={calculatedMetrics}
+            brands={dashboardData.brands}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            isHeaderTabs={true}
+            merchantName={dashboardData.merchantName}
+          />
+        </div>
+      </div>
+      
+      {/* Content section */}
+      <div className="max-w-7xl mx-auto px-6" ref={contentRef}>
+        <DashboardTabs
           groupData={dashboardData.groupData}
           calculatedMetrics={calculatedMetrics}
+          brands={dashboardData.brands}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          isHeaderTabs={false}
+          merchantName={dashboardData.merchantName}
         />
-        
-        <BrandDataSection brands={dashboardData.brands} />
       </div>
     </div>
   );
