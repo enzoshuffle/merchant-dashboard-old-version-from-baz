@@ -3,13 +3,30 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { tenzoDataService, type TenzoComparisonData } from '@/utils/tenzoDataService';
 import { format } from 'date-fns';
 
 interface TenzoDataTableProps {
   merchantName: string;
   startDate: string;
   endDate: string;
+}
+
+interface TenzoTicket {
+  closed_time: string;
+  sales: number;
+  guests: number;
+}
+
+interface TenzoComparisonData {
+  date: string;
+  tenzoSales: number;
+  tenzoGuests: number;
+  tenzoAOV: number;
+  shuffleSales?: number;
+  shuffleGuests?: number;
+  shuffleAOV?: number;
+  shufflePercentage: number;
+  aovComparison: number;
 }
 
 export const TenzoDataTable: React.FC<TenzoDataTableProps> = ({
@@ -26,14 +43,41 @@ export const TenzoDataTable: React.FC<TenzoDataTableProps> = ({
       try {
         setLoading(true);
         setError(null);
-        
-        const tenzoData = await tenzoDataService.getMerchantTenzoData(
-          merchantName,
-          startDate,
-          endDate
-        );
-        
-        setData(tenzoData);
+        // Fetch raw Tenzo tickets from backend proxy and calculate simple daily summary
+        const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+        const res = await fetch(`/api/tenzo/tickets?${params.toString()}`);
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || `Failed with ${res.status}`);
+        }
+        const json = await res.json();
+        const tickets: TenzoTicket[] = json?.data ?? [];
+
+        const daily: Record<string, { sales: number; guests: number; count: number }> = {};
+        for (const t of tickets) {
+          const date = (t.closed_time || '').split('T')[0];
+          if (!date) continue;
+          if (!daily[date]) daily[date] = { sales: 0, guests: 0, count: 0 };
+          daily[date].sales += Number(t.sales) || 0;
+          daily[date].guests += Number(t.guests) || 0;
+          daily[date].count += 1;
+        }
+
+        const rows: TenzoComparisonData[] = Object.entries(daily)
+          .map(([date, d]) => ({
+            date,
+            tenzoSales: d.sales,
+            tenzoGuests: d.guests,
+            tenzoAOV: d.guests > 0 ? d.sales / d.guests : 0,
+            shuffleSales: undefined,
+            shuffleGuests: undefined,
+            shuffleAOV: undefined,
+            shufflePercentage: 0,
+            aovComparison: 0,
+          }))
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+        setData(rows);
       } catch (err) {
         console.error('Failed to fetch Tenzo data:', err);
         setError(err instanceof Error ? err.message : 'Failed to fetch Tenzo data');

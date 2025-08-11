@@ -1,4 +1,4 @@
-import { tenzoGet } from '../../../server-lib/tenzo';
+import { tenzoGet } from '../../server-lib/tenzo';
 
 export default async function handler(_req: any, res: any) {
   try {

@@ -205,24 +205,15 @@ class TenzoApiService {
 
 // Factory function to create Tenzo API service
 export const createTenzoApiService = (): TenzoApiService => {
-  // Handle both Vite and Node.js environments
-  let clientId: string | undefined;
-  let clientSecret: string | undefined;
-
-  if (typeof import.meta !== 'undefined' && import.meta.env) {
-    // Vite environment
-    clientId = import.meta.env.VITE_TENZO_CLIENT_ID || import.meta.env.TENZO_CLIENT_ID;
-    clientSecret = import.meta.env.VITE_TENZO_CLIENT_SECRET || import.meta.env.TENZO_CLIENT_SECRET;
-  } else if (typeof process !== 'undefined' && process.env) {
-    // Node.js environment
-    clientId = process.env.TENZO_CLIENT_ID || process.env.VITE_TENZO_CLIENT_ID;
-    clientSecret = process.env.TENZO_CLIENT_SECRET || process.env.VITE_TENZO_CLIENT_SECRET;
+  // Prevent client-side usage in the browser
+  if (typeof window !== 'undefined') {
+    throw new Error('Client-side Tenzo API use is disabled. Use backend /api/tenzo endpoints instead.');
   }
-  
+  const clientId = process.env.TENZO_CLIENT_ID;
+  const clientSecret = process.env.TENZO_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    throw new Error('Tenzo credentials not found. Please set TENZO_CLIENT_ID and TENZO_CLIENT_SECRET in your .env file.');
+    throw new Error('Server Tenzo credentials not found in env.');
   }
-
   return new TenzoApiService({ clientId, clientSecret });
 };
 

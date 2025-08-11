@@ -2,36 +2,46 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { tenzoDataService } from '@/utils/tenzoDataService';
 
 export const TenzoConnectionTest: React.FC = () => {
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
   const [locations, setLocations] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authorizeUrl, setAuthorizeUrl] = useState<string | null>(null);
 
-  const testConnection = async () => {
+  const fetchLocations = async () => {
     setLoading(true);
     setError(null);
-    
     try {
-      const connected = await tenzoDataService.testConnection();
-      setIsConnected(connected);
-      
-      if (connected) {
-        const availableLocations = await tenzoDataService.getAvailableLocations();
-        setLocations(availableLocations);
+      const res = await fetch('/api/tenzo/locations');
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `Failed with ${res.status}`);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Connection test failed');
+      const data = await res.json();
+      const names: string[] = (data?.data || data || []).map((l: any) => l.name ?? l);
+      setLocations(names);
+      setIsConnected(true);
+    } catch (e) {
       setIsConnected(false);
+      setLocations([]);
+      // If unauthorized, surface the auth start link
+      try {
+        const startRes = await fetch('/api/auth/tenzo/start');
+        if (startRes.ok) {
+          const { authorizeUrl: url } = await startRes.json();
+          if (url) setAuthorizeUrl(url);
+        }
+      } catch {}
+      setError(e instanceof Error ? e.message : 'Connection test failed');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    testConnection();
+    fetchLocations();
   }, []);
 
   return (
@@ -71,12 +81,22 @@ export const TenzoConnectionTest: React.FC = () => {
             </div>
           )}
 
-          <Button 
-            onClick={testConnection} 
-            disabled={loading}
-            variant="outline"
-          >
-            {loading ? 'Testing...' : 'Test Connection'}
+          {!isConnected && authorizeUrl && (
+            <div className="space-y-2">
+              <p className="text-sm text-gray-600">Not authorized with Tenzo yet.</p>
+              <a href={authorizeUrl} target="_blank" rel="noreferrer">
+                <Button>Authorize Tenzo</Button>
+              </a>
+              <div>
+                <Button variant="outline" onClick={fetchLocations} disabled={loading}>
+                  Refresh status
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <Button onClick={fetchLocations} disabled={loading} variant="outline">
+            {loading ? 'Testing...' : 'Re-test Connection'}
           </Button>
         </div>
       </CardContent>
