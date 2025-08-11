@@ -1,0 +1,11 @@
+{
+  "name": "merchant-link-api",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.10"
+  }
+}
+
+

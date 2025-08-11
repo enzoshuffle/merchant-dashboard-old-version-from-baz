@@ -1,0 +1,13 @@
+import { tenzoGet } from '../../../server-lib/tenzo';
+
+export default async function handler(_req: any, res: any) {
+  try {
+    const data = await tenzoGet('/locations');
+    res.status(200).json(data);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+}
+
+
