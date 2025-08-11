@@ -1,4 +1,4 @@
-import { exchangeCodeForTokens } from '../../../api/_lib/tenzo';
+import { exchangeCodeForTokens } from '../../_lib/tenzo';
 
 export default async function handler(req: any, res: any) {
   try {

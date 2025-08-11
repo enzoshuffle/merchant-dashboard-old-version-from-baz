@@ -1,4 +1,4 @@
-import { tenzoGet } from '../../api/_lib/tenzo';
+import { tenzoGet } from '../_lib/tenzo';
 
 export default async function handler(_req: any, res: any) {
   try {

@@ -1,4 +1,4 @@
-import { buildAuthorizeUrl } from '../../../api/_lib/tenzo';
+import { buildAuthorizeUrl } from '../../_lib/tenzo';
 
 export default function handler(_req: any, res: any) {
   try {
