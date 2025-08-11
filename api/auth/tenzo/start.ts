@@ -1,7 +1,6 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { buildAuthorizeUrl } from '../../../api/_lib/tenzo';
 
-export default function handler(_req: VercelRequest, res: VercelResponse) {
+export default function handler(_req: any, res: any) {
   try {
     const authorizeUrl = buildAuthorizeUrl();
     res.status(200).json({ authorizeUrl });

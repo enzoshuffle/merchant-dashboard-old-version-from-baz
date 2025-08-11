@@ -1,7 +1,6 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { exchangeCodeForTokens } from '../../../api/_lib/tenzo';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: any, res: any) {
   try {
     const code = (req.query.code as string) || '';
     if (!code) {

@@ -1,7 +1,6 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { tenzoGet } from '../../api/_lib/tenzo';
 
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: any, res: any) {
   try {
     const data = await tenzoGet('/locations');
     res.status(200).json(data);

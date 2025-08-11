@@ -1,7 +1,6 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { tenzoGet } from '../../api/_lib/tenzo';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: any, res: any) {
   try {
     const { start_date, end_date, location, page, per_page } = req.query as Record<string, string | undefined>;
     if (!start_date || !end_date) {
