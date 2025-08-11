@@ -1,2 +1,2 @@
 total_users,new_users_count,existing_users_count,reactivated_users_count,new_spend,existing_spend,reactivated_spend,total_spend,avg_amount_before,avg_amount_after
-13,12,1,0,2365.54,217.73,0,2583.27,34.8,164.71
+15,13,1,1,2540.48,217.73,174.05,2932.26,95.59,166.02
