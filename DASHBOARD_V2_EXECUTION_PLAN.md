@@ -132,6 +132,10 @@ This document outlines the step-by-step implementation plan for Dashboard V2, wh
 ### Implementation Tasks
 - [ ] Implement GoCardless API integration
 - [ ] Implement Tenzo API integration
+  - [ ] Backend OAuth 2.0 Authorization Code flow (no secrets in browser)
+  - [ ] Backend proxy endpoints for Tenzo data
+  - [ ] Token storage and automatic refresh
+  - [ ] Frontend switched to call backend proxy
 - [ ] Replace static CSV data with live API data
 - [ ] Add error handling and fallback to CSV data
 - [ ] Test API integration and data accuracy
@@ -140,8 +144,95 @@ This document outlines the step-by-step implementation plan for Dashboard V2, wh
 ### Technical Details
 - GoCardless API: Payment endpoints for direct debit status
 - Tenzo API: POS data integration
+  - Auth: OAuth 2.0 Authorization Code flow per Tenzo docs (server-side)  
+    Reference: Tenzo Partner Docs (Auth Flow) [link](https://developers.gotenzo.com/#section/Introduction/Setup)
+  - Do not call Tenzo from the browser; use a backend proxy to attach the bearer token
+  - Token lifecycle: persist access + refresh tokens; auto-refresh before expiry
 - Error handling and fallback mechanisms
 - Data caching and performance optimization
+
+### Tenzo OAuth + Backend Proxy (New)
+
+Goals
+- Keep Tenzo credentials out of the client; avoid CORS problems
+- Provide stable backend routes the UI can use without knowledge of Tenzo auth
+
+Environment Variables
+- `TENZO_CLIENT_ID`
+- `TENZO_CLIENT_SECRET`
+- `TENZO_REDIRECT_URI` (e.g., http://localhost:5173/auth/tenzo/callback or a backend callback URL)
+- `TENZO_SCOPES` (as required by Tenzo; comma/space separated)
+
+Backend Endpoints
+- `GET /auth/tenzo/start` → Redirect to Tenzo authorize URL
+- `GET /auth/tenzo/callback` → Exchange code for tokens; persist tokens; redirect to app
+- `GET /api/tenzo/locations` → Proxy to Tenzo `/v1/locations`
+- `GET /api/tenzo/tickets` → Proxy to Tenzo `/v1/tickets` with query: `start_date`, `end_date`, `location`, pagination
+
+Implementation Notes
+- Authorization endpoint: Tenzo authorize URL (per docs)  
+  Token endpoint: `https://api.gotenzo.com/oauth/token` (not versioned)  
+  Resource base: `https://api.gotenzo.com/v1`
+- Store tokens in secure server-side storage (initially in-memory; later Supabase/DB)
+- Add auto-refresh middleware to ensure valid access tokens before proxying
+- Validate and sanitize query params in proxy routes
+- Frontend switches `tenzoApiService` to use `/api/tenzo/*` endpoints
+
+Acceptance Criteria
+- Able to complete Tenzo OAuth via `/auth/tenzo/start` → `/auth/tenzo/callback`
+- Calling `/api/tenzo/locations` returns real locations list when authorized
+- Calling `/api/tenzo/tickets?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` returns tickets
+- No Tenzo secrets or direct Tenzo calls in the browser
+- Clear error messages and retry guidance in UI (connection test + data table)
+
+## Deployment & Security for Tenzo Integration
+
+### How this works in production
+1. The frontend (Vite-built static files) is deployed to a static host (e.g., Vercel/Netlify/S3+CloudFront).
+2. The backend (Node/Express in `server/index.ts`) is deployed as a long-running service (e.g., Render/Fly.io/Heroku/AWS). It exposes:
+   - `GET /auth/tenzo/start` and `GET /auth/tenzo/callback` for OAuth
+   - `GET /api/tenzo/*` proxy endpoints that add the Tenzo bearer token
+3. The browser only talks to our backend. Our backend talks to Tenzo. No Tenzo secrets are ever shipped to the client.
+4. On first connection, a user/admin completes the OAuth flow via `/auth/tenzo/start`. The backend stores access and refresh tokens. Subsequent data fetches use auto-refresh.
+
+### Environment variables (server-only)
+- `TENZO_CLIENT_ID`
+- `TENZO_CLIENT_SECRET`
+- `TENZO_REDIRECT_URI` (must match Tenzo app settings)
+- `TENZO_SCOPES` (as required by Tenzo)
+- `PORT` (optional, defaults to 4000)
+
+Store these in your hosting provider’s secrets manager (Render/Fly/Heroku config vars, AWS SSM/Secrets Manager, Vercel/Netlify env for server deploys). Never commit secrets to git.
+
+### Redirect URI considerations
+- Dev: `http://localhost:4000/auth/tenzo/callback` (or wherever the backend runs)
+- Prod: `https://<backend-domain>/auth/tenzo/callback`
+- Register both dev and prod callback URLs in Tenzo’s app config.
+
+### Token storage and lifecycle
+- Dev: File-based storage (e.g., `.tenzo-tokens.json`) is acceptable for local testing, git-ignored.
+- Prod: Use a secure store (e.g., Postgres/Supabase/Redis). Encrypt at rest.
+- Rotate and refresh: Implement auto-refresh via `refresh_token` before expiry. Log refresh failures with redacted details; retry with backoff.
+
+### CORS and network security
+- Allow CORS only from known frontend origins (dev and prod) to the backend.
+- All backend-to-Tenzo calls use HTTPS. Do not expose Tenzo endpoints directly to the client.
+
+### Secrets handling and logging
+- Never log client secret, access tokens, or refresh tokens. Redact tokens in error logs.
+- Restrict logs to status codes and high-level errors.
+
+### CI/CD checks
+- Add checks for: `npm run build`, `npm run lint`, minimal backend start test.
+- Optionally run a smoke test curl against `/health` post-deploy.
+
+### Acceptance criteria (deployment)
+- Frontend loads without any Tenzo secrets present in built assets.
+- Backend `GET /health` returns 200 in dev and prod.
+- OAuth can be completed in prod; tokens are stored server-side and refreshed automatically.
+- `GET /api/tenzo/locations` and `GET /api/tenzo/tickets` return data in prod.
+
+Reference: Tenzo Partner Docs – Auth Flow [link](https://developers.gotenzo.com/#section/Introduction/Setup)
 
 ## Phase 5: Testing and Refinement (1-2 weeks)
 

@@ -72,7 +72,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         value="brand-performance" 
         className="mt-6 transition-opacity duration-200 ease-in-out"
       >
-        <BrandDataSection brands={brands} />
+        <BrandDataSection brands={brands} merchantName={merchantName} />
       </TabsContent>
     </Tabs>
   );
