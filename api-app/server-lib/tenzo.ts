@@ -85,7 +85,9 @@ export async function refreshAccessToken(_refreshToken: string): Promise<string>
 
 export async function tenzoGet(path: string, params?: Record<string, string | number | undefined>) {
   const token = await getValidAccessToken();
-  const url = new URL(`${TENZO_BASE}${path}`);
+  // Build URL faithfully from spec base + path
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const url = new URL(`${TENZO_BASE}${normalizedPath}`);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
@@ -98,8 +100,9 @@ export async function tenzoGet(path: string, params?: Record<string, string | nu
     },
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Tenzo GET ${path} failed: ${res.status} ${res.statusText} - ${text}`);
+    const contentType = res.headers.get('content-type') || '';
+    const body = contentType.includes('application/json') ? JSON.stringify(await res.json()) : await res.text();
+    throw new Error(`Tenzo GET ${normalizedPath} failed: ${res.status} ${res.statusText} - ${body}`);
   }
   return res.json();
 }
