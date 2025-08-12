@@ -44,8 +44,9 @@ export const TenzoDataTable: React.FC<TenzoDataTableProps> = ({
         setLoading(true);
         setError(null);
         // Fetch raw Tenzo tickets from backend proxy and calculate simple daily summary
+        const API_BASE = (import.meta.env.VITE_API_BASE || 'https://shuffle-tenzo-api.vercel.app').replace(/\/$/, '');
         const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
-        const res = await fetch(`/api/tenzo/tickets?${params.toString()}`);
+        const res = await fetch(`${API_BASE}/api/tenzo/tickets?${params.toString()}`);
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || `Failed with ${res.status}`);

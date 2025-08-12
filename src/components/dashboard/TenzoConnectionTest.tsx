@@ -10,11 +10,12 @@ export const TenzoConnectionTest: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [authorizeUrl, setAuthorizeUrl] = useState<string | null>(null);
 
+  const API_BASE = (import.meta.env.VITE_API_BASE || 'https://shuffle-tenzo-api.vercel.app').replace(/\/$/, '');
   const fetchLocations = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/tenzo/locations');
+      const res = await fetch(`${API_BASE}/api/tenzo/locations`);
       if (!res.ok) {
         const text = await res.text();
         throw new Error(text || `Failed with ${res.status}`);
@@ -26,14 +27,7 @@ export const TenzoConnectionTest: React.FC = () => {
     } catch (e) {
       setIsConnected(false);
       setLocations([]);
-      // If unauthorized, surface the auth start link
-      try {
-        const startRes = await fetch('/api/auth/tenzo/start');
-        if (startRes.ok) {
-          const { authorizeUrl: url } = await startRes.json();
-          if (url) setAuthorizeUrl(url);
-        }
-      } catch {}
+      // Authorization Code flow not used for Tenzo; no auth URL to surface
       setError(e instanceof Error ? e.message : 'Connection test failed');
     } finally {
       setLoading(false);
