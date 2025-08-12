@@ -189,21 +189,26 @@ export default async function handler(req: any, res: any) {
     // Week-to-date windows with strict day alignment (days elapsed)
     const thisWeekStart = startOfWeekMonday(today);
     const daysElapsed = Math.max(1, Math.min(7, Math.floor((today.getTime() - thisWeekStart.getTime()) / (24*60*60*1000)) + 1));
-    const thisWeekEnd = addDays(thisWeekStart, daysElapsed - 1); // strictly limit to days elapsed
+    const closedDays = Math.max(0, daysElapsed - 1); // like-for-like: closed days only (Mon..yesterday)
+    const thisWeekEnd = addDays(thisWeekStart, daysElapsed - 1); // full WTD window (used for debugging)
     const lastWeekStart = startOfWeekMonday(prevSameWeekday(today));
     const lastWeekEndSameWeekday = addDays(lastWeekStart, daysElapsed - 1);
-    if (debugMode) debug.wtd = { daysElapsed, thisWeek: { start: toYmd(thisWeekStart), end: toYmd(thisWeekEnd) }, lastWeek: { start: toYmd(lastWeekStart), end: toYmd(lastWeekEndSameWeekday) } };
+    const thisWeekClosedEnd = closedDays > 0 ? addDays(thisWeekStart, closedDays - 1) : null;
+    const lastWeekClosedEnd = closedDays > 0 ? addDays(lastWeekStart, closedDays - 1) : null;
+    if (debugMode) debug.wtd = { daysElapsed, closedDays, thisWeek: { start: toYmd(thisWeekStart), end: toYmd(thisWeekEnd) }, lastWeek: { start: toYmd(lastWeekStart), end: toYmd(lastWeekEndSameWeekday) } };
 
-    const wtd = await fetchSalesDay(toYmd(thisWeekStart), toYmd(thisWeekEnd), locationIds);
-    const wtd1w = await fetchSalesDay(toYmd(lastWeekStart), toYmd(lastWeekEndSameWeekday), locationIds);
+    const wtd = closedDays > 0 ? await fetchSalesDay(toYmd(thisWeekStart), toYmd(thisWeekClosedEnd!), locationIds) : { sales: 0, tx: 0 };
+    const wtd1w = closedDays > 0 ? await fetchSalesDay(toYmd(lastWeekStart), toYmd(lastWeekClosedEnd!), locationIds) : { sales: 0, tx: 0 };
 
     // 8-week WTD average (average of last 8 WTD windows)
     let wtd8Sum = 0;
     let wtd8Tx = 0;
     for (let i = 1; i <= 8; i++) {
-      const end = addDays(thisWeekEnd, -7 * i);
-      const start = startOfWeekMonday(end);
-      const r = await fetchSalesDay(toYmd(start), toYmd(end), locationIds);
+      const baseEnd = addDays(thisWeekEnd, -7 * i);
+      const baseStart = startOfWeekMonday(baseEnd);
+      const end = closedDays > 0 ? addDays(baseStart, closedDays - 1) : addDays(baseStart, -1);
+      const start = baseStart;
+      const r = closedDays > 0 ? await fetchSalesDay(toYmd(start), toYmd(end), locationIds) : { sales: 0, tx: 0 };
       wtd8Sum += r.sales;
       wtd8Tx += r.tx;
     }
@@ -216,8 +221,9 @@ export default async function handler(req: any, res: any) {
 
     // Weekly breakdown (daily sums) for current week-to-date and last week-to-date
     const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-    const thisWeekRows = await fetchSalesDayRows(toYmd(thisWeekStart), toYmd(thisWeekEnd), locationIds);
-    const lastWeekRows = await fetchSalesDayRows(toYmd(lastWeekStart), toYmd(lastWeekEndSameWeekday), locationIds);
+    const thisWeekRows = closedDays > 0 ? await fetchSalesDayRows(toYmd(thisWeekStart), toYmd(thisWeekClosedEnd!), locationIds) : [];
+    const lastWeekFullEnd = addDays(lastWeekStart, 6);
+    const lastWeekRows = await fetchSalesDayRows(toYmd(lastWeekStart), toYmd(lastWeekFullEnd), locationIds);
     const toAmount = (r: any) => Number(r.paid_sales_with_tax ?? 0) + Number(r.included_service_charge_with_tax ?? 0) + Number(r.promos_with_tax ?? 0) + Number(r.comps_with_tax ?? 0);
     const thisWeekMap = new Map<string, number>();
     for (const r of thisWeekRows) {
@@ -234,13 +240,19 @@ export default async function handler(req: any, res: any) {
     const lastWeekArr: number[] = [];
     const thisWeekDates: string[] = [];
     const lastWeekDates: string[] = [];
-    for (let i = 0; i < daysElapsed; i++) {
+    for (let i = 0; i < closedDays; i++) {
       const dThis = toYmd(addDays(thisWeekStart, i));
       const dLast = toYmd(addDays(lastWeekStart, i));
       thisWeekArr.push(thisWeekMap.get(dThis) || 0);
       lastWeekArr.push(lastWeekMap.get(dLast) || 0);
       thisWeekDates.push(dThis);
       lastWeekDates.push(dLast);
+    }
+    // extend lastWeekArr to full week (Mon..Sun)
+    const lastWeekAll: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = toYmd(addDays(lastWeekStart, i));
+      lastWeekAll.push(lastWeekMap.get(d) || 0);
     }
     if (debugMode) debug.weekArrays = { thisWeekDates, lastWeekDates };
 
@@ -263,7 +275,7 @@ export default async function handler(req: any, res: any) {
       },
       breakdownWeek: {
         thisWeek: thisWeekArr,
-        lastWeek: lastWeekArr,
+        lastWeek: lastWeekAll,
         labels,
       },
     };
