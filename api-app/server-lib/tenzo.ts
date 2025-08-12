@@ -9,10 +9,17 @@ function requireEnv(name: string): string {
   return value;
 }
 
+function getEnvTrimmed(name: string): string {
+  // Read, trim whitespace/newlines, and strip optional surrounding quotes
+  const raw = requireEnv(name).trim();
+  const withoutQuotes = raw.replace(/^['"]|['"]$/g, '');
+  return withoutQuotes;
+}
+
 export function buildAuthorizeUrl(): string {
-  const clientId = requireEnv('TENZO_CLIENT_ID');
-  const redirectUri = requireEnv('TENZO_REDIRECT_URI');
-  const scope = process.env.TENZO_SCOPES || '';
+  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
+  const redirectUri = getEnvTrimmed('TENZO_REDIRECT_URI');
+  const scope = (process.env.TENZO_SCOPES || '').trim().replace(/^['"]|['"]$/g, '');
   const state = Math.random().toString(36).slice(2);
   const url = new URL('https://api.gotenzo.com/oauth/authorize');
   url.searchParams.set('response_type', 'code');
@@ -24,9 +31,9 @@ export function buildAuthorizeUrl(): string {
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<void> {
-  const clientId = requireEnv('TENZO_CLIENT_ID');
-  const clientSecret = requireEnv('TENZO_CLIENT_SECRET');
-  const redirectUri = requireEnv('TENZO_REDIRECT_URI');
+  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
+  const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
+  const redirectUri = getEnvTrimmed('TENZO_REDIRECT_URI');
 
   const response = await fetch(TENZO_TOKEN_URL, {
     method: 'POST',
@@ -64,8 +71,8 @@ export async function getValidAccessToken(): Promise<string> {
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<string> {
-  const clientId = requireEnv('TENZO_CLIENT_ID');
-  const clientSecret = requireEnv('TENZO_CLIENT_SECRET');
+  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
+  const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
   const response = await fetch(TENZO_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
