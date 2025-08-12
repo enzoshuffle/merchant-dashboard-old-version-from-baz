@@ -83,14 +83,22 @@ export async function refreshAccessToken(_refreshToken: string): Promise<string>
   return cachedAccessToken;
 }
 
-export async function tenzoGet(path: string, params?: Record<string, string | number | undefined>) {
+export async function tenzoGet(
+  path: string,
+  params?: Record<string, string | number | (string | number)[] | undefined>
+) {
   const token = await getValidAccessToken();
   // Build URL faithfully from spec base + path
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = new URL(`${TENZO_BASE}${normalizedPath}`);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+      if (v === undefined || v === null) continue;
+      if (Array.isArray(v)) {
+        for (const vi of v) url.searchParams.append(k, String(vi));
+      } else {
+        url.searchParams.set(k, String(v));
+      }
     }
   }
   const res = await fetch(url.toString(), {
