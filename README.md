@@ -18,6 +18,44 @@ We are currently developing Dashboard V2, which will transform the current singl
 - **Enhanced Brand Performance**: Detailed transaction views and Tenzo POS integration
 - **API Integration**: GoCardless and Tenzo API support
 
+## Tenzo POS Integration (V2)
+
+Backend API lives in `api-app/` and is deployed as a separate Vercel project. It proxies Tenzo and computes overview metrics.
+
+- Auth: Tenzo OAuth2 Client Credentials (server-side only)
+- Endpoints (examples):
+  - `GET /api/tenzo/locations` – locations proxy
+  - `GET /api/tenzo/areas` – areas proxy
+  - `GET /api/overview/metrics` – returns Yesterday + Week-to-date metrics and breakdowns
+
+### Metrics definitions
+- Sales = paid_sales_with_tax + included_service_charge_with_tax + promos_with_tax + comps_with_tax
+- ATV = Sales / number_transactions
+- Yesterday comparisons: vs same weekday last week, and 8-week same-weekday average
+- Week-to-date comparisons: Like-for-like using closed days only (Mon..yesterday) vs same window last week; 8-week WTD average across prior 8 weeks
+- Hourly breakdown (Yesterday): 09–12, 12–16, 16–18, 18–24 vs same weekday last week
+- Weekly breakdown (This Week): full last week (Mon..Sun) vs this week’s closed days, padded with zeros
+
+### Caching & performance
+- Tenzo calls batched and fully paginated
+- Edge cache headers on responses (s-maxage + stale-while-revalidate)
+- Client-side debounce (150ms), request abort, and in-memory cache
+
+### Security hardening
+- CORS allowlist via `ALLOWED_ORIGINS` (comma-separated origins). The API only sets `Access-Control-Allow-Origin` for allowed origins and echoes `Vary: Origin`.
+- Basic rate limit per-IP (default 120 req/5 min) to absorb rapid toggling
+- Optional debug output (`?debug=1`) governed by env `DEBUG_API` (set to false in production)
+
+#### Configure ALLOWED_ORIGINS (Vercel → API project)
+Recommended values:
+- Production: `https://merchant-link-dashboard-view-09e7edbb.vercel.app` (and any custom domain)
+- Preview/dev: add `http://localhost:5173` and `http://localhost:3000`
+
+### Frontend wiring
+- Overview tab fetches from the API (base `VITE_API_BASE`), renders side-by-side Metrics and Breakdown
+- Metrics present Actual, Last Week value (with % delta), and 8-week average (with % delta)
+- Breakdown uses a dual-series bar chart with clear series labels
+
 ### Development Phases
 1. **Phase 1**: Tabbed Navigation Foundation (1-2 weeks)
 2. **Phase 2**: Enhanced Home Tab (2-3 weeks)
