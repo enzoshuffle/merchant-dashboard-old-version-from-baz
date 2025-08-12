@@ -323,7 +323,7 @@ GROUP_CONFIG = {
             "Amber's",
             "Doug's"
         ],
-        "loan_credits": 720000,
+        "loan_credits": 760000,
         "total_spend": 0
     },
     "Bigger Boat Leisure LTD": {
@@ -359,7 +359,7 @@ GROUP_CONFIG = {
             "Ramona",
             "Detroit Slims"
         ],
-        "loan_credits": 800000,
+        "loan_credits": 1080000,
         "total_spend": 0
     },
      "Common and Co": {
@@ -388,7 +388,7 @@ GROUP_CONFIG = {
             "Maray Manchester",
             "The One O'Clock Gun"
         ],
-        "loan_credits": 140000,
+        "loan_credits": 390000,
         "total_spend": 0
     },
     "Fort Coffee": {
@@ -458,7 +458,7 @@ GROUP_CONFIG = {
         "merchants": [
             "Pot Kettle Black"
         ],
-        "loan_credits": 40000,
+        "loan_credits": 60000,
         "total_spend": 0
     },
     "Pollen": {
