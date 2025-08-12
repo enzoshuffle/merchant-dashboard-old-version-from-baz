@@ -1,0 +1,232 @@
+import { tenzoGet } from '../../server-lib/tenzo';
+
+type MetricsResponse = {
+  lastDaySales: number;
+  lastDaySales_1w: number;
+  lastDaySales_8wAvg: number;
+  lastDayATV: number;
+  lastDayATV_1w: number;
+  lastDayATV_8wAvg: number;
+  wtdSales: number;
+  wtdSales_1w: number;
+  wtdSales_8wAvg: number;
+  wtdATV: number;
+  wtdATV_1w: number;
+  wtdATV_8wAvg: number;
+  breakdownHourly: {
+    lastDay: number[]; // [09-12,12-16,16-18,18-24]
+    lastWeek: number[];
+  };
+};
+
+function setCorsAndCache(res: any, maxAgeSeconds: number) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', `public, s-maxage=${maxAgeSeconds}, stale-while-revalidate=60`);
+}
+
+function toYmd(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function startOfWeekMonday(d: Date): Date {
+  const date = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = date.getUTCDay(); // 0=Sun..6=Sat
+  const diff = (day === 0 ? -6 : 1) - day; // move to Monday
+  date.setUTCDate(date.getUTCDate() + diff);
+  return date;
+}
+
+function addDays(d: Date, days: number): Date {
+  const date = new Date(d.getTime());
+  date.setUTCDate(date.getUTCDate() + days);
+  return date;
+}
+
+function prevSameWeekday(d: Date): Date {
+  return addDays(d, -7);
+}
+
+function getWeekdayIndex(d: Date): number {
+  return d.getUTCDay();
+}
+
+function sumSalesFields<T extends Record<string, any>>(rows: T[]): { sales: number; txCount: number } {
+  let sales = 0;
+  let tx = 0;
+  for (const r of rows) {
+    const paid = Number(r.paid_sales_with_tax ?? 0);
+    const incSvc = Number(r.included_service_charge_with_tax ?? 0);
+    const promos = Number(r.promos_with_tax ?? 0);
+    const comps = Number(r.comps_with_tax ?? 0);
+    sales += paid + incSvc + promos + comps; // tips not available in aggregated endpoints
+    tx += Number(r.number_transactions ?? 0);
+  }
+  return { sales, txCount: tx };
+}
+
+async function fetchSalesDay(dateOrFrom?: string, to?: string, locationIds?: string[]): Promise<{ sales: number; tx: number }> {
+  const params: Record<string, string> = {};
+  if (dateOrFrom && !to) params.date = dateOrFrom;
+  if (dateOrFrom && to) {
+    params.date_from = dateOrFrom;
+    params.date_to = to;
+  }
+  if (locationIds && locationIds.length > 0) {
+    // Tenzo accepts multiple location_id repeated; our tenzoGet only supports unique keys, so we call multiple times and sum
+    let totalSales = 0;
+    let totalTx = 0;
+    for (const loc of locationIds) {
+      const res = await tenzoGet('/public/v1/sales/day/', { ...params, location_id: String(loc) });
+      const rows = Array.isArray(res) ? res : res?.results || [];
+      const { sales, txCount } = sumSalesFields(rows);
+      totalSales += sales;
+      totalTx += txCount;
+    }
+    return { sales: totalSales, tx: totalTx };
+  }
+  const res = await tenzoGet('/public/v1/sales/day/', params);
+  const rows = Array.isArray(res) ? res : res?.results || [];
+  const { sales, txCount } = sumSalesFields(rows);
+  return { sales, tx: txCount };
+}
+
+function bucketIndexFromQuarter(quarter: number): number | null {
+  // quarter: 0 = 00:00-00:14 ... 4 per hour
+  const minutes = quarter * 15;
+  const hour = Math.floor(minutes / 60);
+  // Buckets: 09-12, 12-16, 16-18, 18-24
+  if (hour >= 9 && hour < 12) return 0;
+  if (hour >= 12 && hour < 16) return 1;
+  if (hour >= 16 && hour < 18) return 2;
+  if (hour >= 18 && hour < 24) return 3;
+  return null;
+}
+
+async function fetchTimeOfDayBuckets(date: string, locationIds?: string[]): Promise<number[]> {
+  const buckets = [0, 0, 0, 0];
+  const params: Record<string, string> = { date };
+  if (locationIds && locationIds.length > 0) {
+    for (const loc of locationIds) {
+      const res = await tenzoGet('/public/v1/sales/time_of_day/', { ...params, location_id: String(loc) });
+      const rows = Array.isArray(res) ? res : res?.results || [];
+      for (const r of rows) {
+        const q = Number(r.fifteen_minute_period ?? -1);
+        const idx = q >= 0 ? bucketIndexFromQuarter(q) : null;
+        if (idx !== null) {
+          const paid = Number(r.paid_sales_with_tax ?? 0);
+          const incSvc = Number(r.included_service_charge_with_tax ?? 0);
+          const promos = Number(r.promos_with_tax ?? 0);
+          const comps = Number(r.comps_with_tax ?? 0);
+          buckets[idx] += paid + incSvc + promos + comps;
+        }
+      }
+    }
+    return buckets;
+  }
+  const res = await tenzoGet('/public/v1/sales/time_of_day/', params);
+  const rows = Array.isArray(res) ? res : res?.results || [];
+  for (const r of rows) {
+    const q = Number(r.fifteen_minute_period ?? -1);
+    const idx = q >= 0 ? bucketIndexFromQuarter(q) : null;
+    if (idx !== null) {
+      const paid = Number(r.paid_sales_with_tax ?? 0);
+      const incSvc = Number(r.included_service_charge_with_tax ?? 0);
+      const promos = Number(r.promos_with_tax ?? 0);
+      const comps = Number(r.comps_with_tax ?? 0);
+      buckets[idx] += paid + incSvc + promos + comps;
+    }
+  }
+  return buckets;
+}
+
+export default async function handler(req: any, res: any) {
+  if (req.method === 'OPTIONS') {
+    setCorsAndCache(res, 300);
+    res.status(204).end();
+    return;
+  }
+  try {
+    const mode = (req.query.mode as string) || 'yesterday';
+    const locationsCsv = (req.query.locations as string) || '';
+    const locationIds = locationsCsv
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const today = new Date();
+    const yesterday = addDays(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())), -1);
+    const lastWeekSameDay = prevSameWeekday(yesterday);
+
+    // Last day sales/ATV
+    const lastDay = await fetchSalesDay(toYmd(yesterday), undefined, locationIds);
+    const lastWeekDay = await fetchSalesDay(toYmd(lastWeekSameDay), undefined, locationIds);
+
+    // 8-week same weekday average
+    let eightWeekSum = 0;
+    let eightWeekTx = 0;
+    for (let i = 1; i <= 8; i++) {
+      const d = addDays(yesterday, -7 * i);
+      const r = await fetchSalesDay(toYmd(d), undefined, locationIds);
+      eightWeekSum += r.sales;
+      eightWeekTx += r.tx;
+    }
+    const lastDaySales_8wAvg = eightWeekSum / 8;
+    const lastDayATV_8wAvg = eightWeekTx > 0 ? eightWeekSum / eightWeekTx : 0;
+
+    // Week-to-date windows
+    const thisWeekStart = startOfWeekMonday(today);
+    const thisWeekEnd = today; // today inclusive
+    const lastWeekEndSameWeekday = prevSameWeekday(thisWeekEnd);
+    const lastWeekStart = startOfWeekMonday(lastWeekEndSameWeekday);
+
+    const wtd = await fetchSalesDay(toYmd(thisWeekStart), toYmd(thisWeekEnd), locationIds);
+    const wtd1w = await fetchSalesDay(toYmd(lastWeekStart), toYmd(lastWeekEndSameWeekday), locationIds);
+
+    // 8-week WTD average (average of last 8 WTD windows)
+    let wtd8Sum = 0;
+    let wtd8Tx = 0;
+    for (let i = 1; i <= 8; i++) {
+      const end = addDays(thisWeekEnd, -7 * i);
+      const start = startOfWeekMonday(end);
+      const r = await fetchSalesDay(toYmd(start), toYmd(end), locationIds);
+      wtd8Sum += r.sales;
+      wtd8Tx += r.tx;
+    }
+    const wtdSales_8wAvg = wtd8Sum / 8;
+    const wtdATV_8wAvg = wtd8Tx > 0 ? wtd8Sum / wtd8Tx : 0;
+
+    // Hourly breakdowns for yesterday and last week same day
+    const breakdownLastDay = await fetchTimeOfDayBuckets(toYmd(yesterday), locationIds);
+    const breakdownLastWeek = await fetchTimeOfDayBuckets(toYmd(lastWeekSameDay), locationIds);
+
+    const response: MetricsResponse = {
+      lastDaySales: lastDay.sales,
+      lastDaySales_1w: lastWeekDay.sales,
+      lastDaySales_8wAvg,
+      lastDayATV: lastDay.tx > 0 ? lastDay.sales / lastDay.tx : 0,
+      lastDayATV_1w: lastWeekDay.tx > 0 ? lastWeekDay.sales / lastWeekDay.tx : 0,
+      lastDayATV_8wAvg,
+      wtdSales: wtd.sales,
+      wtdSales_1w: wtd1w.sales,
+      wtdSales_8wAvg,
+      wtdATV: wtd.tx > 0 ? wtd.sales / wtd.tx : 0,
+      wtdATV_1w: wtd1w.tx > 0 ? wtd1w.sales / wtd1w.tx : 0,
+      wtdATV_8wAvg,
+      breakdownHourly: {
+        lastDay: breakdownLastDay,
+        lastWeek: breakdownLastWeek,
+      },
+    };
+
+    setCorsAndCache(res, mode === 'week' ? 300 : 600);
+    res.status(200).json(response);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    setCorsAndCache(res, 60);
+    res.status(500).json({ error: message });
+  }
+}
+
+
