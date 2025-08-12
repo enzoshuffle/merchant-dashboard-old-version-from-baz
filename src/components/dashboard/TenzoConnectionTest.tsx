@@ -21,7 +21,8 @@ export const TenzoConnectionTest: React.FC = () => {
         throw new Error(text || `Failed with ${res.status}`);
       }
       const data = await res.json();
-      const names: string[] = (data?.data || data || []).map((l: any) => l.name ?? l);
+      const results = Array.isArray(data) ? data : data?.results || [];
+      const names: string[] = results.map((l: any) => l?.name ?? String(l));
       setLocations(names);
       setIsConnected(true);
     } catch (e) {

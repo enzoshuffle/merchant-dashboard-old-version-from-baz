@@ -52,7 +52,12 @@ export const TenzoDataTable: React.FC<TenzoDataTableProps> = ({
           throw new Error(text || `Failed with ${res.status}`);
         }
         const json = await res.json();
-        const tickets: TenzoTicket[] = json?.data ?? [];
+        const ticketsRaw = Array.isArray(json) ? json : json?.results || [];
+        const tickets: TenzoTicket[] = ticketsRaw.map((t: any) => ({
+          closed_time: t.closed_at || t.closed_time || t.date_of_business,
+          sales: Number(t.paid_sales_with_tax ?? 0) + Number(t.included_service_charge_with_tax ?? 0) + Number(t.tips ?? 0),
+          guests: Number(t.guest_count ?? 0),
+        }));
 
         const daily: Record<string, { sales: number; guests: number; count: number }> = {};
         for (const t of tickets) {
