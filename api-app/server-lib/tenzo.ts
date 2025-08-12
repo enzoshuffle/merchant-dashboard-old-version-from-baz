@@ -1,7 +1,8 @@
 import { readTokens, writeTokens } from './supabaseStore';
 
 const TENZO_BASE = 'https://api.gotenzo.com/v1';
-const TENZO_TOKEN_URL = 'https://api.gotenzo.com/oauth/token';
+// Client Credentials token endpoint per Tenzo docs
+const TENZO_TOKEN_URL = 'https://auth.gotenzo.com/o/token/';
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -16,88 +17,70 @@ function getEnvTrimmed(name: string): string {
   return withoutQuotes;
 }
 
+// Authorization Code flow not required; keeping stub for reference
 export function buildAuthorizeUrl(): string {
-  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
-  const redirectUri = getEnvTrimmed('TENZO_REDIRECT_URI');
-  const scope = (process.env.TENZO_SCOPES || '').trim().replace(/^['"]|['"]$/g, '');
-  const state = Math.random().toString(36).slice(2);
-  const url = new URL('https://api.gotenzo.com/oauth/authorize');
-  url.searchParams.set('response_type', 'code');
-  url.searchParams.set('client_id', clientId);
-  url.searchParams.set('redirect_uri', redirectUri);
-  if (scope) url.searchParams.set('scope', scope);
-  url.searchParams.set('state', state);
-  return url.toString();
+  throw new Error('Authorization Code flow is not used. This integration uses Client Credentials.');
 }
 
-export async function exchangeCodeForTokens(code: string): Promise<void> {
+// ------------------ Client Credentials Flow ------------------
+let cachedAccessToken: string | null = null;
+let cachedExpiryMs: number | null = null;
+
+async function fetchClientCredentialsToken(): Promise<{ access_token: string; expires_in: number; scope?: string }> {
   const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
   const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
-  const redirectUri = getEnvTrimmed('TENZO_REDIRECT_URI');
+  const scope = (process.env.TENZO_SCOPES || 'tenzo/location:read tenzo/sales:read').trim();
 
   const response = await fetch(TENZO_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      code,
+      grant_type: 'client_credentials',
       client_id: clientId,
       client_secret: clientSecret,
-      redirect_uri: redirectUri,
+      scope,
     }),
   });
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Token exchange failed: ${response.status} ${response.statusText} - ${text}`);
+    throw new Error(`Client credentials token failed: ${response.status} ${response.statusText} - ${text}`);
   }
 
-  const data = await response.json();
-  const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString();
-  await writeTokens({
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: expiresAt,
-    scope: data.scope,
-  });
+  return response.json();
 }
 
 export async function getValidAccessToken(): Promise<string> {
-  const tokens = await readTokens();
-  if (!tokens) throw new Error('No Tenzo tokens stored. Run OAuth first.');
-  const expiresMs = new Date(tokens.expires_at).getTime();
-  if (Date.now() < expiresMs - 60_000) return tokens.access_token;
-  return refreshAccessToken(tokens.refresh_token);
-}
-
-export async function refreshAccessToken(refreshToken: string): Promise<string> {
-  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
-  const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
-  const response = await fetch(TENZO_TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-      client_id: clientId,
-      client_secret: clientSecret,
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Refresh failed: ${response.status} ${response.statusText} - ${text}`);
+  // Use in-memory cache for client credentials tokens
+  if (cachedAccessToken && cachedExpiryMs && Date.now() < cachedExpiryMs - 60_000) {
+    return cachedAccessToken;
   }
 
-  const data = await response.json();
-  const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString();
-  await writeTokens({
-    access_token: data.access_token,
-    refresh_token: data.refresh_token ?? refreshToken,
-    expires_at: expiresAt,
-    scope: data.scope,
-  });
-  return data.access_token;
+  const token = await fetchClientCredentialsToken();
+  cachedAccessToken = token.access_token;
+  cachedExpiryMs = Date.now() + token.expires_in * 1000;
+
+  // Persist last-good token metadata if desired (optional)
+  try {
+    await writeTokens({
+      access_token: cachedAccessToken,
+      refresh_token: '',
+      expires_at: new Date(cachedExpiryMs).toISOString(),
+      scope: token.scope,
+    });
+  } catch {
+    // non-fatal; persistence is optional for client credentials
+  }
+
+  return cachedAccessToken;
+}
+
+export async function refreshAccessToken(_refreshToken: string): Promise<string> {
+  // For client credentials, just fetch a new token
+  const token = await fetchClientCredentialsToken();
+  cachedAccessToken = token.access_token;
+  cachedExpiryMs = Date.now() + token.expires_in * 1000;
+  return cachedAccessToken;
 }
 
 export async function tenzoGet(path: string, params?: Record<string, string | number | undefined>) {
