@@ -1,6 +1,6 @@
 import { readTokens, writeTokens } from './supabaseStore';
 
-const TENZO_BASE = 'https://api.gotenzo.com/v1';
+const TENZO_BASE = 'https://api.gotenzo.com';
 // Client Credentials token endpoint per Tenzo docs
 const TENZO_TOKEN_URL = 'https://auth.gotenzo.com/o/token/';
 

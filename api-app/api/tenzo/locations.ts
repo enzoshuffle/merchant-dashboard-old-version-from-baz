@@ -4,7 +4,10 @@ export default async function handler(req: any, res: any) {
   try {
     // If the spec requires area scoping, support optional area_id
     const areaId = (req.query.area_id as string) || undefined;
-    const path = areaId ? `/areas/${areaId}/locations/` : '/locations/';
+    // Per OpenAPI: /public/v1/general/locations/ and /public/v1/general/areas/{id}/locations/
+    const path = areaId
+      ? `/public/v1/general/areas/${areaId}/locations/`
+      : '/public/v1/general/locations/';
     const data = await tenzoGet(path);
     res.status(200).json(data);
   } catch (err) {
