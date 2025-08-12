@@ -1,4 +1,5 @@
 import { tenzoGet } from '../../server-lib/tenzo';
+import { applyCors, handlePreflight, rateLimit } from '../../server-lib/security';
 
 type MetricsResponse = {
   lastDaySales: number;
@@ -147,12 +148,10 @@ async function fetchTimeOfDayBuckets(date: string, locationIds?: string[]): Prom
 }
 
 export default async function handler(req: any, res: any) {
-  if (req.method === 'OPTIONS') {
-    setCorsAndCache(res, 300);
-    res.status(204).end();
-    return;
-  }
+  if (handlePreflight(req, res)) return;
   try {
+    applyCors(res as any, req.headers?.origin as string | undefined);
+    if (!rateLimit(req, res as any, 120, 300)) return; // 120 req per 5 min per IP
     const mode = (req.query.mode as string) || 'yesterday';
     const locationsCsv = (req.query.locations as string) || '';
     const locationIds = locationsCsv

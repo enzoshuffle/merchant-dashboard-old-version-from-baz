@@ -36,6 +36,13 @@ function formatDelta(curr: number, ref: number) {
   return `${sign}${formatCurrency(diff)} (${sign}${pct.toFixed(1)}%)`;
 }
 
+function formatPercentDelta(curr: number, ref: number) {
+  if (!isFinite(curr) || !isFinite(ref) || ref === 0) return '0.0%';
+  const pct = ((curr - ref) / ref) * 100;
+  const sign = pct >= 0 ? '+' : '';
+  return `${sign}${pct.toFixed(1)}%`;
+}
+
 export const TenzoOverview: React.FC<{ locations?: { id: string; name: string }[] } > = ({ locations: propLocations }) => {
   const [mode, setMode] = useState<'yesterday' | 'week'>('yesterday');
   const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([]);
@@ -178,32 +185,56 @@ export const TenzoOverview: React.FC<{ locations?: { id: string; name: string }[
               </div>
               {mode === 'yesterday' ? (
                 <>
-                  <div className="grid grid-cols-4 gap-4 items-center">
+                  <div className="grid grid-cols-4 gap-4 items-start">
                     <div className="text-gray-600">Sales (Yesterday)</div>
-                    <div className="font-semibold">{formatCurrency(data.lastDaySales)}</div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.lastDaySales, data.lastDaySales_1w)}</Badge></div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.lastDaySales, data.lastDaySales_8wAvg)}</Badge></div>
+                    <div className="font-semibold leading-tight self-start">{formatCurrency(data.lastDaySales)}</div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.lastDaySales_1w)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.lastDaySales, data.lastDaySales_1w)}</Badge>
+                    </div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.lastDaySales_8wAvg)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.lastDaySales, data.lastDaySales_8wAvg)}</Badge>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-4 items-center">
+                  <div className="grid grid-cols-4 gap-4 items-start">
                     <div className="text-gray-600">ATV (Yesterday)</div>
-                    <div className="font-semibold">{formatCurrency(data.lastDayATV)}</div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.lastDayATV, data.lastDayATV_1w)}</Badge></div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.lastDayATV, data.lastDayATV_8wAvg)}</Badge></div>
+                    <div className="font-semibold leading-tight self-start">{formatCurrency(data.lastDayATV)}</div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.lastDayATV_1w)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.lastDayATV, data.lastDayATV_1w)}</Badge>
+                    </div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.lastDayATV_8wAvg)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.lastDayATV, data.lastDayATV_8wAvg)}</Badge>
+                    </div>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="grid grid-cols-4 gap-4 items-center">
+                  <div className="grid grid-cols-4 gap-4 items-start">
                     <div className="text-gray-600">Sales (WTD)</div>
-                    <div className="font-semibold">{formatCurrency(data.wtdSales)}</div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.wtdSales, data.wtdSales_1w)}</Badge></div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.wtdSales, data.wtdSales_8wAvg)}</Badge></div>
+                    <div className="font-semibold leading-tight self-start">{formatCurrency(data.wtdSales)}</div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.wtdSales_1w)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.wtdSales, data.wtdSales_1w)}</Badge>
+                    </div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.wtdSales_8wAvg)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.wtdSales, data.wtdSales_8wAvg)}</Badge>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-4 items-center">
+                  <div className="grid grid-cols-4 gap-4 items-start">
                     <div className="text-gray-600">ATV (WTD)</div>
-                    <div className="font-semibold">{formatCurrency(data.wtdATV)}</div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.wtdATV, data.wtdATV_1w)}</Badge></div>
-                    <div><Badge variant="secondary" className="w-full justify-center">{formatDelta(data.wtdATV, data.wtdATV_8wAvg)}</Badge></div>
+                    <div className="font-semibold leading-tight self-start">{formatCurrency(data.wtdATV)}</div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.wtdATV_1w)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.wtdATV, data.wtdATV_1w)}</Badge>
+                    </div>
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="font-medium leading-tight">{formatCurrency(data.wtdATV_8wAvg)}</div>
+                      <Badge variant="secondary" className="w-full justify-center">{formatPercentDelta(data.wtdATV, data.wtdATV_8wAvg)}</Badge>
+                    </div>
                   </div>
                 </>
               )}
@@ -226,7 +257,13 @@ export const TenzoOverview: React.FC<{ locations?: { id: string; name: string }[
             />
           ) : (
             <DualBarChart
-              data={((data.breakdownWeek?.labels || []).slice(0, data.breakdownWeek?.thisWeek?.length || 0)).map((lbl, i) => ({ label: lbl, seriesA: data.breakdownWeek?.lastWeek?.[i] || 0, seriesB: data.breakdownWeek?.thisWeek?.[i] || 0 }))}
+              data={(data.breakdownWeek?.labels || []).map((lbl, i) => ({
+                label: lbl,
+                seriesA: data.breakdownWeek?.lastWeek?.[i] ?? 0,
+                seriesB: (data.breakdownWeek?.thisWeek && i < (data.breakdownWeek.thisWeek.length || 0))
+                  ? (data.breakdownWeek.thisWeek[i] ?? 0)
+                  : 0,
+              }))}
               seriesALabel="Last Week"
               seriesBLabel="This Week"
             />
