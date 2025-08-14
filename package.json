@@ -9,7 +9,10 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "server:dev": "tsx server/index.ts"
+    "server:dev": "tsx server/index.ts",
+    "request:cli": "tsx scripts/run-request.ts",
+    "tenzo": "tsx scripts/tenzo.ts",
+    "tenzo:map": "tsx scripts/tenzo-capability-map.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

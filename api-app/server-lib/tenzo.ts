@@ -26,12 +26,37 @@ export function buildAuthorizeUrl(): string {
 let cachedAccessToken: string | null = null;
 let cachedExpiryMs: number | null = null;
 
-async function fetchClientCredentialsToken(): Promise<{ access_token: string; expires_in: number; scope?: string }> {
+// Exhaustive read scopes we may need. We'll dynamically down-scope to the set your client supports.
+const EXHAUSTIVE_READ_SCOPES = [
+  'tenzo/area:read',
+  'tenzo/location:read',
+  'tenzo/sales:read',
+  'tenzo/sales/day:read',
+  'tenzo/sales/day/location:read',
+  'tenzo/sales/day/area:read',
+  'tenzo/sales/product:read',
+  'tenzo/sales/product/category:read',
+  'tenzo/sales/product/item:read',
+  'tenzo/sales/product/location:read',
+  'tenzo/sales/product/area:read',
+  'tenzo/sales/order:read',
+  'tenzo/sales/order/location:read',
+  'tenzo/sales/order/area:read',
+  'tenzo/sales/time_of_day:read',
+  'tenzo/sales/time_of_day/location:read',
+  'tenzo/sales/time_of_day/area:read',
+  'tenzo/forecast:read',
+  'tenzo/forecast/day/location:read',
+  'tenzo/forecast/time_of_day/location:read',
+  'tenzo/forecast/product/location:read',
+  'tenzo/schedule/calendar:read',
+  'tenzo/schedule/event:read',
+];
+
+async function requestTokenForScope(scope: string): Promise<Response> {
   const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
   const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
-  const scope = (process.env.TENZO_SCOPES || 'tenzo/location:read tenzo/sales:read').trim();
-
-  const response = await fetch(TENZO_TOKEN_URL, {
+  return fetch(TENZO_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -41,12 +66,44 @@ async function fetchClientCredentialsToken(): Promise<{ access_token: string; ex
       scope,
     }),
   });
+}
 
+async function discoverValidScopes(candidates: string[]): Promise<string[]> {
+  const valid: string[] = [];
+  for (const s of candidates) {
+    try {
+      const res = await requestTokenForScope(s);
+      if (res.ok) valid.push(s);
+    } catch {
+      // ignore network errors for discovery
+    }
+  }
+  return valid;
+}
+
+async function fetchClientCredentialsToken(): Promise<{ access_token: string; expires_in: number; scope?: string }> {
+  const clientId = getEnvTrimmed('TENZO_CLIENT_ID');
+  const clientSecret = getEnvTrimmed('TENZO_CLIENT_SECRET');
+  // Prefer env override; else request exhaustive read list and down-scope on invalid_scope
+  const requestedScopes = (process.env.TENZO_SCOPES || EXHAUSTIVE_READ_SCOPES.join(' ')).trim();
+  let response = await requestTokenForScope(requestedScopes);
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Client credentials token failed: ${response.status} ${response.statusText} - ${text}`);
+    if (text.includes('invalid_scope') && !process.env.TENZO_SCOPES) {
+      // Discover valid scopes by probing individually, then re-request with the union
+      const valid = await discoverValidScopes(EXHAUSTIVE_READ_SCOPES);
+      if (valid.length === 0) throw new Error(`Client credentials token failed: invalid_scope and none of the exhaustive read scopes are valid.`);
+      const combined = valid.join(' ');
+      console.log(`[Tenzo] Discovered valid scopes: ${combined}`);
+      response = await requestTokenForScope(combined);
+      if (!response.ok) {
+        const t2 = await response.text();
+        throw new Error(`Client credentials token (discovered) failed: ${response.status} ${response.statusText} - ${t2}`);
+      }
+    } else {
+      throw new Error(`Client credentials token failed: ${response.status} ${response.statusText} - ${text}`);
+    }
   }
-
   return response.json();
 }
 
@@ -59,6 +116,22 @@ export async function getValidAccessToken(): Promise<string> {
   const token = await fetchClientCredentialsToken();
   cachedAccessToken = token.access_token;
   cachedExpiryMs = Date.now() + token.expires_in * 1000;
+
+  // Validate granted scopes cover requested scopes
+  try {
+    const requested = (process.env.TENZO_SCOPES || EXHAUSTIVE_READ_SCOPES.join(' ')).trim().split(/\s+/);
+    const granted = (token.scope || '').trim().split(/\s+/);
+    const missing = requested.filter((s) => s && !granted.includes(s));
+    // Log a one-liner showing requested vs granted
+    console.log(`[Tenzo] Requested scopes: ${requested.join(' ')}`);
+    console.log(`[Tenzo] Granted scopes:   ${granted.join(' ')}`);
+    if (missing.length > 0) {
+      throw new Error(`Tenzo token missing required scopes: ${missing.join(', ')}. Granted: ${granted.join(' ')}`);
+    }
+  } catch (e) {
+    // Surface scope issues clearly
+    throw e;
+  }
 
   // Persist last-good token metadata if desired (optional)
   try {

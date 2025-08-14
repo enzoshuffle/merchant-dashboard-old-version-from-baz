@@ -45,43 +45,31 @@ export const TenzoDataTable: React.FC<TenzoDataTableProps> = ({
         setError(null);
         // Fetch raw Tenzo tickets from backend proxy and calculate simple daily summary
         const API_BASE = (import.meta.env.VITE_API_BASE || 'https://shuffle-tenzo-api.vercel.app').replace(/\/$/, '');
-        const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
-        const res = await fetch(`${API_BASE}/api/tenzo/tickets?${params.toString()}`);
+        // Switch to overview metrics endpoint which consolidates daily totals
+        const url = new URL(`${API_BASE}/api/overview/metrics`);
+        url.searchParams.set('mode', 'both');
+        const res = await fetch(url.toString());
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || `Failed with ${res.status}`);
         }
-        const json = await res.json();
-        const ticketsRaw = Array.isArray(json) ? json : json?.results || [];
-        const tickets: TenzoTicket[] = ticketsRaw.map((t: any) => ({
-          closed_time: t.closed_at || t.closed_time || t.date_of_business,
-          sales: Number(t.paid_sales_with_tax ?? 0) + Number(t.included_service_charge_with_tax ?? 0) + Number(t.tips ?? 0),
-          guests: Number(t.guest_count ?? 0),
+        const json = await res.json() as any;
+        // Adapt to overview metrics structure if available
+        const breakdown = json?.breakdownWeek;
+        const labels: string[] = breakdown?.labels || [];
+        const lastWeek: number[] = breakdown?.lastWeek || [];
+        // Fallback if not available: empty set
+        const rows: TenzoComparisonData[] = labels.map((dateLabel, i) => ({
+          date: dateLabel,
+          tenzoSales: lastWeek[i] || 0,
+          tenzoGuests: 0,
+          tenzoAOV: 0,
+          shuffleSales: undefined,
+          shuffleGuests: undefined,
+          shuffleAOV: undefined,
+          shufflePercentage: 0,
+          aovComparison: 0,
         }));
-
-        const daily: Record<string, { sales: number; guests: number; count: number }> = {};
-        for (const t of tickets) {
-          const date = (t.closed_time || '').split('T')[0];
-          if (!date) continue;
-          if (!daily[date]) daily[date] = { sales: 0, guests: 0, count: 0 };
-          daily[date].sales += Number(t.sales) || 0;
-          daily[date].guests += Number(t.guests) || 0;
-          daily[date].count += 1;
-        }
-
-        const rows: TenzoComparisonData[] = Object.entries(daily)
-          .map(([date, d]) => ({
-            date,
-            tenzoSales: d.sales,
-            tenzoGuests: d.guests,
-            tenzoAOV: d.guests > 0 ? d.sales / d.guests : 0,
-            shuffleSales: undefined,
-            shuffleGuests: undefined,
-            shuffleAOV: undefined,
-            shufflePercentage: 0,
-            aovComparison: 0,
-          }))
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
         setData(rows);
       } catch (err) {

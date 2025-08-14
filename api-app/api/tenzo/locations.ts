@@ -1,4 +1,4 @@
-import { tenzoGet } from '../../server-lib/tenzo';
+import { tenzoGet } from '../../server-lib/tenzoApi';
 
 export default async function handler(req: any, res: any) {
   if (req.method === 'OPTIONS') {

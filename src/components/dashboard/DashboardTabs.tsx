@@ -4,6 +4,7 @@ import { Home, BarChart3, Store } from 'lucide-react';
 import { GroupPerformanceSection } from './GroupPerformanceSection';
 import { BrandDataSection } from './BrandDataSection';
 import { TenzoDataTable } from './TenzoDataTable';
+import { TenzoOverview } from './TenzoOverview';
 import { GroupData, CalculatedMerchantMetrics } from '@/types/merchant';
 
 interface DashboardTabsProps {
@@ -70,11 +71,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         value="overview" 
         className="mt-6 transition-opacity duration-200 ease-in-out"
       >
-        <TenzoDataTable 
-          merchantName={merchantName || 'Maray'}
-          startDate={new Date(Date.now() - 28*24*60*60*1000).toISOString().slice(0,10)}
-          endDate={new Date().toISOString().slice(0,10)}
-        />
+        <TenzoOverview />
       </TabsContent>
 
       {/* Shuffle Overview: existing group performance */}

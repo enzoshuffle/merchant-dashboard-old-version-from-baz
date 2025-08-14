@@ -1,4 +1,4 @@
-import { tenzoGet } from '../../server-lib/tenzo';
+import { tenzoGet } from '../../server-lib/tenzoApi';
 import { applyCors, handlePreflight, rateLimit } from '../../server-lib/security';
 
 type MetricsResponse = {
