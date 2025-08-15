@@ -257,7 +257,7 @@ const ComparePeriodsOutput = z.object({
 
 const ByDateInput = z.object({
   data: z.array(z.any()),
-  metric: z.enum(['revenue', 'tickets', 'transactions']).default('revenue'),
+  metric: z.enum(['revenue', 'tickets', 'transactions', 'customers']).default('revenue'),
   groupBy: z.string().default('date'),
   groupKeys: z.array(z.string()).optional(),
   revenueOptions: z.object({
@@ -275,10 +275,10 @@ const ByDateOutput = z.object({
   totalRows: z.number()
 });
 
-const DetectTrendsInput = z.object({
-  data: z.array(z.any()),
-  metric: z.enum(['revenue', 'tickets', 'transactions']),
-  period: z.enum(['daily', 'weekly']),
+  const DetectTrendsInput = z.object({
+    data: z.array(z.any()),
+    metric: z.enum(['revenue', 'tickets', 'transactions', 'customers']),
+  period: z.enum(['daily', 'weekly', 'monthly']),
   revenueOptions: z.object({
     includeVAT: z.boolean().optional(),
     includeServiceCharge: z.boolean().optional(),
@@ -538,6 +538,50 @@ const tools: Record<string, Tool> = {
       return [`📥 Data Source: Fetched ${count} records from tenzo.fetchRevenueCenters.`];
     },
     paramMappingHints: {}
+  },
+
+  // Fetch revenue center rows per location and merge
+  'tenzo.fetchRevenueCentersPerLocation': {
+    name: 'tenzo.fetchRevenueCentersPerLocation',
+    description: 'Fetch revenue center data for a date range by querying each location separately and merging',
+    inputSchema: z.object({ merchantId: z.string(), startDate: z.string(), endDate: z.string() }),
+    outputSchema: z.object({ rows: z.array(z.any()) }),
+    execute: async (params) => {
+      const { merchantId, startDate, endDate } = params as any;
+      // Get locations (ids only)
+      const locs = await fetchLocations({ merchantId });
+      const locIds: string[] = (Array.isArray(locs) ? locs : []).map((l: any) => String(l?.id ?? l?.location_id)).filter(Boolean);
+      const allRows: any[] = [];
+      // Query per location (sequential to respect rate limits; can be parallelized if needed)
+      for (const id of locIds) {
+        try {
+          const rows = await fetchRevenueCenters({ merchantId, date_from: startDate, date_to: endDate, locationIds: [id] } as any);
+          // Ensure location_id is present and normalized
+          for (const r of rows || []) {
+            // Always stamp the filtered location id so downstream grouping and joins are correct
+            (r as any).location_id = id;
+            allRows.push(r);
+          }
+        } catch {
+          // ignore failed location fetch
+        }
+      }
+      return { rows: allRows };
+    },
+    usagePatterns: [
+      'Use when you need per-location breakdown and unfiltered endpoints return consolidated ids'
+    ],
+    commonScenarios: [
+      { description: 'Sales by location and month', params: { merchantId: '{{merchantId}}', startDate: '{{start}}', endDate: '{{end}}' }, whenToUse: 'When grouping includes location_id' }
+    ],
+    relatedTools: ['aggregate.byDate','tenzo.fetchLocations','aggregate.joinLocationNames'],
+    examples: [
+      '{ merchantId: "merchant123", startDate: "2025-08-01", endDate: "2025-08-31" }'
+    ],
+    present: (output) => {
+      const count = Array.isArray(output.rows) ? output.rows.length : 0;
+      return [`📥 Data Source: Fetched ${count} records from per-location revenue_center queries.`];
+    }
   },
 
   'tenzo.fetchSalesDay': {
@@ -844,9 +888,39 @@ const tools: Record<string, Tool> = {
         answer += trimmed + '\n';
       };
 
+      const byDateRes = results.find((r: any) => r?.name === 'aggregate.byDate');
+      const byDateOut: any = byDateRes?.output || {};
+      // Use aggregated rows for grouping and totals; use joined rows only as a source of names
+      const joinRes = results.find((r: any) => r?.name === 'aggregate.joinLocationNames');
+      const joinedRows: any[] = Array.isArray((joinRes as any)?.output?.rows) ? (joinRes as any).output.rows : [];
+      const joinDiag: any = (joinRes as any)?.output?._diagnostics;
+      if (joinDiag && typeof joinDiag.missing === 'number') {
+        emit(`Name join coverage: matched ${joinDiag.matched}/${(joinDiag.uniqueIds||[]).length} (missing ${joinDiag.missing})`);
+        if (Array.isArray(joinDiag.missingIds) && joinDiag.missingIds.length) emit(`Missing ids: ${joinDiag.missingIds.join(', ')}`);
+      }
+      const aggregatedRows: any[] = Array.isArray(byDateOut?.aggregated) ? byDateOut.aggregated : [];
+      // Build a name map location_id -> location_name from joined rows
+      const nameMap = new Map<string, string>();
+      for (const jr of joinedRows) {
+        const id = String((jr as any).location_id ?? '');
+        const nm = String((jr as any).location_name ?? '').trim();
+        if (id && nm) nameMap.set(id, nm);
+      }
+      const inferTemporalKey = (rows: any[]): string | undefined => {
+        if (!rows || rows.length === 0) return undefined;
+        if (rows[0].month) return 'month';
+        if (rows[0].week) return 'week';
+        if (rows[0].date) return 'date';
+        return undefined;
+      };
+      const temporalKey = byDateOut?.groupBy || inferTemporalKey(aggregatedRows);
+      const multiDim = Array.isArray(aggregatedRows) && aggregatedRows.length > 0 && aggregatedRows.some(r => (r.location_id !== undefined)) && Boolean(temporalKey);
+
+      const hasTable = Array.isArray(results) && results.some((r: any) => r?.name === 'aggregate.toTable');
       for (const result of results) {
         const presenter = (tools as any)[result.name]?.present as ((o: any, ctx: { currency?: string; prompt?: string; totalRevenue?: number; totalRows?: number; dateRange?: { start?: string; end?: string } }) => string[]) | undefined;
-        if (presenter) {
+        const suppress = (hasTable && (result.name === 'aggregate.topN' || result.name === 'aggregate.sumRevenueByKey' || result.name === 'aggregate.breakdownBy')) || (multiDim && result.name === 'aggregate.byDate');
+        if (presenter && !suppress) {
           const lines = presenter(result.output, { currency: 'GBP (£)', prompt, totalRevenue: totalRevenueCtx, totalRows: totalRowsCtx, dateRange: dateRangeCtx }) || [];
           for (const l of lines) emit(l);
         }
@@ -855,6 +929,36 @@ const tools: Record<string, Tool> = {
           const w: any = result.output;
           const t = w.target ? ` (target ${w.target})` : '';
           emit(`🗓️ Window used: ${w.start} → ${w.end}${t}`);
+        }
+        if (result.name === 'aggregate.compareTotals') {
+          emit('Calculation: Compared totals across series using requested metric.');
+        }
+        if (result.name === 'aggregate.byDate' && String((result.output as any).metric || '').toLowerCase() === 'customers') {
+          emit('Note: Using guest_count for customers. If unavailable in the dataset, results may be zero.');
+        }
+      }
+
+      // Custom multi-dimensional breakdown (Month/Week/Date × Location)
+      if (multiDim && temporalKey) {
+        const groups = new Map<string, any[]>();
+        for (const r of aggregatedRows) {
+          const key = String((r as any)[temporalKey]);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key)!.push(r);
+        }
+        const symbol = '£';
+        const periodKeys = Array.from(groups.keys()).sort();
+        for (const per of periodKeys) {
+          const rows = groups.get(per) || [];
+          const total = rows.reduce((a, r) => a + Number((r as any).revenue || 0), 0);
+          emit(`${per}: ${symbol}${total.toFixed(2)}`);
+          const sorted = rows.sort((a: any, b: any) => Number(b.revenue || 0) - Number(a.revenue || 0));
+          for (let i = 0; i < sorted.length; i++) {
+            const rr: any = sorted[i];
+            const locId = String(rr.location_id ?? '');
+            const loc = (nameMap.get(locId) && nameMap.get(locId)!.trim().length > 0) ? nameMap.get(locId)! : (locId || 'unknown');
+            emit(`  ${loc}: ${symbol}${Number(rr.revenue || 0).toFixed(2)}`);
+          }
         }
       }
 
@@ -914,11 +1018,18 @@ const tools: Record<string, Tool> = {
     execute: async (params) => {
       const { data, metric, groupBy, groupKeys, revenueOptions } = params;
       const keys = Array.isArray(groupKeys) && groupKeys.length > 0 ? groupKeys : ['date'];
-      // Normalize 'date' to source field 'date_of_business'
-      const normalizedKeys = keys.map(k => (k === 'date' ? 'date_of_business' : k));
+      // Normalize grouping keys to handle temporal grouping
+      const normalizedKeys = keys.map(k => {
+        if (k === 'date') return 'date_of_business';
+        if (k === 'month') return 'month';
+        if (k === 'week') return 'week';
+        return k;
+      });
 
       type Bucket = {
         date: string;
+        month?: string;
+        week?: string;
         revenue: number;
         tickets: number;
         transactions: number;
@@ -926,28 +1037,52 @@ const tools: Record<string, Tool> = {
         // carry grouping attrs optionally
         location_id?: any;
         revenue_center?: any;
+        // enriched labels where available
+        location_name?: string;
       };
 
       const map = new Map<string, Bucket>();
 
       data.forEach((row: any) => {
         const date = String(row.date_of_business || row.date || 'unknown');
-        const keyParts: Record<string, any> = { date };
+        const keyParts: Record<string, any> = {};
+        
         for (const k of normalizedKeys) {
-          const val = k === 'date_of_business' ? date : row[k];
+          let val;
+          if (k === 'date_of_business') {
+            val = date;
+          } else if (k === 'month') {
+            // Extract month key (YYYY-MM format)
+            val = date.substring(0, 7); // "2025-02", "2025-03", etc.
+          } else if (k === 'week') {
+            // Extract week key (YYYY-WW format)
+            const dateObj = new Date(date);
+            const year = dateObj.getFullYear();
+            const week = Math.ceil((dateObj.getTime() - new Date(year, 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000));
+            val = `${year}-W${week.toString().padStart(2, '0')}`;
+          } else {
+            val = row[k];
+          }
           keyParts[k] = val;
         }
         const mapKey = JSON.stringify(keyParts);
         if (!map.has(mapKey)) {
-          map.set(mapKey, {
+          const bucket: Bucket = {
             date,
             revenue: 0,
             tickets: 0,
             transactions: 0,
             count: 0,
             location_id: row.location_id,
-            revenue_center: row.revenue_center
-          });
+            revenue_center: row.revenue_center,
+            location_name: typeof row.location_name === 'string' ? row.location_name : undefined
+          };
+          
+          // Add month/week keys if they exist in keyParts
+          if (keyParts.month) bucket.month = keyParts.month;
+          if (keyParts.week) bucket.week = keyParts.week;
+          
+          map.set(mapKey, bucket);
         }
         const bucket = map.get(mapKey)!;
         bucket.revenue += computeRevenue(row, revenueOptions);
@@ -956,8 +1091,22 @@ const tools: Record<string, Tool> = {
         bucket.count += 1;
       });
 
-      const aggregated = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
-      return { aggregated, metric, groupBy, totalRows: data.length };
+      const aggregated = Array.from(map.values()).map(b => ({
+        ...b,
+        customers: Number((b as any).customers ?? 0) // placeholder if later populated
+      })).sort((a, b) => {
+        // Sort by the primary grouping key
+        if (keys.includes('month') && a.month && b.month) {
+          return a.month.localeCompare(b.month);
+        }
+        if (keys.includes('week') && a.week && b.week) {
+          return a.week.localeCompare(b.week);
+        }
+        return a.date.localeCompare(b.date);
+      });
+      // Emit normalized groupBy for downstream presenters: if keys includes month/week/date, reflect that
+      const primaryTemporal = keys.includes('month') ? 'month' : (keys.includes('week') ? 'week' : (keys.includes('date') ? 'date' : (groupBy || 'date')));
+      return { aggregated, metric, groupBy: primaryTemporal, totalRows: data.length };
     },
     usagePatterns: [
       'Use after fetching data to consolidate multiple rows per date',
@@ -978,7 +1127,15 @@ const tools: Record<string, Tool> = {
     present: (output) => {
       const total = Number(output.totalRows ?? 0);
       const rows = Array.isArray(output.aggregated) ? output.aggregated : [];
-      const days = rows.length;
+      const periods = rows.length;
+      
+      // Determine grouping type
+      let groupingType = 'daily';
+      if (rows.length > 0) {
+        if (rows[0].month) groupingType = 'monthly';
+        else if (rows[0].week) groupingType = 'weekly';
+      }
+      
       // Count unique groups beyond date by (location_id, revenue_center)
       const groupSet = new Set<string>();
       rows.forEach((r: any) => {
@@ -987,17 +1144,37 @@ const tools: Record<string, Tool> = {
       });
       const groups = groupSet.size;
       const suffix = groups > 1 ? ` across ${groups} groups` : '';
-      const lines: string[] = [`📊 Data Summary: Analyzed ${total} rows, consolidated into ${days} daily totals${suffix}.`];
+      
+      const lines: string[] = [`📊 Data Summary: Analyzed ${total} rows, consolidated into ${periods} ${groupingType} totals${suffix}.`];
+      
       // If revenue metric present, compute a total revenue line
       const isRevenue = String(output.metric || '').toLowerCase() === 'revenue';
       if (isRevenue && rows.length > 0) {
         const sum = rows.reduce((acc: number, r: any) => acc + Number(r.revenue || 0), 0);
         const symbol = '£';
+        
         if (rows.length === 1) {
-          const d = rows[0].date || '';
-          lines.push(`Total revenue${d ? ` (${d})` : ''}: ${symbol}${sum.toFixed(2)}`);
+          const period = rows[0].month || rows[0].week || rows[0].date || '';
+          lines.push(`Total revenue${period ? ` (${period})` : ''}: ${symbol}${sum.toFixed(2)}`);
         } else {
           lines.push(`Total revenue: ${symbol}${sum.toFixed(2)}`);
+          
+          // Show breakdown for monthly/weekly grouping
+          if (groupingType === 'monthly' && rows.length <= 12) {
+            lines.push('📅 Monthly breakdown:');
+            rows.forEach((r: any) => {
+              const month = r.month || '';
+              const revenue = Number(r.revenue || 0);
+              lines.push(`  ${month}: ${symbol}${revenue.toFixed(2)}`);
+            });
+          } else if (groupingType === 'weekly' && rows.length <= 26) {
+            lines.push('📅 Weekly breakdown:');
+            rows.forEach((r: any) => {
+              const week = r.week || '';
+              const revenue = Number(r.revenue || 0);
+              lines.push(`  ${week}: ${symbol}${revenue.toFixed(2)}`);
+            });
+          }
         }
       }
       return lines;
@@ -1055,6 +1232,39 @@ const tools: Record<string, Tool> = {
     commonScenarios: [{ description: 'Order type share', params: { by: ['order_type'], metric: 'revenue' }, whenToUse: 'User asks for delivery vs dine-in share' }],
     relatedTools: ['tenzo.fetchOrderTypes', 'aggregate.composeAnswer'],
     examples: ['{ data: [], by: ["order_type"], metric: "revenue" }']
+  },
+
+  // Enrich rows with human-readable location names using fetched locations
+  'aggregate.joinLocationNames': {
+    name: 'aggregate.joinLocationNames',
+    description: 'Join location names into rows using a locations reference list',
+    inputSchema: z.object({ rows: z.array(z.any()), locations: z.array(z.any()) }),
+    outputSchema: z.object({ rows: z.array(z.any()) }),
+    execute: async (params) => {
+      const { rows, locations } = params as any;
+      const norm = (v: any) => String(v);
+      const idOf = (x: any) => x?.id ?? x?.location_id ?? x?.uuid ?? x?.code;
+      const nameOf = (x: any) => String(x?.name ?? x?.display_name ?? x?.title ?? x?.label ?? x?.location_name ?? '');
+      const map = new Map<any, string>();
+      for (const loc of (locations || [])) {
+        map.set(norm(idOf(loc)), nameOf(loc));
+      }
+      const out = (rows || []).map((r: any) => {
+        const id = norm((r as any).location_id);
+        const nm = map.get(id);
+        return nm ? { ...r, location_name: nm } : r;
+      });
+      // Diagnostics: compute match coverage
+      const uniqueIds = new Set<string>((rows || []).map((r: any) => norm(r.location_id)).filter(Boolean));
+      const matched = Array.from(uniqueIds).filter((id) => map.has(id));
+      const missing = Array.from(uniqueIds).filter((id) => !map.has(id));
+      return { rows: out, _diagnostics: { uniqueIds: Array.from(uniqueIds), matched: matched.length, missing: missing.length, missingIds: missing } } as any;
+    },
+    usagePatterns: ['Use to display location names instead of ids in tables'],
+    commonScenarios: [{ description: 'Attach location names', params: { rows: [], locations: [] }, whenToUse: 'After byDate with location_id grouping' }],
+    relatedTools: ['tenzo.fetchLocations','aggregate.byDate','aggregate.toTable'],
+    examples: ['{ rows: [], locations: [] }'],
+    paramMappingHints: { rows: 'aggregated', locations: 'rows' }
   },
 
   // Generic comparison across 2+ series; each series can be a precomputed total or raw rows
@@ -1146,6 +1356,8 @@ const tools: Record<string, Tool> = {
             }
           } else if (metric === 'tickets') {
             value = typeof row.tickets === 'number' ? row.tickets : (row.number_transactions || 0);
+          } else if (metric === 'customers') {
+            value = Number((row as any).guest_count ?? 0);
           } else if (metric === 'transactions') {
             value = 1; // Each row represents one transaction
           } else {
@@ -1179,7 +1391,7 @@ const tools: Record<string, Tool> = {
       return { trend, metric, period, dataPoints: sortedData.length, changeAbs: change, changePct: changePercent, startDate, endDate, startValue: first, endValue: last };
     },
     usagePatterns: [
-      'Use after aggregate.byDate to analyze trends in daily data',
+      'Use after aggregate.byDate to analyze trends in daily, weekly, or monthly data',
       'Use to detect increasing, decreasing, or stable trends',
       'Use for revenue, tickets, or transaction trend analysis'
     ],
@@ -1188,11 +1400,17 @@ const tools: Record<string, Tool> = {
         description: 'Daily revenue trend analysis',
         params: { data: [], metric: 'revenue', period: 'daily' },
         whenToUse: 'After aggregate.byDate with revenue data'
+      },
+      {
+        description: 'Monthly revenue trend analysis',
+        params: { data: [], metric: 'revenue', period: 'monthly' },
+        whenToUse: 'After aggregate.byDate with monthly grouped data'
       }
     ],
     relatedTools: ['aggregate.byDate', 'tenzo.fetchRevenueCenters', 'aggregate.composeAnswer'],
     examples: [
-      '{ data: [], metric: "revenue", period: "daily" }'
+      '{ data: [], metric: "revenue", period: "daily" }',
+      '{ data: [], metric: "revenue", period: "monthly" }'
     ],
     present: (output) => {
       const lines: string[] = [];
@@ -1213,6 +1431,314 @@ const tools: Record<string, Tool> = {
     }
   }
 };
+
+// Additional aggregate helpers
+const SumTicketsInput = z.object({
+  rows: z.array(z.any())
+});
+
+const SumTicketsOutput = z.object({
+  totalTickets: z.number(),
+  totalRows: z.number()
+});
+
+const WindowedCompareInput = z.object({
+  current: z.object({ label: z.string(), total: z.number().optional(), rows: z.array(z.any()).optional() }),
+  previous: z.object({ label: z.string(), total: z.number().optional(), rows: z.array(z.any()).optional() }),
+  metric: z.enum(['revenue','tickets']).default('revenue')
+});
+
+const WindowedCompareOutput = z.object({
+  currentLabel: z.string(),
+  previousLabel: z.string(),
+  currentTotal: z.number(),
+  previousTotal: z.number(),
+  deltaAbs: z.number(),
+  deltaPct: z.number()
+});
+
+const ShareOfTotalInput = z.object({
+  entries: z.record(z.string(), z.number())
+});
+
+const ShareOfTotalOutput = z.object({
+  shares: z.array(z.object({ key: z.string(), value: z.number(), share: z.number() })),
+  total: z.number()
+});
+
+const DownsampleInput = z.object({
+  data: z.array(z.any()),
+  maxPoints: z.number().default(30),
+  method: z.enum(['sum','avg']).default('sum'),
+  dateKey: z.string().default('date_of_business')
+});
+
+const DownsampleOutput = z.object({
+  data: z.array(z.any()),
+  kept: z.number(),
+  reducedFrom: z.number()
+});
+
+const ToTableInput = z.object({
+  rows: z.array(z.any()).optional(),
+  entries: z.record(z.string(), z.number()).optional(),
+  breakdown: z.array(z.any()).optional(),
+  topN: z.array(z.any()).optional(),
+  columns: z.array(z.object({
+    key: z.string(),
+    header: z.string(),
+    align: z.enum(['left','right']).optional(),
+    format: z.enum(['currency','number','percent','string']).optional()
+  })),
+  sortBy: z.object({ key: z.string(), dir: z.enum(['asc','desc']).default('desc') }).optional(),
+  rowLimit: z.number().optional(),
+  currency: z.enum(['GBP','USD']).optional(),
+  compact: z.boolean().optional(),
+  minColWidth: z.number().optional(),
+  maxColWidth: z.number().optional(),
+  totals: z.object({ enabled: z.boolean(), keys: z.array(z.string()).optional() }).optional()
+});
+
+const ToTableOutput = z.object({
+  table: z.string(),
+  rowsShown: z.number(),
+  rowsOmitted: z.number().optional()
+});
+
+Object.assign(tools, {
+  'aggregate.sumTickets': {
+    name: 'aggregate.sumTickets',
+    description: 'Sum total tickets from rows',
+    inputSchema: SumTicketsInput,
+    outputSchema: SumTicketsOutput,
+    execute: async (params) => {
+      const rows: any[] = params.rows || [];
+      const totalTickets = rows.reduce((acc, r) => acc + Number(r.number_transactions ?? r.tickets ?? 0), 0);
+      return { totalTickets, totalRows: rows.length };
+    },
+    usagePatterns: ['Use to calculate total tickets from fetched data'],
+    commonScenarios: [{ description: 'Total tickets calculation', params: { rows: [] }, whenToUse: 'After any fetch tool' }],
+    relatedTools: ['aggregate.sumRevenue','aggregate.computeATV'],
+    examples: ['{ rows: [] }']
+  },
+  'aggregate.windowedCompare': {
+    name: 'aggregate.windowedCompare',
+    description: 'Compare current vs previous window totals and compute delta/percent',
+    inputSchema: WindowedCompareInput,
+    outputSchema: WindowedCompareOutput,
+    execute: async (params) => {
+      const { current, previous, metric } = params as any;
+      const cur = typeof current.total === 'number' ? current.total : (Array.isArray(current.rows) ? (metric === 'revenue' ? current.rows.reduce((a: number, r: any) => a + computeRevenue(r), 0) : current.rows.reduce((a: number, r: any) => a + Number(r.number_transactions ?? r.tickets ?? 0), 0)) : 0);
+      const prev = typeof previous.total === 'number' ? previous.total : (Array.isArray(previous.rows) ? (metric === 'revenue' ? previous.rows.reduce((a: number, r: any) => a + computeRevenue(r), 0) : previous.rows.reduce((a: number, r: any) => a + Number(r.number_transactions ?? r.tickets ?? 0), 0)) : 0);
+      const deltaAbs = cur - prev;
+      const deltaPct = prev !== 0 ? (deltaAbs / prev) * 100 : 0;
+      return { currentLabel: String(current.label), previousLabel: String(previous.label), currentTotal: cur, previousTotal: prev, deltaAbs, deltaPct };
+    },
+    usagePatterns: ['Use for current vs previous comparisons'],
+    commonScenarios: [{ description: 'WTD vs prior WTD', params: { current: { label: 'current', rows: [] }, previous: { label: 'previous', rows: [] }, metric: 'revenue' }, whenToUse: 'Period-over-period comparisons' }],
+    relatedTools: ['aggregate.byDate','aggregate.compareTotals','aggregate.composeAnswer'],
+    examples: ['{ current: {label:"this_week", total: 1000}, previous: {label:"last_week", total: 900}, metric: "revenue" }'],
+    present: (output, { currency }) => {
+      const symbol = currency?.includes('£') ? '£' : '';
+      const d = Number(output.deltaAbs || 0);
+      const p = Number(output.deltaPct || 0);
+      return [`${output.currentLabel} vs ${output.previousLabel}: ${symbol}${output.currentTotal.toFixed(2)} vs ${symbol}${output.previousTotal.toFixed(2)} (Δ ${symbol}${d.toFixed(2)}, ${p.toFixed(1)}%)`];
+    }
+  },
+  'aggregate.shareOfTotal': {
+    name: 'aggregate.shareOfTotal',
+    description: 'Compute share (%) for entries map',
+    inputSchema: ShareOfTotalInput,
+    outputSchema: ShareOfTotalOutput,
+    execute: async (params) => {
+      const entries = params.entries || {};
+      const total = Object.values(entries).reduce((a: number, v: any) => a + Number(v || 0), 0);
+      const shares = Object.entries(entries)
+        .map(([k, v]) => ({ key: k, value: Number(v || 0), share: total > 0 ? Number(v || 0) / total : 0 }))
+        .sort((a, b) => b.value - a.value);
+      return { shares, total };
+    },
+    usagePatterns: ['Use after sumRevenueByKey to compute contribution shares'],
+    commonScenarios: [{ description: 'Product revenue shares', params: { entries: {} }, whenToUse: 'After creating a revenue map' }],
+    relatedTools: ['aggregate.sumRevenueByKey','aggregate.topN','aggregate.composeAnswer'],
+    examples: ['{ entries: {"Item A": 1200, "Item B": 800} }']
+  },
+  'aggregate.downsampleTimeSeries': {
+    name: 'aggregate.downsampleTimeSeries',
+    description: 'Reduce datapoints to fit within context window using stride bucket',
+    inputSchema: DownsampleInput,
+    outputSchema: DownsampleOutput,
+    execute: async (params) => {
+      const { data, maxPoints, method, dateKey } = params as any;
+      const n = Array.isArray(data) ? data.length : 0;
+      if (n <= maxPoints) return { data, kept: n, reducedFrom: n };
+      const stride = Math.ceil(n / maxPoints);
+      const out: any[] = [];
+      for (let i = 0; i < n; i += stride) {
+        const bucket = data.slice(i, i + stride);
+        const first = bucket[0] || {};
+        const agg: any = { ...first };
+        // Aggregate known numeric fields
+        const sum = (arr: any[], key: string) => arr.reduce((a, r) => a + Number(r?.[key] || 0), 0);
+        const avg = (arr: any[], key: string) => (arr.length ? sum(arr, key) / arr.length : 0);
+        const keys = ['revenue','tickets','number_transactions'];
+        for (const k of keys) {
+          const val = method === 'avg' ? avg(bucket, k) : sum(bucket, k);
+          if (!isNaN(val) && val !== 0) agg[k] = val;
+        }
+        // Keep representative date
+        if (first[dateKey]) agg[dateKey] = first[dateKey];
+        out.push(agg);
+      }
+      return { data: out, kept: out.length, reducedFrom: n };
+    },
+    usagePatterns: ['Use before detectTrends when datapoints exceed limits'],
+    commonScenarios: [{ description: 'Downsample long daily series to 30 points', params: { data: [], maxPoints: 30 }, whenToUse: 'Large time ranges' }],
+    relatedTools: ['aggregate.byDate','aggregate.detectTrends'],
+    examples: ['{ data: [], maxPoints: 30 }']
+  },
+  'aggregate.toTable': {
+    name: 'aggregate.toTable',
+    description: 'Render deterministic ASCII table from rows or entries',
+    inputSchema: ToTableInput,
+    outputSchema: ToTableOutput,
+    execute: async (params) => {
+      const { rows, entries, breakdown, topN, columns, sortBy, rowLimit, currency, compact, minColWidth, maxColWidth, totals } = params as any;
+      // Normalize data source
+      let data: any[] = [];
+      if (Array.isArray(rows) && rows.length) data = rows;
+      else if (entries && Object.keys(entries).length) data = Object.entries(entries).map(([k,v]) => ({ key: k, value: Number(v) }));
+      else if (Array.isArray(breakdown) && breakdown.length) data = breakdown.map((b: any) => ({ ...b.key, total: b.total, share: b.share }));
+      else if (Array.isArray(topN) && topN.length) data = topN.map((t: any) => ({ key: t.key, value: t.value }));
+      const limit = Math.max(1, Math.min(100, Number(rowLimit || 10)));
+      // Sorting
+      let sorted = data.slice();
+      if (sortBy && sortBy.key) {
+        const dir = String(sortBy.dir || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+        sorted.sort((a, b) => {
+          const av = a[sortBy.key];
+          const bv = b[sortBy.key];
+          const an = typeof av === 'number' ? av : (typeof av === 'string' ? av.length : 0);
+          const bn = typeof bv === 'number' ? bv : (typeof bv === 'string' ? bv.length : 0);
+          return dir * (an < bn ? -1 : an > bn ? 1 : 0);
+        });
+      }
+      const sliced = sorted.slice(0, limit);
+      const omitted = Math.max(0, sorted.length - sliced.length);
+      // If no data, return an empty table with headers only
+      if (sliced.length === 0) {
+        const widths0 = columns.map((c: any) => Math.max(3, String(c.header || '').length));
+        const sep0 = '+-' + widths0.map((w: number) => '-'.repeat(w)).join('-+-') + '-+';
+        const aligns0 = columns.map((c: any) => (c.align || (c.format && c.format !== 'string' ? 'right' : 'left')));
+        const header0 = '| ' + columns.map((c: any, i: number) => (String(c.header || '')).padEnd(widths0[i], ' ')).join(' | ') + ' |';
+        const table0 = [sep0, header0, sep0].join('\n');
+        return { table: table0, rowsShown: 0, rowsOmitted: omitted };
+      }
+      // Projection fallback: if provided column keys don't exist on data rows, map shapes into requested columns
+      const firstRow = sliced[0] || {};
+      const allKeysExist = columns.every((c: any) => Object.prototype.hasOwnProperty.call(firstRow, c.key));
+      let projected = sliced;
+      if (!allKeysExist) {
+        // Heuristics: identify label-like and numeric-like columns
+        const labelIdx = columns.findIndex((c: any) => !c.format || c.format === 'string');
+        const numericIdx = columns.findIndex((c: any) => c.format === 'currency' || c.format === 'number' || c.format === 'percent');
+        const dataKeys = Object.keys(firstRow);
+        const preferredLabels = ['product','menuitem','product_category_name','order_type','location_name','location','location_id','revenue_center','key','name'];
+        const foundLabelKey = preferredLabels.find(k => dataKeys.includes(k));
+        const findFirstStringKey = () => dataKeys.find(k => typeof (firstRow as any)[k] === 'string');
+        const buildLabel = (row: any) => {
+          const k = foundLabelKey || findFirstStringKey();
+          if (k) return String(row[k] ?? '');
+          // fallback: join first 1-2 non-numeric fields
+          const parts: string[] = [];
+          for (const key of dataKeys) {
+            const v = row[key];
+            if (typeof v === 'string' && parts.length < 2) parts.push(v);
+          }
+          return parts.join(' ') || '';
+        };
+        const pickNumeric = (row: any, wantPercent: boolean) => {
+          if (wantPercent) return typeof row.share === 'number' ? row.share : 0;
+          if (typeof row.value === 'number') return row.value;
+          if (typeof row.total === 'number') return row.total;
+          if (typeof row.share === 'number') return row.share; // fallback
+          return 0;
+        };
+        projected = sliced.map((r: any) => {
+          const o: any = {};
+          columns.forEach((c: any, idx: number) => {
+            if (idx === labelIdx) {
+              o[c.key] = buildLabel(r);
+            } else if (idx === numericIdx) {
+              const wantPct = c.format === 'percent';
+              o[c.key] = pickNumeric(r, wantPct);
+            } else {
+              // Try direct copy if key exists; else leave blank
+              o[c.key] = r[c.key] ?? '';
+            }
+          });
+          return o;
+        });
+      }
+      // Formatting
+      const minW = Math.max(3, Number(minColWidth || (compact ? 4 : 6)));
+      const maxW = Math.max(minW, Number(maxColWidth || (compact ? 24 : 32)));
+      const sym = currency === 'USD' ? '$' : '£';
+      const fmt = (v: any, col: any): string => {
+        const f = col.format || 'string';
+        if (f === 'currency') {
+          const n = Number(v || 0);
+          return `${sym}${n.toFixed(2)}`;
+        }
+        if (f === 'number') return String(Number(v || 0).toFixed(2));
+        if (f === 'percent') return `${(Number(v || 0) * 100).toFixed(1)}%`;
+        return String(v ?? '');
+      };
+      // Compute widths
+      const widths = columns.map((c: any) => Math.min(maxW, Math.max(minW, String(c.header || '').length)));
+      projected.forEach((row) => {
+        columns.forEach((c: any, idx: number) => {
+          const s = fmt(row[c.key], c);
+          widths[idx] = Math.min(maxW, Math.max(widths[idx], s.length));
+        });
+      });
+      const pad = (s: string, w: number, align: 'left'|'right') => {
+        if (s.length > w) return s.slice(0, Math.max(0, w - 1)) + '…';
+        const padLen = w - s.length;
+        return align === 'right' ? ' '.repeat(padLen) + s : s + ' '.repeat(padLen);
+      };
+      const line = (cells: string[], aligns: ('left'|'right')[]) => {
+        return '| ' + cells.map((c, i) => pad(c, widths[i], aligns[i])).join(' | ') + ' |';
+      };
+      const sep = '+-' + widths.map((w: number) => '-'.repeat(w)).join('-+-') + '-+';
+      const aligns = columns.map((c: any) => (c.align || (c.format && c.format !== 'string' ? 'right' : 'left')));
+      const header = line(columns.map((c: any) => c.header), aligns);
+      const rowsOut = projected.map((r) => line(columns.map((c: any) => fmt(r[c.key], c)), aligns));
+      // Totals row (optional)
+      if (totals?.enabled) {
+        const tvals = columns.map((c: any) => {
+          if (!totals.keys || totals.keys.includes(c.key)) {
+            const sum = sliced.reduce((acc, row) => acc + (typeof row[c.key] === 'number' ? Number(row[c.key]) : 0), 0);
+            return fmt(sum, c);
+          }
+          return '';
+        });
+        rowsOut.push(line(tvals, aligns));
+      }
+      const table = [sep, header, sep, ...rowsOut, sep].join('\n');
+      return { table, rowsShown: sliced.length, rowsOmitted: omitted };
+    },
+    usagePatterns: ['Use to present a list/breakdown as a compact, deterministic table'],
+    commonScenarios: [{ description: 'Top N table', params: { rows: [], columns: [] }, whenToUse: 'After aggregation like topN or breakdownBy' }],
+    relatedTools: ['aggregate.topN','aggregate.breakdownBy','aggregate.composeAnswer'],
+    examples: ['{ rows: [], columns: [{key:"key", header:"Item"},{key:"value", header:"Revenue", format:"currency"}] }'],
+    present: (output) => {
+      const t = String(output.table || '').trim();
+      return t ? [t] : [];
+    },
+    paramMappingHints: { topN: 'topN', breakdown: 'breakdown', rows: 'rows' }
+  }
+});
 
 export { tools };
 

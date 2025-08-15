@@ -151,7 +151,13 @@ public/
 └── ...
 scripts/
 ├── calculate-group-impact.js    # Weekly data processing script
-└── validate-csv.js             # CSV validation script
+├── validate-csv.js             # CSV validation script
+├── tenzo.ts                    # Interactive CLI wrapper (npm run tenzo)
+├── run-request.ts              # CLI executor (planning, execution, clarification)
+├── toolRegistry.ts             # Safe tools for fetching/aggregation/presentation
+├── planValidator.ts            # Plan validation and normalization
+├── slotExtractor.ts            # Prompt parsing (metric/date/group/locations)
+└── tenzo-scope-check.ts        # Tenzo OAuth scope diagnostics
 ```
 
 ## Major Functionality
@@ -180,6 +186,47 @@ This script:
 5. **Validates calculations** with test cases
 
 The "Last Updated" pill on the dashboard automatically reflects the date from `last-updated.json`.
+
+## Tenzo Analytics CLI (Agent)
+
+Quickly ask natural-language questions about a merchant's Tenzo data.
+
+Environment variables (set in `.env.local`):
+
+```bash
+OPENAI_API_KEY=sk-...
+SUPABASE_URL=https://...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+TENZO_CLIENT_ID=...
+TENZO_CLIENT_SECRET=...
+```
+
+Usage:
+
+```bash
+# Interactive mode
+npm run tenzo
+
+# Ask a question
+npm run tenzo -- ask "what were my sales yesterday?" --merchant <LINK_ID>
+
+# Answer a clarification
+npm run tenzo -- answer <REQUEST_ID> --answer "2"
+
+# Check OAuth scopes
+npm run tenzo -- scope
+
+# Verbose execution
+npm run tenzo -- ask "..." --merchant <LINK_ID> --debug
+```
+
+What it shows you:
+- Parsed interpretation (metric, dates, locations, grouping, revenue options)
+- Confidence per element and overall
+- Live phases (Planning, Fetching, Analyzing, Composing)
+- Clear clarification prompts when needed
+
+For a deeper guide, examples, and troubleshooting, see `docs/Analytics-Agent-CLI.md`.
 
 ## What technologies are used for this project?
 

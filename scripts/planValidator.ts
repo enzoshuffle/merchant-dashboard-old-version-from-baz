@@ -25,7 +25,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): ValidationResult {
 	const issues: string[] = [];
-	let confidence = hints.confidence ?? 0.5;
+	let confidence = (hints as any).confidence ?? 0.5;
   const today = new Date();
   const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   const resolved = resolveDateIntent(hints.dateIntent, today);
@@ -52,17 +52,61 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
     confidence += 0.05;
   }
 
-	// Fill metric on aggregate.byDate if missing and hints.metric available
+	// Fill/normalize aggregate and fetch params
   for (let i = 0; i < plan.steps.length; i++) {
     const step = plan.steps[i];
     if (step.tool === 'aggregate.byDate') {
 			const params: any = step.params || {};
+      // Normalize groupBy/groupKeys: if planner emitted array in groupBy, move to groupKeys
+      if (Array.isArray(params.groupBy)) {
+        const arr: string[] = params.groupBy;
+        params.groupKeys = Array.isArray(params.groupKeys) && params.groupKeys.length ? params.groupKeys : arr;
+        // Prefer temporal primary key
+        const temporal = arr.find(k => ['date','month','week','date_of_business'].includes(String(k)));
+        params.groupBy = temporal || 'date';
+        issues.push('normalized_groupBy_array');
+        confidence += 0.05;
+      }
+      // Merge hint groupKeys (union)
+      if (Array.isArray(hints.groupKeys) && hints.groupKeys.length) {
+        const set = new Set<string>(Array.isArray(params.groupKeys) ? params.groupKeys : []);
+        hints.groupKeys.forEach(k => set.add(k));
+        params.groupKeys = Array.from(set);
+      }
+      // Default primary temporal grouping if missing but groupKeys present
+      if (!params.groupBy && Array.isArray(params.groupKeys) && params.groupKeys.length) {
+        const temporal = params.groupKeys.find((k: string) => ['date','month','week','date_of_business'].includes(String(k)));
+        params.groupBy = temporal || 'date';
+      }
+			// Enforce a single temporal key and order groupKeys as [temporal, ...nonTemporal]
+			if (Array.isArray(params.groupKeys) && params.groupKeys.length) {
+				const gk: string[] = params.groupKeys;
+				const temporalPreferred = gk.includes('month') ? 'month' : (gk.includes('week') ? 'week' : (gk.includes('date') ? 'date' : (gk.includes('date_of_business') ? 'date_of_business' : (['month','week','date','date_of_business'].includes(params.groupBy) ? params.groupBy : 'date'))));
+				const nonTemporal = gk.filter((k: string) => !['date','week','month','date_of_business'].includes(String(k)));
+				params.groupKeys = [temporalPreferred, ...nonTemporal.filter((v, i, a) => a.indexOf(v) === i)];
+				params.groupBy = temporalPreferred;
+			}
+			// If the window is large (>60 days) and grouping includes location_id, prefer monthly granularity
+			// BUT do not override explicit 'week' if present in hints or params
+			try {
+				const fetchStep = plan.steps.find(s => s.tool.startsWith('tenzo.fetch'));
+				const p: any = fetchStep?.params || {};
+				if (p.startDate && p.endDate) {
+					const start = new Date(String(p.startDate));
+					const end = new Date(String(p.endDate));
+					const days = Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
+					const includesLocation = Array.isArray(params.groupKeys) && params.groupKeys.includes('location_id');
+					const noMonth = !Array.isArray(params.groupKeys) || !params.groupKeys.includes('month');
+					const explicitWeek = (Array.isArray(params.groupKeys) && params.groupKeys.includes('week')) || params.groupBy === 'week' || (Array.isArray(hints.groupKeys) && hints.groupKeys.includes('week'));
+					if (includesLocation && noMonth && days > 60 && !explicitWeek) {
+						const others = Array.isArray(params.groupKeys) ? params.groupKeys.filter((k: string) => k !== 'date' && k !== 'week' && k !== 'date_of_business') : ['location_id'];
+						params.groupKeys = ['month', ...others];
+						params.groupBy = 'month';
+					}
+				}
+			} catch {}
 			if (params.metric === undefined && hints.metric) {
 				params.metric = hints.metric;
-				confidence += 0.05;
-			}
-			if (!params.groupKeys && hints.groupKeys) {
-				params.groupKeys = hints.groupKeys;
 				confidence += 0.05;
 			}
 			if (hints.revenueOptions) {
@@ -70,13 +114,10 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
 			}
 			step.params = params;
 		}
-    // Flow overrides from hints directly into fetch steps when present
     if (step.tool.startsWith('tenzo.fetch')) {
       const params: any = step.params || {};
-      // If a preceding resolve step exists, add placeholders that executor can fulfill via paramMappingHints
       if (!params.locationIds && needsResolve) params.locationIds = [];
       if (!params.areaIds && needsResolve) params.areaIds = [];
-      // Hard overrides from hints if provided (e.g., CLI --locationId)
       const anyHints: any = hints as any;
       if (Array.isArray(anyHints.locationIds) && anyHints.locationIds.length > 0) {
         params.locationIds = anyHints.locationIds;
@@ -89,11 +130,9 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
     if (step.tool === 'aggregate.detectTrends') {
       const params: any = step.params || {};
       if (!params.period) {
-        // Default to daily when analyzing by date
         params.period = 'daily';
         confidence += 0.05;
       }
-      // Carry metric hint if missing
       if (!params.metric && hints.metric) {
         params.metric = hints.metric;
       }
@@ -123,7 +162,7 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
     }
   }
 
-  // Robust routing: for single-day daily intents (yesterday/today) prefer sales/day
+  // Single-day routing (unchanged)
   if (hints.dateIntent === 'yesterday' || hints.dateIntent === 'today') {
     const merchantId = (plan.data_scope as any)?.entities?.[0] || '';
     const ymd = resolved?.target || resolved?.end || iso(todayUtc);
@@ -137,31 +176,66 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
     confidence += 0.1;
   }
 
-	// Basic sanity: end <= today
-	for (const step of plan.steps) {
-		if (step.tool.startsWith('tenzo.fetch')) {
-			const p: any = step.params || {};
+	// Sanity dates (unchanged)
+  for (const step of plan.steps) {
+    if (step.tool.startsWith('tenzo.fetch')) {
+      const p: any = step.params || {};
       if (p.endDate && new Date(p.endDate) > todayUtc) {
-				issues.push('endDate_in_future');
-				p.endDate = iso(todayUtc);
-				step.params = p;
-			}
-      // Exclude partial today unless explicitly requested
+        issues.push('endDate_in_future');
+        p.endDate = iso(todayUtc);
+        step.params = p;
+      }
       if (p.endDate && p.endDate === iso(todayUtc) && !p.includePartial) {
         const endD = new Date(todayUtc);
         endD.setUTCDate(endD.getUTCDate() - 1);
         p.endDate = iso(endD);
         step.params = p;
       }
-		}
-	}
+    }
+  }
 
-	// Ensure terminal presentable step: append composeAnswer if missing
+	// Ensure terminal composeAnswer
 	const hasCompose = plan.steps.some(s => s.tool === 'aggregate.composeAnswer');
 	if (!hasCompose) {
 		plan.steps.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: plan.explanation || 'Answer' } });
 		issues.push('appended_compose');
 	}
+
+	// Ensure joinLocationNames is present and placed AFTER aggregation when grouping by location
+	try {
+		const byDate = plan.steps.find(s => s.tool === 'aggregate.byDate');
+		const byParams: any = byDate?.params || {};
+		const gk: string[] = Array.isArray(byParams.groupKeys) ? byParams.groupKeys : [];
+		const multiDim = gk.length >= 2;
+		if (multiDim) {
+			const dim = gk[1];
+			const needsLocNames = dim === 'location_id';
+			if (needsLocNames) {
+				// If first fetch is the unfiltered revenue_center and we need location breakdown, swap to per-location fetch
+				const firstIdx = plan.steps.findIndex(s => s.tool.startsWith('tenzo.fetch'));
+				if (firstIdx >= 0 && plan.steps[firstIdx].tool === 'tenzo.fetchRevenueCenters') {
+					const p: any = plan.steps[firstIdx].params || {};
+					plan.steps[firstIdx] = { tool: 'tenzo.fetchRevenueCentersPerLocation', params: { merchantId: p.merchantId, startDate: p.startDate, endDate: p.endDate } };
+					issues.push('swapped_to_per_location_fetch');
+				}
+				// Ensure locations are fetched (place after first fetch)
+				if (!plan.steps.some(s => s.tool === 'tenzo.fetchLocations')) {
+					const merchant = (plan.data_scope as any)?.entities?.[0] || '';
+					const fetchIdx = plan.steps.findIndex(s => s.tool.startsWith('tenzo.fetch'));
+					if (fetchIdx >= 0) {
+						plan.steps.splice(fetchIdx + 1, 0, { tool: 'tenzo.fetchLocations', params: { merchantId: merchant } });
+						issues.push('inserted_fetch_locations');
+					}
+				}
+				// Place join right after byDate so it enriches aggregated rows
+				const byIdx = plan.steps.findIndex(s => s.tool === 'aggregate.byDate');
+				if (byIdx >= 0 && !plan.steps.some(s => s.tool === 'aggregate.joinLocationNames')) {
+					plan.steps.splice(byIdx + 1, 0, { tool: 'aggregate.joinLocationNames', params: { rows: [], locations: [] } });
+					issues.push('inserted_location_name_join');
+				}
+			}
+		}
+	} catch {}
 
 	return { plan: { ...plan, steps: plan.steps }, issues, confidence, missing_info: issues.length ? issues : undefined };
 }

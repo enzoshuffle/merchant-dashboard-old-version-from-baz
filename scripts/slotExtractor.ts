@@ -1,6 +1,6 @@
 // Deterministic prompt slot extractor
 
-export type Metric = 'revenue' | 'tickets' | 'transactions';
+export type Metric = 'revenue' | 'tickets' | 'transactions' | 'customers';
 
 export type RevenueOptions = {
 	includeVAT?: boolean;
@@ -13,7 +13,7 @@ export type SlotHints = {
 	metric?: Metric;
 	groupKeys?: string[];
 	revenueOptions?: RevenueOptions;
-	dateIntent?: 'last7d' | 'last30d' | 'yesterday' | 'lastWeek' | 'lastMonth' | 'today' | 'custom';
+	dateIntent?: 'last7d' | 'last30d' | 'yesterday' | 'lastWeek' | 'lastMonth' | 'last3months' | 'last6months' | 'last12months' | 'today' | 'ytd' | 'thisQuarter' | 'lastQuarter' | 'custom';
 	locationNames?: string[];
 	areaNames?: string[];
 	confidence: number; // 0..1
@@ -41,66 +41,137 @@ export function extractSlots(prompt: string): SlotHints {
 
 	// Metric detection
 	let metric: Metric | undefined;
-	if (containsAny(p, ['revenue', 'sales', 'takings', 'turnover'])) metric = 'revenue';
-	else if (containsAny(p, ['tickets', 'covers'])) metric = 'tickets';
+  if (containsAny(p, ['revenue', 'sales', 'takings', 'turnover'])) metric = 'revenue';
+  else if (containsAny(p, ['customers', 'covers', 'guests', 'guest count'])) metric = 'customers';
+  else if (containsAny(p, ['tickets'])) metric = 'tickets';
 	else if (containsAny(p, ['transactions'])) metric = 'transactions';
 	else confidence -= 0.1;
 
-	// Grouping detection
-	let groupKeys: string[] | undefined;
+	// Grouping detection - merge cues
+	const groups = new Set<string>();
 	if (containsAny(p, ['by location', 'per location', 'by site', 'per site', 'by store', 'per store'])) {
-		groupKeys = ['date', 'location_id'];
+		groups.add('date'); groups.add('location_id');
 	}
 	if (containsAny(p, ['by revenue center', 'per revenue center', 'by revenue_center'])) {
-		groupKeys = ['date', 'revenue_center'];
+		groups.add('date'); groups.add('revenue_center');
+	}
+	if (containsAny(p, ['by month', 'per month', 'monthly', 'month over month'])) {
+		groups.add('month');
+	}
+	if (containsAny(p, ['by week', 'per week', 'weekly', 'week over week'])) {
+		groups.add('week');
+	}
+	if (containsAny(p, ['by day', 'per day', 'daily', 'day over day'])) {
+		groups.add('date');
+	}
+	let groupKeys: string[] | undefined = groups.size ? Array.from(groups) : undefined;
+
+	// Revenue options - improved pattern matching
+	const revenueOptions: RevenueOptions = {};
+	if (containsAny(p, ['exclude vat', 'net of vat', 'before vat', 'ex vat', 'excluding vat', 'without vat'])) {
+		revenueOptions.includeVAT = false;
+	} else if (containsAny(p, ['incl vat', 'include vat', 'gross', 'including vat', 'with vat'])) {
+		revenueOptions.includeVAT = true;
+	}
+	if (containsAny(p, ['exclude service', 'exclude service charge', 'no service', 'excluding service', 'without service'])) {
+		revenueOptions.includeServiceCharge = false;
+	} else if (containsAny(p, ['include service', 'include service charge', 'including service', 'with service'])) {
+		revenueOptions.includeServiceCharge = true;
+	}
+	if (containsAny(p, ['include discounts', 'with discounts', 'including discounts'])) {
+		revenueOptions.includeDiscounts = true;
+	} else if (containsAny(p, ['exclude discounts', 'without discounts', 'ignore discounts', 'excluding discounts'])) {
+		revenueOptions.includeDiscounts = false;
+	}
+	if (containsAny(p, ['include comps', 'with comps', 'including comps'])) {
+		revenueOptions.includeComps = true;
+	} else if (containsAny(p, ['exclude comps', 'without comps', 'ignore comps', 'excluding comps'])) {
+		revenueOptions.includeComps = false;
 	}
 
-	// Revenue options
-	const revenueOptions: RevenueOptions = {};
-	if (containsAny(p, ['exclude vat', 'net of vat', 'before vat', 'ex vat'])) revenueOptions.includeVAT = false;
-	if (containsAny(p, ['incl vat', 'include vat', 'gross'])) revenueOptions.includeVAT = true;
-	if (containsAny(p, ['exclude service', 'exclude service charge', 'no service'])) revenueOptions.includeServiceCharge = false;
-	if (containsAny(p, ['include service', 'include service charge'])) revenueOptions.includeServiceCharge = true;
-	if (containsAny(p, ['include discounts', 'with discounts'])) revenueOptions.includeDiscounts = true;
-	if (containsAny(p, ['exclude discounts', 'without discounts', 'ignore discounts'])) revenueOptions.includeDiscounts = false;
-	if (containsAny(p, ['include comps', 'with comps'])) revenueOptions.includeComps = true;
-	if (containsAny(p, ['exclude comps', 'without comps', 'ignore comps'])) revenueOptions.includeComps = false;
-
-	// Date intent (basic)
+	// Date intent
 	let dateIntent: SlotHints['dateIntent'] | undefined;
-	if (containsAny(p, ['last 7 days', 'past 7 days', 'previous 7 days', 'last seven days'])) dateIntent = 'last7d';
-	else if (containsAny(p, ['last 30 days', 'past 30 days'])) dateIntent = 'last30d';
-	else if (containsAny(p, ['yesterday'])) dateIntent = 'yesterday';
-	else if (containsAny(p, ['last week'])) dateIntent = 'lastWeek';
-	else if (containsAny(p, ['last month'])) dateIntent = 'lastMonth';
-	else if (containsAny(p, ['today', 'todays'])) dateIntent = 'today';
-	else confidence -= 0.05;
-
-	// Confidence heuristics
-	if (metric) confidence += 0.15;
-	if (groupKeys) confidence += 0.1;
-	if (Object.keys(revenueOptions).length > 0) confidence += 0.05;
-	if (dateIntent) confidence += 0.05;
-	if (confidence > 1) confidence = 1;
-	if (confidence < 0) confidence = 0;
+	if (containsAny(p, ['6 months', 'six months', 'for 6 months', 'last 6 months', 'past 6 months'])) {
+		dateIntent = 'last6months';
+	} else if (containsAny(p, ['3 months', 'three months', 'for 3 months', 'last 3 months', 'past 3 months'])) {
+		dateIntent = 'last3months';
+	} else if (containsAny(p, ['12 months', 'twelve months', 'for 12 months', 'last 12 months', 'past 12 months', 'last year', 'past year'])) {
+		dateIntent = 'last12months';
+	}
+	else if (containsAny(p, ['this year', 'current year', 'year to date', 'ytd'])) {
+		dateIntent = 'ytd';
+	} else if (containsAny(p, ['this quarter', 'current quarter', 'quarter to date', 'qtd'])) {
+		dateIntent = 'thisQuarter';
+	} else if (containsAny(p, ['last quarter', 'previous quarter'])) {
+		dateIntent = 'lastQuarter';
+	}
+	else if (containsAny(p, ['last 7 days', 'past 7 days', 'previous 7 days', 'last seven days', 'last week', 'past week'])) {
+		dateIntent = 'lastWeek';
+	} else if (containsAny(p, ['last 30 days', 'past 30 days', 'last month', 'past month'])) {
+		dateIntent = 'lastMonth';
+	} else if (containsAny(p, ['yesterday', 'yesterdays'])) {
+		dateIntent = 'yesterday';
+	} else if (containsAny(p, ['today', 'todays', 'this day'])) {
+		dateIntent = 'today';
+	} else if (containsAny(p, ['this week', 'current week'])) {
+		dateIntent = 'last7d';
+	} else if (containsAny(p, ['this month', 'current month'])) {
+		dateIntent = 'last30d';
+	} else {
+		confidence -= 0.05;
+	}
 
   if (!metric) missing.push('metric');
 
-  // Heuristic pull for candidate names from raw prompt
   const raw = (prompt || '').trim();
   const quoted = Array.from(raw.matchAll(/"([^\"]{2,})"/g)).map((m) => m[1].trim());
-  const afterAt = Array.from(raw.matchAll(/\b(?:at|in|for)\s+([A-Za-z][A-Za-z\s\-]{1,40})\b/g)).map((m) => m[1].trim());
-  const locationNames = [...new Set([...quoted, ...afterAt])].filter(Boolean);
+  const locationMatches = Array.from(raw.matchAll(/\b(?:at|in|for)\s+([A-Za-z][A-Za-z\s\-]{1,50})\b/g));
+  const afterAt = locationMatches.map((m) => {
+    let location = m[1].trim();
+    const delimiters = [
+      /\b(?:excluding|excluding|exclude|without|no|not)\b/i,
+      /\b(?:including|including|include|with|plus)\b/i,
+      /\b(?:last week|last month|last year|yesterday|today|this week|this month|this year|current year|year to date|ytd|this quarter|last quarter|previous quarter|current quarter|quarter to date|qtd)\b/i,
+      /\b(?:revenue|sales|tickets|customers|transactions)\b/i
+    ];
+    for (const delimiter of delimiters) {
+      const match = location.match(delimiter);
+      if (match) { location = location.substring(0, match.index).trim(); break; }
+    }
+    return location;
+  }).filter(Boolean);
+  let rawLocationNames = [...new Set([...quoted, ...afterAt])].filter(Boolean);
+  const temporalPhrases = [
+    'this year','current year','year to date','ytd','last year','past year',
+    'this month','current month','last month','past month',
+    'this week','current week','last week','past week',
+    'this quarter','current quarter','last quarter','previous quarter','quarter to date','qtd',
+    'yesterday','today','last 7 days','last 30 days'
+  ];
+  rawLocationNames = rawLocationNames.filter((loc) => !temporalPhrases.includes(loc.toLowerCase()));
+  const splitLocations: string[] = [];
+  for (const location of rawLocationNames) {
+    if (location.includes(' and ') || location.includes(' or ') || location.includes(' vs ') || location.includes(' versus ')) {
+      const parts = location.split(/\s+(?:and|or|vs|versus)\s+/i);
+      splitLocations.push(...parts.map(p => p.trim()).filter(Boolean));
+    } else {
+      splitLocations.push(location);
+    }
+  }
+  const locationNames = [...new Set(splitLocations)].filter(Boolean);
 
-  return {
-		metric,
-		groupKeys,
-		revenueOptions: Object.keys(revenueOptions).length ? revenueOptions : undefined,
-		dateIntent,
-		locationNames: locationNames.length ? locationNames : undefined,
-		confidence,
-		missing,
-	};
+	if (metric) confidence += 0.2;
+	if (dateIntent) confidence += 0.15;
+	if (locationNames && locationNames.length > 0) confidence += 0.15;
+	if (groupKeys) confidence += 0.1;
+	if (Object.keys(revenueOptions).length > 0) confidence += 0.1;
+	if (!metric) confidence -= 0.2;
+	if (!dateIntent) confidence -= 0.1;
+	if (metric && dateIntent && locationNames && locationNames.length > 0) confidence += 0.1;
+	if (confidence > 1) confidence = 1;
+	if (confidence < 0) confidence = 0;
+
+  return { metric, groupKeys, revenueOptions: Object.keys(revenueOptions).length ? revenueOptions : undefined, dateIntent, locationNames: locationNames.length ? locationNames : undefined, confidence, missing };
 }
 
 

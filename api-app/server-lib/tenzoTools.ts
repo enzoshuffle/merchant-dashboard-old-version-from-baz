@@ -94,13 +94,14 @@ export async function fetchTimeOfDay(paramsInput: z.infer<typeof TimeOfDayParams
 
 export async function fetchLocations(_paramsInput: z.infer<typeof LocationsParams>): Promise<any[]> {
   try {
-    const first = await tenzoGet('/public/v1/locations/', { page_size: 500 });
+    // Use general/locations per OpenAPI spec
+    const first = await tenzoGet('/public/v1/general/locations/', { page_size: 500 });
     const firstRows = Array.isArray(first) ? first : first?.results || [];
     const count = (Array.isArray(first) ? first.length : (first?.count ?? firstRows.length)) as number;
     const pages = Math.max(1, Math.ceil(count / 500));
     let allRows: any[] = [...firstRows];
     for (let p = 2; p <= pages; p++) {
-      const pageRes = await tenzoGet('/public/v1/locations/', { page: p, page_size: 500 });
+      const pageRes = await tenzoGet('/public/v1/general/locations/', { page: p, page_size: 500 });
       const pr = Array.isArray(pageRes) ? pageRes : pageRes?.results || [];
       allRows = allRows.concat(pr);
     }
@@ -112,13 +113,13 @@ export async function fetchLocations(_paramsInput: z.infer<typeof LocationsParam
 
 export async function fetchAreas(_paramsInput: z.infer<typeof AreasParams>): Promise<any[]> {
   try {
-    const first = await tenzoGet('/public/v1/areas/', { page_size: 500 });
+    const first = await tenzoGet('/public/v1/general/areas/', { page_size: 500 });
     const firstRows = Array.isArray(first) ? first : first?.results || [];
     const count = (Array.isArray(first) ? first.length : (first?.count ?? firstRows.length)) as number;
     const pages = Math.max(1, Math.ceil(count / 500));
     let allRows: any[] = [...firstRows];
     for (let p = 2; p <= pages; p++) {
-      const pageRes = await tenzoGet('/public/v1/areas/', { page: p, page_size: 500 });
+      const pageRes = await tenzoGet('/public/v1/general/areas/', { page: p, page_size: 500 });
       const pr = Array.isArray(pageRes) ? pageRes : pageRes?.results || [];
       allRows = allRows.concat(pr);
     }
@@ -246,9 +247,17 @@ export async function fetchRevenueCenters(paramsInput: z.infer<typeof SalesDayPa
   }
   
   try {
-    const res = await tenzoGet('/public/v1/sales/revenue_center/', query);
-    const rows = Array.isArray(res) ? res : res?.results || [];
-    return rows;
+    const first = await tenzoGet('/public/v1/sales/revenue_center/', query);
+    const firstRows = Array.isArray(first) ? first : first?.results || [];
+    const count = (Array.isArray(first) ? first.length : (first?.count ?? firstRows.length)) as number;
+    const pages = Math.max(1, Math.ceil(count / 500));
+    let allRows: any[] = [...firstRows];
+    for (let p = 2; p <= pages; p++) {
+      const pageRes = await tenzoGet('/public/v1/sales/revenue_center/', { ...query, page: p });
+      const pr = Array.isArray(pageRes) ? pageRes : pageRes?.results || [];
+      allRows = allRows.concat(pr);
+    }
+    return allRows;
   } catch {
     return [];
   }

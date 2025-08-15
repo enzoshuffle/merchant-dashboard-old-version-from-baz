@@ -1,0 +1,250 @@
+{
+  "requests": {
+    "fa890550-aed7-40c4-9920-a0ffd1c71242": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "last12months",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "e8f13d6a-59c6-4bb6-95f6-870b34a1ad01": {
+      "hints": {
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "43887f67-91db-48f1-b464-ef4765c772af": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "month"
+        ],
+        "dateIntent": "lastMonth",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "34af831f-afe1-4f07-8be8-a475a9f2dba8": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "month"
+        ],
+        "dateIntent": "lastMonth",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "d5142238-199a-41fc-9ec1-59882fc103f5": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "month"
+        ],
+        "dateIntent": "lastMonth",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "de6c87db-d545-4333-8340-566e75306a4a": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "efa0dbda-494a-4ff9-bdcf-6dc86b73d0f5": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "664bfd15-ee33-4702-9a1a-c1bfcf5b6429": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "46935a28-0f06-491b-931b-b080bd865df2": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "e3ca4a18-c6b8-4a8b-a35a-946c7b7e5af0": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "f786ed01-8c42-4dc7-9b4b-574d77eda23a": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "fa9e9c5a-92d4-487c-a760-27285e1cad39": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "dateIntent": "ytd",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "cdacbdf3-c9d5-4acf-9dcd-ce2c1dbe6cba": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "revenueOptions": {
+          "includeVAT": true
+        },
+        "dateIntent": "ytd",
+        "confidence": 1,
+        "missing": []
+      }
+    },
+    "09fc5641-68cd-4e13-a3c9-f9470b80bf9e": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "revenueOptions": {
+          "includeVAT": true
+        },
+        "dateIntent": "last12months",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "6a9d7b57-c6be-4db9-95e7-2ebbd2d3320d": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "revenueOptions": {
+          "includeVAT": true
+        },
+        "dateIntent": "last12months",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "373c2541-a6da-4ca3-9ac2-e00ee9297515": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "revenueOptions": {
+          "includeVAT": true
+        },
+        "dateIntent": "last12months",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    },
+    "0f99fe32-9edc-4a65-a7be-7bba60c5d399": {
+      "hints": {
+        "metric": "revenue",
+        "groupKeys": [
+          "date",
+          "location_id"
+        ],
+        "revenueOptions": {
+          "includeVAT": true
+        },
+        "dateIntent": "last12months",
+        "confidence": 0.15,
+        "missing": [
+          "metric"
+        ]
+      }
+    }
+  },
+  "defaults": {
+    "merchantaq9b4o": {
+      "metric": "revenue",
+      "dateIntent": "last3months",
+      "groupKeys": [
+        "date",
+        "location_id",
+        "week"
+      ],
+      "revenueOptions": {
+        "includeVAT": true
+      }
+    }
+  }
+}
