@@ -312,6 +312,31 @@ MERCHANT_CONFIG = {
         'display_name': "Wolf At The Door",
         'merchant_id': 'f5754087-5dfa-3232-b9f2-7b94c79541d4'
     },
+    'Nova Scotia': {
+        'descriptors': ['Nova Scotia'],
+        'display_name': 'Nova Scotia',
+        'merchant_id': 'f6c55c7e-e031-4290-a248-3ae11b90fb7c'
+    },
+    'Newington Temple': {
+        'descriptors': ['Newington Temple'],
+        'display_name': 'Newington Temple',
+        'merchant_id': '1b71e655-731f-440d-a2dd-8a2a6a587045'
+    },
+    'Arts Bar': {
+        'descriptors': ['Arts Bar Hope St', 'Arts Bar Baltic'],
+        'display_name': 'Arts Bar',
+        'merchant_id': 'e2355d72-7181-4d37-952f-7c11a6376b42'
+    },
+    "Ma Boyle's Alehouse & Eatery": {
+        'descriptors': ['Ma Boyles Alehouse and', 'Ma Boyles AlehouseLiverpool'],
+        'display_name': "Ma Boyle's Alehouse & Eatery",
+        'merchant_id': '74b96c44-a84f-4a42-9b12-3fe72609243b'
+    },
+    'Tempest on Tithebarn': {
+        'descriptors': ['Tempest on Tithebarn'],
+        'display_name': 'Tempest on Tithebarn',
+        'merchant_id': '9c1f2eb4-5ffd-45c6-a725-5a77506b0d06'
+    },
 }
 
 GROUP_CONFIG = {
@@ -492,7 +517,17 @@ GROUP_CONFIG = {
         ],
         "loan_credits": 440000,
         "total_spend": 0
-    }
+    },
+    "Ma Boyles Eatery & Alehouse Ltd": {
+        "merchants": [
+            "Ma Boyle's Alehouse & Eatery",
+            "Tempest on Tithebarn",
+            "Newington Temple",
+            "Nova Scotia"
+        ],
+        "loan_credits": 40000,
+        "total_spend": 0
+    },
 }
 
 
