@@ -528,6 +528,13 @@ GROUP_CONFIG = {
         "loan_credits": 40000,
         "total_spend": 0
     },
+    "Arts Bar Ltd": {
+        "merchants": [
+            "Arts Bar"
+        ],
+        "loan_credits": 20000,
+        "total_spend": 0
+    }
 }
 
 
