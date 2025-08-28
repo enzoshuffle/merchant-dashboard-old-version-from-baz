@@ -41,16 +41,43 @@ export const LoanBalanceIframe: React.FC = () => {
     console.log('🔍 [LOAN-BALANCE] Attempting to detect company name...');
     console.log('🔍 [LOAN-BALANCE] window.logged_in_user:', window.logged_in_user);
     
+    // Listen for postMessage from Softr
+    const handleMessage = (event: MessageEvent) => {
+      console.log('🔍 [LOAN-BALANCE] Received postMessage:', event);
+      
+      // Only accept messages from Softr origin
+      if (event.origin !== 'https://benita9845.preview.softr.app') {
+        console.log('🔍 [LOAN-BALANCE] Ignoring message from non-Softr origin:', event.origin);
+        return;
+      }
+      
+      if (event.data && event.data.type === 'COMPANY_NAME' && event.data.companyName) {
+        console.log('🔍 [LOAN-BALANCE] Received company name via postMessage:', event.data.companyName);
+        setCompanyName(event.data.companyName);
+        setError(null); // Clear any previous errors
+        setLoading(false); // Stop loading since we have the company name
+      }
+    };
+    
+    // Add postMessage listener
+    window.addEventListener('message', handleMessage);
+    
+    // Try direct detection as fallback
     const name = getCompanyNameFromSoftr();
-    console.log('🔍 [LOAN-BALANCE] Detected company name:', name);
+    console.log('🔍 [LOAN-BALANCE] Direct detection result:', name);
     
     if (name) {
       setCompanyName(name);
-    } else {
-      console.warn('⚠️ [LOAN-BALANCE] No company name detected');
-      setError('Unable to detect company name from Softr context');
       setLoading(false);
+    } else {
+      console.log('🔍 [LOAN-BALANCE] No company name detected directly, waiting for postMessage...');
+      // Don't set error yet - wait for postMessage
     }
+    
+    // Cleanup listener
+    return () => {
+      window.removeEventListener('message', handleMessage);
+    };
   }, []);
 
   // Lookup merchant data when company name is available
