@@ -5,7 +5,8 @@
     { "src": "api/**/*.{ts,js}", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "^/api/(.*)$", "dest": "/api/$1.ts" }
+    { "src": "^/api/(.*)$", "dest": "/api/$1.ts" },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
 
