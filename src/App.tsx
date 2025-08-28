@@ -11,23 +11,29 @@ import { LoanBalanceIframe } from "./pages/iframe/LoanBalanceIframe";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/iframe-test" element={<IframeRouter />} />
-          <Route path="/iframe/*" element={<IframeRouter />} />
-          <Route path="/loan-balance" element={<LoanBalanceIframe />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  console.log('🔍 [APP] App component mounted');
+  console.log('🔍 [APP] Current pathname:', window.location.pathname);
+  
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/iframe-test" element={<IframeRouter />} />
+            <Route path="/iframe/*" element={<IframeRouter />} />
+            <Route path="/loan-balance" element={<LoanBalanceIframe />} />
+            <Route path="/test-route" element={<div>Test Route Working!</div>} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

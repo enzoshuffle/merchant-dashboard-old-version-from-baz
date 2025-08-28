@@ -162,16 +162,27 @@ export function validateAndNormalizePlan(plan: Plan, hints: SlotHints): Validati
     }
   }
 
-  // Single-day routing (unchanged)
+  // Single-day routing: respect grouping. If grouping by location, use per-location fetch and join names.
   if (hints.dateIntent === 'yesterday' || hints.dateIntent === 'today') {
     const merchantId = (plan.data_scope as any)?.entities?.[0] || '';
     const ymd = resolved?.target || resolved?.end || iso(todayUtc);
     const rebuilt: PlanStep[] = [];
     const firstIsResolve = plan.steps[0]?.tool === 'tenzo.resolveContext';
     if (firstIsResolve) rebuilt.push(plan.steps[0]);
-    rebuilt.push({ tool: 'tenzo.fetchSalesDay', params: { merchantId, startDate: ymd, endDate: ymd } });
-    rebuilt.push({ tool: 'aggregate.byDate', params: { data: [], metric: (hints.metric || 'revenue') } });
-    rebuilt.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: plan.explanation || 'Daily summary' } });
+    const wantsLocation = Array.isArray(hints.groupKeys) && hints.groupKeys.includes('location_id');
+    if (wantsLocation) {
+      rebuilt.push({ tool: 'tenzo.fetchRevenueCentersPerLocation', params: { merchantId, startDate: ymd, endDate: ymd } });
+      const byParams: any = { metric: (hints.metric || 'revenue'), groupBy: 'date', groupKeys: ['date','location_id'] };
+      if (hints.revenueOptions && hints.metric === 'revenue') byParams.revenueOptions = hints.revenueOptions as any;
+      rebuilt.push({ tool: 'aggregate.byDate', params: byParams });
+      rebuilt.push({ tool: 'tenzo.fetchLocations', params: { merchantId } });
+      rebuilt.push({ tool: 'aggregate.joinLocationNames', params: { rows: [], locations: [] } });
+      rebuilt.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: plan.explanation || 'Daily by location' } });
+    } else {
+      rebuilt.push({ tool: 'tenzo.fetchSalesDay', params: { merchantId, startDate: ymd, endDate: ymd } });
+      rebuilt.push({ tool: 'aggregate.byDate', params: { data: [], metric: (hints.metric || 'revenue') } });
+      rebuilt.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: plan.explanation || 'Daily summary' } });
+    }
     plan.steps = rebuilt;
     confidence += 0.1;
   }

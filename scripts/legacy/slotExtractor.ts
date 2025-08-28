@@ -125,7 +125,7 @@ export function extractSlots(prompt: string): SlotHints {
 
   const raw = (prompt || '').trim();
   const quoted = Array.from(raw.matchAll(/"([^\"]{2,})"/g)).map((m) => m[1].trim());
-  const locationMatches = Array.from(raw.matchAll(/\b(?:at|in|for)\s+([A-Za-z][A-Za-z\s\-]{1,50})\b/g));
+  const locationMatches = Array.from(raw.matchAll(/\b(?:at|in)\s+([A-Za-z][A-Za-z\s\-]{1,50})\b/g));
   const afterAt = locationMatches.map((m) => {
     let location = m[1].trim();
     const delimiters = [
@@ -149,6 +149,19 @@ export function extractSlots(prompt: string): SlotHints {
     'yesterday','today','last 7 days','last 30 days'
   ];
   rawLocationNames = rawLocationNames.filter((loc) => !temporalPhrases.includes(loc.toLowerCase()));
+  // Drop interval phrases like "last 3 months", "past 2 weeks" mistakenly captured as locations
+  const temporalIntervalRe = /\b(?:last|past)\s+\d+\s+(?:day|days|week|weeks|month|months|year|years)\b/i;
+  rawLocationNames = rawLocationNames.filter((loc) => !temporalIntervalRe.test(loc));
+  // Also drop lone temporal tokens
+  rawLocationNames = rawLocationNames.filter((loc) => !/^last$|^past$|^this$|^current$/i.test(loc.trim()));
+  // Drop phrases clearly not location names
+  rawLocationNames = rawLocationNames.filter((loc) => {
+    const s = loc.toLowerCase();
+    if (s.includes('last day')) return false;
+    if (s.includes('by location')) return false;
+    if (s.includes('last week') || s.includes('last month') || s.includes('last year')) return false;
+    return true;
+  });
   const splitLocations: string[] = [];
   for (const location of rawLocationNames) {
     if (location.includes(' and ') || location.includes(' or ') || location.includes(' vs ') || location.includes(' versus ')) {
@@ -172,6 +185,48 @@ export function extractSlots(prompt: string): SlotHints {
 	if (confidence < 0) confidence = 0;
 
   return { metric, groupKeys, revenueOptions: Object.keys(revenueOptions).length ? revenueOptions : undefined, dateIntent, locationNames: locationNames.length ? locationNames : undefined, confidence, missing };
+}
+
+
+// Orchestrated extractor that merges deterministic and LLM suggestions
+export async function extractSlotsWithLLM(prompt: string, opts?: { disableLLM?: boolean }): Promise<SlotHints & { meta?: any }> {
+  const baseline = extractSlots(prompt);
+  const disable = opts?.disableLLM || process.env.RUNREQ_NO_LLM_SLOTS === '1' || process.env.TENZO_DISABLE_LLM_SLOTS === '1';
+  if (disable) return baseline;
+  try {
+    const { fillSlotsWithLLM } = await import('./llm/slotFiller');
+    const llm = await fillSlotsWithLLM(prompt, baseline);
+    if (!llm) return baseline;
+    const merged: SlotHints = { ...baseline } as any;
+    const conflicts: string[] = [];
+    // Prefer LLM for metric/dateIntent when provided
+    if (llm.metric) (merged as any).metric = llm.metric;
+    if (llm.dateIntent) (merged as any).dateIntent = llm.dateIntent as any;
+    // Merge groupKeys as a union
+    if (Array.isArray(llm.groupKeys) && llm.groupKeys.length) {
+      const base = Array.isArray(merged.groupKeys) ? merged.groupKeys : [];
+      const set = new Set<string>([...base, ...llm.groupKeys]);
+      merged.groupKeys = Array.from(set);
+    }
+    // Prefer LLM for locationNames to avoid deterministic mis-parsing (e.g., "last 3 months")
+    if (Array.isArray(llm.locationNames) && llm.locationNames.length) {
+      merged.locationNames = llm.locationNames;
+    }
+    // Merge revenueOptions with LLM taking precedence per key
+    if (llm.revenueOptions) {
+      merged.revenueOptions = { ...(merged.revenueOptions || {}), ...llm.revenueOptions } as any;
+    }
+    // Track conflicts (best-effort)
+    if (baseline.metric && llm.metric && baseline.metric !== llm.metric) conflicts.push('metric');
+    if (baseline.dateIntent && llm.dateIntent && baseline.dateIntent !== llm.dateIntent) conflicts.push('dateIntent');
+    if ((llm as any).topN && !(merged as any).topN) (merged as any).topN = (llm as any).topN;
+    // No storage for targetDimension in SlotHints; keep in meta
+    const needsClarification = Boolean(llm.needsClarification) || conflicts.length > 0;
+    const meta = { source: 'merged', llmConfidence: llm.confidence ?? 0.0, conflicts, targetDimension: llm.targetDimension, clarification: llm.clarification };
+    return { ...merged, meta, confidence: merged.confidence, missing: merged.missing };
+  } catch {
+    return baseline;
+  }
 }
 
 

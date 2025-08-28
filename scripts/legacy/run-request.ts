@@ -11,14 +11,26 @@
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
-// Prefer .env.local, then fallback to .env
+// Prefer .env.local, then fallback to .env. Suppress dotenv banners.
+(process.env as any).DOTENV_CONFIG_SILENT = 'true';
+(process.env as any).DOTENV_SILENT = 'true';
+{
+  const __log = console.log; const __warn = console.warn;
+  try {
+    (console as any).log = () => {};
+    (console as any).warn = () => {};
 dotenv.config({ path: '.env.local' });
 dotenv.config();
+  } finally {
+    console.log = __log; console.warn = __warn;
+  }
+}
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { tools, getToolDescriptions, getToolUsagePatterns, getToolRelationships } from './toolRegistry';
-import { extractSlots } from './slotExtractor';
+import { extractSlots, extractSlotsWithLLM } from './slotExtractor';
 import { validateAndNormalizePlan } from './planValidator';
+import { resolveDateIntent } from './dateResolver';
 
 type RequestStatus = 'queued' | 'running' | 'pending_input' | 'done' | 'failed' | 'cancelled';
 type StepType = 'plan' | 'tool_call' | 'result' | 'clarification' | 'error';
@@ -283,6 +295,85 @@ type ToolResult = { name: string; output: unknown };
 
 
 
+// Deterministic micro-composer: map slots → fetch → aggregate → join → present
+function composePlanFromSlots(hints: any, merchantId: string): Plan {
+  const metric = hints.metric || 'revenue';
+  // Compute dates from intent (fallback: last 60 days)
+  const now = new Date();
+  const resolved = resolveDateIntent(hints.dateIntent, now);
+  const end = resolved?.end || new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10);
+  const start = resolved?.start || (() => {
+    const d = new Date(end + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - 60);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  const originalPrompt: string = String(hints?.originalPrompt || '');
+  const topMatch = originalPrompt.match(/\btop\s*(\d{1,2})\b/i);
+  const requestedTopN: number | undefined = hints.topN || (topMatch ? parseInt(topMatch[1], 10) : undefined);
+  const wantsProduct: boolean = (hints?.meta?.targetDimension === 'product') || /\b(items?|products?|menu\s*items?)\b/i.test(originalPrompt);
+
+  // Branch: Top-N product analysis → product item fetch → sum by item → topN → present
+  if (wantsProduct || (requestedTopN && requestedTopN > 0)) {
+    const steps: PlanStep[] = [];
+    steps.push({ tool: 'tenzo.fetchSalesProductItem', params: { merchantId, startDate: start, endDate: end } });
+    const sumParams: any = { rows: [], keySelector: 'menuitem' };
+    if (metric === 'revenue' && hints.revenueOptions) sumParams.revenueOptions = hints.revenueOptions;
+    steps.push({ tool: 'aggregate.sumRevenueByKey', params: sumParams });
+    steps.push({ tool: 'aggregate.topN', params: { entries: {}, limit: Math.max(1, Math.min(50, requestedTopN || 5)) } });
+    steps.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: originalPrompt } });
+    return {
+      version: '1.0',
+      intent: `top_${requestedTopN || 5}_${metric}_items`,
+      steps,
+      explanation: `Top ${requestedTopN || 5} items by ${metric} from ${start} to ${end}`,
+      data_scope: { dates: { start, end }, entities: [merchantId] },
+      metrics: [metric],
+    };
+  }
+
+  // Determine temporal granularity
+  const gk: string[] = Array.isArray(hints.groupKeys) ? [...hints.groupKeys] : [];
+  const wantsWeek = gk.includes('week');
+  const wantsMonth = gk.includes('month');
+  const wantsDate = gk.includes('date') || gk.includes('date_of_business');
+  const groupBy = wantsMonth ? 'month' : wantsWeek ? 'week' : wantsDate ? 'date' : 'date';
+  // Ensure temporal key is first
+  const nonTemporal = gk.filter((k: string) => !['date','week','month','date_of_business'].includes(String(k)));
+  const groupKeys = [groupBy, ...nonTemporal.filter((v, i, a) => a.indexOf(v) === i)];
+
+  // Preferred fetch for location breakdowns: per-location
+  const fetchTool = 'tenzo.fetchRevenueCentersPerLocation';
+  const steps: PlanStep[] = [];
+  const fetchParams: any = { merchantId, startDate: start, endDate: end };
+  if (Array.isArray(hints.locationIds) && hints.locationIds.length) fetchParams.locationIds = hints.locationIds;
+  if (hints.revenueOptions) fetchParams.revenueOptions = hints.revenueOptions;
+  steps.push({ tool: fetchTool, params: fetchParams });
+
+  // Aggregate by temporal + dimension(s)
+  const aggParams: any = { metric, groupBy, groupKeys };
+  if (hints.revenueOptions && metric === 'revenue') aggParams.revenueOptions = hints.revenueOptions;
+  steps.push({ tool: 'aggregate.byDate', params: aggParams });
+
+  // Fetch locations and join names for nicer output if location_id present
+  if (groupKeys.includes('location_id')) {
+    steps.push({ tool: 'tenzo.fetchLocations', params: { merchantId } });
+    steps.push({ tool: 'aggregate.joinLocationNames', params: { rows: [], locations: [] } });
+  }
+
+  // Final composition/presenter
+  steps.push({ tool: 'aggregate.composeAnswer', params: { results: [], prompt: String(hints?.originalPrompt || '') } });
+
+  return {
+    version: '1.0',
+    intent: `analyze_${metric}`,
+    steps,
+    explanation: `Deterministic plan from slots: ${metric} grouped by ${groupKeys.join(', ')} from ${start} to ${end}`,
+    data_scope: { dates: { start, end }, entities: [merchantId] },
+    metrics: [metric],
+  };
+}
+
 function tryAutoWireParam(
   paramName: string,
   expectedKind: 'array' | 'object',
@@ -535,6 +626,7 @@ async function main() {
 
   // JSONL event mode (for REPL consumption)
   const jsonl = (args['output'] || '').toLowerCase() === 'jsonl';
+  // When in JSONL mode, only emit JSONL lines; suppress human logs below
   const emit = (type: string, payload: Record<string, unknown> = {}) => {
     if (!jsonl) return;
     try {
@@ -545,7 +637,7 @@ async function main() {
   };
 
   try {
-    console.log('PHASE: planning');
+    if (!jsonl) console.log('PHASE: planning');
     // Clarification resume path
     let resumingExisting = false;
     let currentRequestId: string | null = null;
@@ -643,7 +735,7 @@ async function main() {
 
     const existing = await findActiveRequest(supabase, merchantId);
     if (!resumingExisting && existing) {
-      console.log(`Found existing active request ${existing.id} for merchant ${merchantId}. Cancelling it...`);
+      if (!jsonl) console.log(`Found existing active request ${existing.id} for merchant ${merchantId}. Cancelling it...`);
       await cancelRequest(supabase, existing.id);
     }
     // Maintain request id across clarification resumes
@@ -657,14 +749,16 @@ async function main() {
       const created = await insertRequest(supabase, merchantId, prompt);
       id = created.id;
       reqId = id;
-    console.log(`Request created: ${id} (merchant: ${merchantId})`);
+    if (!jsonl) console.log(`Request created: ${id} (merchant: ${merchantId})`);
     await updateStatus(supabase, id, 'running');
       emit('request_created', { requestId: id, merchantId });
       emit('status', { requestId: id, value: 'running' });
     }
 
     // PLAN
-    const hints = (args as any).__cachedHints ? { ...(args as any).__cachedHints } : extractSlots(prompt);
+    const useNoLlmSlots = (args['no-llm-slots'] || 'false').toLowerCase() === 'true' || process.env.TENZO_DISABLE_LLM_SLOTS === '1';
+    const base = (args as any).__cachedHints ? { ...(args as any).__cachedHints } : extractSlots(prompt);
+    const hints = useNoLlmSlots ? base : await extractSlotsWithLLM(prompt);
     // Merge merchant-scoped session defaults if present
     try {
       const sess = loadSession();
@@ -721,6 +815,7 @@ async function main() {
     
     // Show parsed results and ask for human confirmation
     const humanReadable = generateHumanReadableInterpretation(hints, prompt);
+    if (!jsonl) {
     console.log('\n🤖 I parsed from your request:');
     console.log(`  📝 Interpretation: "${humanReadable}"`);
     console.log(`  📊 Metric: ${hints.metric || 'Not specified'}`);
@@ -728,6 +823,7 @@ async function main() {
     console.log(`  🏪 Locations: ${hints.locationNames?.length ? hints.locationNames.join(', ') : 'Not specified'}`);
     console.log(`  🔢 Grouping: ${hints.groupKeys?.length ? hints.groupKeys.join(', ') : 'Not specified'}`);
     console.log(`  💰 Revenue Options: ${hints.revenueOptions ? JSON.stringify(hints.revenueOptions) : 'Use defaults'}`);
+    }
     emit('interpretation', { requestId: reqId, hints });
     
     // Calculate confidence scores for each parsed element
@@ -742,20 +838,23 @@ async function main() {
     const overallConfidence = Object.values(confidenceScores).reduce((a, b) => a + b, 0) / Object.keys(confidenceScores).length;
     
     const slotSummary = `metric=${hints.metric || 'n/a'}; date=${hints.dateIntent || 'n/a'}; grouping=${Array.isArray(hints.groupKeys) && hints.groupKeys.length ? hints.groupKeys.join(',') : 'n/a'}; VAT=${(hints.revenueOptions && (hints.revenueOptions as any).includeVAT !== undefined) ? ((hints.revenueOptions as any).includeVAT ? 'include' : 'exclude') : 'n/a'}`;
+    if (!jsonl) {
     console.log(`\n📊 Overall Confidence: ${Math.round(overallConfidence * 100)}%`);
     Object.entries(confidenceScores).forEach(([key, score]) => {
       const emoji = score > 0.7 ? '✅' : score > 0.4 ? '⚠️' : '❌';
       const reason = getConfidenceReason(key, score, hints);
-      let detail = '';
-      if (key === 'metric' && hints.metric) detail = `: ${hints.metric}`;
-      if (key === 'dateIntent' && hints.dateIntent) detail = `: ${hints.dateIntent}`;
-      if (key === 'grouping' && Array.isArray(hints.groupKeys) && hints.groupKeys.length) detail = `: ${hints.groupKeys.join(',')}`;
-      if (key === 'revenueOptions' && hints.revenueOptions && (hints.revenueOptions as any).includeVAT !== undefined) detail = `: VAT ${(hints.revenueOptions as any).includeVAT ? 'include' : 'exclude'}`;
-      console.log(`  ${emoji} ${key}: ${Math.round(score * 100)}% - ${reason}${detail}`);
-    });
+        let detail = '';
+        if (key === 'metric' && hints.metric) detail = `: ${hints.metric}`;
+        if (key === 'dateIntent' && hints.dateIntent) detail = `: ${hints.dateIntent}`;
+        if (key === 'grouping' && Array.isArray(hints.groupKeys) && hints.groupKeys.length) detail = `: ${hints.groupKeys.join(',')}`;
+        if (key === 'revenueOptions' && hints.revenueOptions && (hints.revenueOptions as any).includeVAT !== undefined) detail = `: VAT ${(hints.revenueOptions as any).includeVAT ? 'include' : 'exclude'}`;
+        console.log(`  ${emoji} ${key}: ${Math.round(score * 100)}% - ${reason}${detail}`);
+      });
+    }
     
     // Ask for human confirmation or trigger clarification if confidence is low
-    if (!args['answer'] && !args['id']) {
+    const autoProceed = (args['auto-proceed'] || 'false').toLowerCase() === 'true';
+    if (!args['answer'] && !args['id'] && !autoProceed) {
       // Date ambiguity: "last year" could mean rolling 12 months vs last calendar year
       const ambiguousLastYear = /\blast\s+year\b/i.test(prompt);
       if (ambiguousLastYear) {
@@ -764,9 +863,11 @@ async function main() {
           { id: 'date:lastcalendaryear', label: 'Last calendar year' }
         ];
         await addStep(supabase, id, 'result', { type: 'input_request', input: { key: 'date_range', options } });
-        const msg = `Clarification needed. Options:\n${options.map((o, i) => `  ${i + 1}. ${o.label}`).join('\n')}\nReply: tenzo answer ${id} --answer "<your choice>"`;
-        console.log(msg);
-        console.log('STATUS: pending_input');
+        if (!jsonl) {
+          const msg = `Clarification needed. Options:\n${options.map((o, i) => `  ${i + 1}. ${o.label}`).join('\n')}\nReply: tenzo answer ${id} --answer "<your choice>"`;
+          console.log(msg);
+          console.log('STATUS: pending_input');
+        }
         await updateStatus(supabase, id, 'running');
         emit('input_request', { requestId: id, key: 'date_range', options });
         emit('status', { requestId: id, value: 'pending_input' });
@@ -793,11 +894,13 @@ async function main() {
           options.push({ id: 'rev:exclude_vat', label: 'Exclude VAT' }, { id: 'rev:include_vat', label: 'Include VAT' });
         }
         if (options.length === 0) {
-          console.log('\n❓ I have what I need to answer your question. Are you happy for me to proceed?');
+          if (!jsonl) {
+            console.log('\n❓ I have what I need to answer your question. Are you happy for me to proceed?');
+            console.log('Reply to proceed: tenzo answer ' + id + ' --answer "proceed"');
+            console.log('STATUS: pending_input');
+          }
           // Store unified input_request for approval
           await addStep(supabase, id, 'result', { type: 'input_request', input: { key: 'approval', options: [{ id: 'proceed', label: 'Proceed' }] } });
-          console.log('Reply to proceed: tenzo answer ' + id + ' --answer "proceed"');
-          console.log('STATUS: pending_input');
           await updateStatus(supabase, id, 'running');
           emit('input_request', { requestId: id, key: 'approval', options: [{ id: 'proceed', label: 'Proceed' }] });
           emit('status', { requestId: id, value: 'pending_input' });
@@ -821,18 +924,22 @@ async function main() {
           sess.defaults[merchantId] = nextDef;
           saveSession(sess);
         } catch {}
-        const msg = `Clarification needed. Options:\n${options.map((o, i) => `  ${i + 1}. ${o.label}`).join('\n')}\nReply: tenzo answer ${id} --answer "<your choice>"`;
-        console.log(msg);
-        console.log('STATUS: pending_input');
+        if (!jsonl) {
+          const msg = `Clarification needed. Options:\n${options.map((o, i) => `  ${i + 1}. ${o.label}`).join('\n')}\nReply: tenzo answer ${id} --answer "<your choice>"`;
+          console.log(msg);
+          console.log('STATUS: pending_input');
+        }
         await updateStatus(supabase, id, 'running');
         emit('input_request', { requestId: id, key: 'plan_preferences', options });
         emit('status', { requestId: id, value: 'pending_input' });
         process.exit(0);
       } else {
         // Require explicit proceed approval
-        console.log('\n❓ Does this interpretation look correct?');
-        console.log('Reply to proceed: tenzo answer ' + id + ' --answer "proceed"');
-        console.log('STATUS: pending_input');
+        if (!jsonl) {
+          console.log('\n❓ Does this interpretation look correct?');
+          console.log('Reply to proceed: tenzo answer ' + id + ' --answer "proceed"');
+          console.log('STATUS: pending_input');
+        }
         await addStep(supabase, id, 'result', { type: 'approval', message: 'awaiting proceed' });
         await updateStatus(supabase, id, 'running');
         emit('input_request', { requestId: id, key: 'approval', options: [{ id: 'proceed', label: 'Proceed' }] });
@@ -846,7 +953,8 @@ async function main() {
       // fall through to execution
     }
     
-    let plan: Plan = await callOpenAIForPlan(prompt, merchantId);
+    const useLlmPlanner = (args['llm-planner'] || 'false').toLowerCase() === 'true';
+    let plan: Plan = useLlmPlanner ? await callOpenAIForPlan(prompt, merchantId) : composePlanFromSlots({ ...hints, originalPrompt: prompt }, merchantId);
     plan = PlanSchema.parse(plan);
     // Deterministic pre-validation/normalization
     const validated = validateAndNormalizePlan(plan, hints);
@@ -867,7 +975,7 @@ async function main() {
       const top = plan.steps.find((s) => s.tool === 'aggregate.topN')?.params as any;
       const topLbl = top?.limit ? ` top ${top.limit}` : '';
       const oneLine = [fetchLabel, dateLbl, gkeys, topLbl].filter(Boolean).join(' | ');
-      if (oneLine) console.log(`Executing: ${oneLine}`);
+      if (!jsonl && oneLine) console.log(`Executing: ${oneLine}`);
       emit('executing_summary', { requestId: reqId, fetchTool: fetchLabel, dateRange: { start: p.startDate, end: p.endDate }, groupKeys: grouping?.groupKeys, topN: top?.limit });
     } catch {}
     const verbose = (args['verbose'] || 'false').toLowerCase() === 'true';
@@ -889,7 +997,7 @@ async function main() {
       await updateStatus(supabase, id, 'done', 'Dry-run: plan created (see above).');
       process.exit(0);
     }
-    console.log('Plan created. Executing steps...');
+    if (!jsonl) console.log('Plan created. Executing steps...');
 
     const results: ToolResult[] = [];
     for (let i = 0; i < plan.steps.length; i++) {
@@ -897,13 +1005,13 @@ async function main() {
       await addStep(supabase, id, 'tool_call', { tool: step.tool, params: step.params });
       // Phase markers for CLI progress (standard mode)
       if (step.tool.startsWith('tenzo.fetch')) {
-        console.log('PHASE: fetching');
+        if (!jsonl) console.log('PHASE: fetching');
         emit('phase', { requestId: reqId, value: 'fetching' });
       } else if (step.tool === 'aggregate.composeAnswer') {
-        console.log('PHASE: composing');
+        if (!jsonl) console.log('PHASE: composing');
         emit('phase', { requestId: reqId, value: 'composing' });
       } else {
-        console.log('PHASE: analyzing');
+        if (!jsonl) console.log('PHASE: analyzing');
         emit('phase', { requestId: reqId, value: 'analyzing' });
       }
       
@@ -955,9 +1063,11 @@ async function main() {
     const finalAnswer: string = (composeStep.output as any).answer;
     
     await updateStatus(supabase, id, 'done', finalAnswer);
+    if (!jsonl) {
     console.log('Final answer:');
     console.log(finalAnswer);
     console.log('STATUS: done');
+    }
     emit('final_answer', { requestId: id, answer: finalAnswer });
     emit('status', { requestId: id, value: 'done' });
     process.exit(0);

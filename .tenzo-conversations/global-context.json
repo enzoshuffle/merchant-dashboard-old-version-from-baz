@@ -1,0 +1,103 @@
+[
+  {
+    "timestamp": "2025-08-26T15:49:00.138Z",
+    "merchantId": "merch123",
+    "prompt": "revenue last week",
+    "query": {
+      "intent": "revenue analysis",
+      "timeRange": "last week",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchRevenueCenters",
+        "aggregate.byDate",
+        "aggregate.detectTrends"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": [
+        "Count: 4",
+        "Peak: $23023.50"
+      ]
+    },
+    "tags": [
+      "revenue"
+    ]
+  },
+  {
+    "timestamp": "2025-08-26T15:49:26.684Z",
+    "merchantId": "merch123",
+    "prompt": "What caused the spike on August 23?",
+    "query": {
+      "intent": "general analysis",
+      "timeRange": "August 2025",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchTickets",
+        "aggregate.detectTrends"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": []
+    },
+    "tags": [
+      "spike"
+    ]
+  },
+  {
+    "timestamp": "2025-08-26T15:49:57.626Z",
+    "merchantId": "merch123",
+    "prompt": "Compare this to the previous week",
+    "query": {
+      "intent": "comparison analysis",
+      "timeRange": "recent period",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchTickets",
+        "aggregate.comparePeriods"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": []
+    },
+    "tags": []
+  },
+  {
+    "timestamp": "2025-08-26T15:52:44.118Z",
+    "merchantId": "merch123",
+    "prompt": "revenue today",
+    "query": {
+      "intent": "revenue analysis",
+      "timeRange": "today",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchSalesDay",
+        "aggregate.byDate"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": [
+        "Count: 4",
+        "Peak: $1792.25"
+      ]
+    },
+    "tags": [
+      "revenue"
+    ]
+  }
+]

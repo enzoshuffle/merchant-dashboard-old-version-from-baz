@@ -236,15 +236,15 @@
   "defaults": {
     "merchantaq9b4o": {
       "metric": "revenue",
-      "dateIntent": "last3months",
+      "dateIntent": "yesterday",
       "groupKeys": [
         "date",
-        "location_id",
-        "week"
+        "location_id"
       ],
       "revenueOptions": {
         "includeVAT": true
-      }
+      },
+      "topN": 5
     }
   }
 }

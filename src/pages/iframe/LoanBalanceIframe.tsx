@@ -16,7 +16,14 @@ interface MerchantMatch {
 }
 
 export const LoanBalanceIframe: React.FC = () => {
+  console.log('🔍 [LOAN-BALANCE] Component mounted');
+  console.log('🔍 [LOAN-BALANCE] URL:', window.location.href);
+  console.log('🔍 [LOAN-BALANCE] User Agent:', navigator.userAgent);
+  console.log('🔍 [LOAN-BALANCE] Referrer:', document.referrer);
+  
   const { merchantCode } = useParams<{ merchantCode: string }>();
+  console.log('🔍 [LOAN-BALANCE] Merchant Code from params:', merchantCode);
+  
   const [companyName, setCompanyName] = useState<string | null>(null);
   const [merchantMatches, setMerchantMatches] = useState<MerchantMatch[]>([]);
   const [selectedMerchant, setSelectedMerchant] = useState<MerchantMatch | null>(null);
@@ -27,13 +34,20 @@ export const LoanBalanceIframe: React.FC = () => {
   
   // Container dimension detection
   const { width, height } = useContainerDimensions(400, 400);
+  console.log('🔍 [LOAN-BALANCE] Container dimensions:', { width, height });
 
   // Get company name from Softr context
   useEffect(() => {
+    console.log('🔍 [LOAN-BALANCE] Attempting to detect company name...');
+    console.log('🔍 [LOAN-BALANCE] window.logged_in_user:', window.logged_in_user);
+    
     const name = getCompanyNameFromSoftr();
+    console.log('🔍 [LOAN-BALANCE] Detected company name:', name);
+    
     if (name) {
       setCompanyName(name);
     } else {
+      console.warn('⚠️ [LOAN-BALANCE] No company name detected');
       setError('Unable to detect company name from Softr context');
       setLoading(false);
     }
@@ -44,39 +58,49 @@ export const LoanBalanceIframe: React.FC = () => {
     if (!companyName) return;
 
     const lookupMerchant = async () => {
+      console.log('🔍 [LOAN-BALANCE] Looking up merchant for company:', companyName);
+      
       try {
         const { matches, error: lookupError } = await lookupMerchantByCompany(companyName);
+        console.log('🔍 [LOAN-BALANCE] Merchant lookup result:', { matches, error: lookupError });
         
         if (lookupError) {
+          console.error('❌ [LOAN-BALANCE] Merchant lookup error:', lookupError);
           setError(lookupError);
           setLoading(false);
           return;
         }
 
         if (matches.length === 0) {
+          console.warn('⚠️ [LOAN-BALANCE] No merchants found for company:', companyName);
           setError(`No data available for company: ${companyName}`);
           setLoading(false);
           return;
         }
 
+        console.log('🔍 [LOAN-BALANCE] Found merchants:', matches);
         setMerchantMatches(matches);
         
         // Auto-select first merchant if only one match
         if (matches.length === 1) {
+          console.log('🔍 [LOAN-BALANCE] Auto-selecting single merchant:', matches[0]);
           setSelectedMerchant(matches[0]);
         } else if (merchantCode && merchantCode !== 'auto') {
           // Try to find merchant by code
           const match = matches.find(m => m.merchantCode === merchantCode);
           if (match) {
+            console.log('🔍 [LOAN-BALANCE] Selected merchant by code:', match);
             setSelectedMerchant(match);
           } else {
+            console.log('🔍 [LOAN-BALANCE] Merchant code not found, using first:', matches[0]);
             setSelectedMerchant(matches[0]); // Fallback to first
           }
         } else {
+          console.log('🔍 [LOAN-BALANCE] Using first merchant as default:', matches[0]);
           setSelectedMerchant(matches[0]); // Default to first
         }
       } catch (error) {
-        console.error('Error looking up merchant:', error);
+        console.error('❌ [LOAN-BALANCE] Error looking up merchant:', error);
         setError('Failed to lookup merchant data');
         setLoading(false);
       }

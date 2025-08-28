@@ -4,6 +4,11 @@ import { LoanBalanceIframe } from './LoanBalanceIframe';
 
 // Main iframe router component
 export const IframeRouter: React.FC = () => {
+  console.log('🔍 [IFRAME] IframeRouter mounted');
+  console.log('🔍 [IFRAME] Current pathname:', window.location.pathname);
+  console.log('🔍 [IFRAME] Current search:', window.location.search);
+  console.log('🔍 [IFRAME] Current hash:', window.location.hash);
+  
   return (
     <Routes>
       <Route path="/loan-balance/:merchantCode" element={<LoanBalanceIframe />} />

@@ -338,7 +338,10 @@ const tools: Record<string, Tool> = {
       '{ merchantId: "merchant123", startDate: "2025-08-07", endDate: "2025-08-14" }',
       '{ merchantId: "merchant123", startDate: "2025-08-01", endDate: "2025-08-31" }'
     ],
-    paramMappingHints: { locationIds: 'resolvedLocationIds' }
+    paramMappingHints: { locationIds: 'resolvedLocationIds' },
+    tags: ['tickets', 'volume', 'trends', 'temporal'],
+    inputKinds: ['dateRange', 'merchantId', 'locationIds'],
+    preferredFor: { ticketAnalysis: true, volumeTrends: true, temporalComparison: true }
   },
 
   'tenzo.fetchSalesProductItem': {
@@ -379,7 +382,10 @@ const tools: Record<string, Tool> = {
       const count = Array.isArray(output.rows) ? output.rows.length : 0;
       return [`📥 Data Source: Fetched ${count} records from tenzo.fetchSalesProductItem.`];
     },
-    paramMappingHints: {}
+    paramMappingHints: {},
+    tags: ['product', 'sales', 'performance', 'analysis'],
+    inputKinds: ['dateRange', 'merchantId', 'productCategory'],
+    preferredFor: { productAnalysis: true, topNProducts: true, categoryPerformance: true }
   },
 
   'tenzo.fetchTimeOfDay': {
@@ -404,10 +410,13 @@ const tools: Record<string, Tool> = {
         whenToUse: 'When user asks about hourly performance or peak hours'
       }
     ],
-    relatedTools: ['aggregate.peakHoursAnalysis', 'aggregate.composeAnswer'],
+    relatedTools: ['aggregate.breakdownBy', 'aggregate.composeAnswer'],
     examples: [
       '{ merchantId: "merchant123", date: "2025-08-14" }'
-    ]
+    ],
+    tags: ['time', 'hourly', 'peakHours', 'operational'],
+    inputKinds: ['singleDate', 'merchantId'],
+    preferredFor: { hourlyAnalysis: true, peakHours: true, operationalPlanning: true }
   },
 
   'tenzo.fetchLocations': {
@@ -432,10 +441,13 @@ const tools: Record<string, Tool> = {
         whenToUse: 'When user asks about locations or location performance'
       }
     ],
-    relatedTools: ['aggregate.locationPerformance', 'aggregate.composeAnswer'],
+    relatedTools: ['aggregate.breakdownBy', 'aggregate.composeAnswer'],
     examples: [
       '{ merchantId: "merchant123" }'
-    ]
+    ],
+    tags: ['location', 'discovery', 'reference', 'metadata'],
+    inputKinds: ['merchantId'],
+    preferredFor: { locationDiscovery: true, locationReference: true, locationBreakdown: true }
   },
 
   'tenzo.fetchAreas': {
@@ -460,7 +472,7 @@ const tools: Record<string, Tool> = {
         whenToUse: 'When user asks about areas or area performance'
       }
     ],
-    relatedTools: ['aggregate.areaPerformance', 'aggregate.composeAnswer'],
+    relatedTools: ['aggregate.breakdownBy', 'aggregate.composeAnswer'],
     examples: [
       '{ merchantId: "merchant123" }'
     ]
@@ -493,7 +505,7 @@ const tools: Record<string, Tool> = {
         whenToUse: 'When user asks about order types or delivery patterns'
       }
     ],
-    relatedTools: ['aggregate.orderTypeAnalysis', 'aggregate.composeAnswer'],
+    relatedTools: ['aggregate.breakdownBy', 'aggregate.composeAnswer'],
     examples: [
       '{ merchantId: "merchant123", startDate: "2025-08-07", endDate: "2025-08-14" }'
     ]
@@ -581,7 +593,11 @@ const tools: Record<string, Tool> = {
     present: (output) => {
       const count = Array.isArray(output.rows) ? output.rows.length : 0;
       return [`📥 Data Source: Fetched ${count} records from per-location revenue_center queries.`];
-    }
+    },
+    tags: ['location', 'revenue', 'breakdown', 'perLocation', 'dataFetch'],
+    inputKinds: ['dateRange', 'merchantId'],
+    preferredFor: { locationBreakdown: true, perLocationAnalysis: true, revenueByLocation: true },
+    paramMappingHints: { rows: 'rows' }
   },
 
   'tenzo.fetchSalesDay': {
@@ -1109,76 +1125,22 @@ const tools: Record<string, Tool> = {
       return { aggregated, metric, groupBy: primaryTemporal, totalRows: data.length };
     },
     usagePatterns: [
-      'Use after fetching data to consolidate multiple rows per date',
-      'Use before trend analysis to get daily totals',
-      'Use when you need daily aggregated metrics'
+      'Use to consolidate multiple rows per date into daily totals',
+      'Use after fetching revenue center or sales day data',
+      'Use to group by date + additional dimensions like location_id'
     ],
     commonScenarios: [
-      {
-        description: 'Daily revenue consolidation',
-        params: { data: [], metric: 'revenue', groupBy: 'date' },
-        whenToUse: 'After fetchRevenueCenters, before detectTrends'
-      }
+      { description: 'Daily revenue totals', params: { data: [], metric: 'revenue' }, whenToUse: 'After fetching revenue data' },
+      { description: 'Daily tickets by location', params: { data: [], groupKeys: ['date', 'location_id'], metric: 'tickets' }, whenToUse: 'When grouping includes location_id' }
     ],
-    relatedTools: ['tenzo.fetchRevenueCenters', 'aggregate.detectTrends'],
+    relatedTools: ['tenzo.fetchRevenueCentersPerLocation','tenzo.fetchSalesDay','aggregate.joinLocationNames'],
     examples: [
-      '{ data: [], metric: "revenue", groupBy: "date" }'
+      '{ data: [], metric: "revenue", groupKeys: ["date", "location_id"] }'
     ],
-    present: (output) => {
-      const total = Number(output.totalRows ?? 0);
-      const rows = Array.isArray(output.aggregated) ? output.aggregated : [];
-      const periods = rows.length;
-      
-      // Determine grouping type
-      let groupingType = 'daily';
-      if (rows.length > 0) {
-        if (rows[0].month) groupingType = 'monthly';
-        else if (rows[0].week) groupingType = 'weekly';
-      }
-      
-      // Count unique groups beyond date by (location_id, revenue_center)
-      const groupSet = new Set<string>();
-      rows.forEach((r: any) => {
-        const tag = JSON.stringify({ loc: r.location_id ?? null, rc: r.revenue_center ?? null });
-        groupSet.add(tag);
-      });
-      const groups = groupSet.size;
-      const suffix = groups > 1 ? ` across ${groups} groups` : '';
-      
-      const lines: string[] = [`📊 Data Summary: Analyzed ${total} rows, consolidated into ${periods} ${groupingType} totals${suffix}.`];
-      
-      // If revenue metric present, compute a total revenue line
-      const isRevenue = String(output.metric || '').toLowerCase() === 'revenue';
-      if (isRevenue && rows.length > 0) {
-        const sum = rows.reduce((acc: number, r: any) => acc + Number(r.revenue || 0), 0);
-        const symbol = '£';
-        
-        if (rows.length === 1) {
-          const period = rows[0].month || rows[0].week || rows[0].date || '';
-          lines.push(`Total revenue${period ? ` (${period})` : ''}: ${symbol}${sum.toFixed(2)}`);
-        } else {
-          lines.push(`Total revenue: ${symbol}${sum.toFixed(2)}`);
-          
-          // Show breakdown for monthly/weekly grouping
-          if (groupingType === 'monthly' && rows.length <= 12) {
-            lines.push('📅 Monthly breakdown:');
-            rows.forEach((r: any) => {
-              const month = r.month || '';
-              const revenue = Number(r.revenue || 0);
-              lines.push(`  ${month}: ${symbol}${revenue.toFixed(2)}`);
-            });
-          } else if (groupingType === 'weekly' && rows.length <= 26) {
-            lines.push('📅 Weekly breakdown:');
-            rows.forEach((r: any) => {
-              const week = r.week || '';
-              const revenue = Number(r.revenue || 0);
-              lines.push(`  ${week}: ${symbol}${revenue.toFixed(2)}`);
-            });
-          }
-        }
-      }
-      return lines;
-    }
+    paramMappingHints: { data: 'rows' },
+    tags: ['aggregation', 'grouping', 'temporal', 'revenue', 'tickets'],
+    inputKinds: ['dataArray', 'groupKeys', 'metric'],
+    preferredFor: { dataAggregation: true, temporalGrouping: true, revenueAnalysis: true }
   },
 
   'aggregate.breakdownBy': {
@@ -1264,7 +1226,10 @@ const tools: Record<string, Tool> = {
     commonScenarios: [{ description: 'Attach location names', params: { rows: [], locations: [] }, whenToUse: 'After byDate with location_id grouping' }],
     relatedTools: ['tenzo.fetchLocations','aggregate.byDate','aggregate.toTable'],
     examples: ['{ rows: [], locations: [] }'],
-    paramMappingHints: { rows: 'aggregated', locations: 'rows' }
+    paramMappingHints: { rows: 'aggregated', locations: 'rows' },
+    tags: ['location', 'enrichment', 'join', 'humanReadable'],
+    inputKinds: ['aggregatedRows', 'locationReference'],
+    preferredFor: { locationEnrichment: true, humanReadableOutput: true, locationBreakdown: true }
   },
 
   // Generic comparison across 2+ series; each series can be a precomputed total or raw rows
@@ -1736,7 +1701,10 @@ Object.assign(tools, {
       const t = String(output.table || '').trim();
       return t ? [t] : [];
     },
-    paramMappingHints: { topN: 'topN', breakdown: 'breakdown', rows: 'rows' }
+    paramMappingHints: { topN: 'topN', breakdown: 'breakdown', rows: 'rows' },
+    tags: ['presentation', 'table', 'formatting', 'output'],
+    inputKinds: ['aggregatedRows', 'columnSpec', 'formattingOptions'],
+    preferredFor: { tableOutput: true, humanReadable: true, finalPresentation: true }
   }
 });
 
@@ -1780,4 +1748,160 @@ export function getToolRelationships(): Array<{ name: string; relatedTools: stri
     name: tool.name,
     relatedTools: tool.relatedTools
   }));
+}
+
+// Tool Discovery Functions - Actually use the metadata!
+export function findToolsByTags(tags: string[]): Tool[] {
+  return Object.values(tools).filter(tool => 
+    Array.isArray(tool.tags) && 
+    tags.some(tag => tool.tags!.includes(tag))
+  );
+}
+
+export function findToolsByCapability(capability: string): Tool[] {
+  return Object.values(tools).filter(tool => 
+    tool.preferredFor && 
+    tool.preferredFor[capability] === true
+  );
+}
+
+export function findToolsForInput(inputType: string): Tool[] {
+  return Object.values(tools).filter(tool => 
+    Array.isArray(tool.inputKinds) && 
+    tool.inputKinds.includes(inputType)
+  );
+}
+
+export function findToolsForOutput(outputType: string): Tool[] {
+  // Look for tools that produce the expected output structure
+  return Object.values(tools).filter(tool => {
+    if (!tool.outputSchema) return false;
+    
+    // Check if output schema matches expected type
+    const schemaShape = (tool.outputSchema as any)._def?.shape || {};
+    const hasOutputType = Object.keys(schemaShape).some(key => 
+      key === outputType || key.includes(outputType)
+    );
+    
+    return hasOutputType;
+  });
+}
+
+// WORKFLOW DISCOVERY - Find complete tool chains!
+export function discoverWorkflow(requirements: {
+  intent: string;
+  dataType?: string;
+  outputFormat?: string;
+  needsEnrichment?: boolean;
+}): Array<{ tool: string; params: any; reason: string }> {
+  const workflow: Array<{ tool: string; params: any; reason: string }> = [];
+  
+  // Step 1: Find data fetching tools
+  if (requirements.intent.includes('location') || requirements.intent.includes('by location')) {
+    const locationTools = findToolsByTags(['location', 'locationBreakdown', 'perLocation']);
+    if (locationTools.length > 0) {
+      workflow.push({
+        tool: locationTools[0].name,
+        params: { merchantId: 'merchantId', startDate: 'startDate', endDate: 'endDate' },
+        reason: 'Location breakdown requires per-location data fetching'
+      });
+    }
+  } else {
+    // Default to general revenue data
+    const generalTools = findToolsByTags(['revenue', 'dataFetch']);
+    if (generalTools.length > 0) {
+      workflow.push({
+        tool: generalTools[0].name,
+        params: { merchantId: 'merchantId', startDate: 'startDate', endDate: 'endDate' },
+        reason: 'General revenue data fetching'
+      });
+    }
+  }
+  
+  // Step 2: Find aggregation tools
+  if (requirements.intent.includes('by date') || requirements.intent.includes('trend')) {
+    const aggregationTools = findToolsByTags(['aggregation', 'grouping', 'temporal']);
+    if (aggregationTools.length > 0) {
+      workflow.push({
+        tool: aggregationTools[0].name,
+        params: { data: [], metric: 'revenue', groupKeys: ['date'] },
+        reason: 'Temporal aggregation for date-based analysis'
+      });
+    }
+  } else if (requirements.intent.includes('by location')) {
+    const aggregationTools = findToolsByTags(['aggregation', 'grouping']);
+    if (aggregationTools.length > 0) {
+      workflow.push({
+        tool: aggregationTools[0].name,
+        params: { data: [], metric: 'revenue', groupKeys: ['date', 'location_id'] },
+        reason: 'Multi-dimensional aggregation for location breakdown'
+      });
+    }
+  }
+  
+  // Step 3: Find enrichment tools (if needed)
+  if (requirements.needsEnrichment || requirements.intent.includes('location')) {
+    const enrichmentTools = findToolsByTags(['location', 'enrichment', 'join']);
+    if (enrichmentTools.length > 0) {
+      workflow.push({
+        tool: enrichmentTools[0].name,
+        params: { rows: [], locations: [] },
+        reason: 'Enrich location data with human-readable names'
+      });
+    }
+  }
+  
+  // Step 4: Find presentation tools
+  const presentationTools = findToolsByTags(['presentation', 'table', 'output']);
+  if (presentationTools.length > 0) {
+    workflow.push({
+      tool: presentationTools[0].name,
+      params: { rows: [], columns: ['Date', 'Location', 'Revenue'] },
+      reason: 'Present results in readable table format'
+    });
+  }
+  
+  return workflow;
+}
+
+export function discoverToolsForWorkflow(requirements: {
+  tags?: string[];
+  capability?: string;
+  inputType?: string;
+  outputType?: string;
+}): Tool[] {
+  let candidates = Object.values(tools);
+  
+  if (requirements.tags && requirements.tags.length > 0) {
+    candidates = candidates.filter(tool => 
+      Array.isArray(tool.tags) && 
+      requirements.tags!.some(tag => tool.tags!.includes(tag))
+    );
+  }
+  
+  if (requirements.capability) {
+    candidates = candidates.filter(tool => 
+      tool.preferredFor && 
+      tool.preferredFor[requirements.capability!] === true
+    );
+  }
+  
+  if (requirements.inputType) {
+    candidates = candidates.filter(tool => 
+      Array.isArray(tool.inputKinds) && 
+      tool.inputKinds.includes(requirements.inputType!)
+    );
+  }
+  
+  if (requirements.outputType) {
+    candidates = candidates.filter(tool => {
+      if (!tool.outputSchema) return false;
+      const schemaShape = (tool.outputSchema as any)._def?.shape || {};
+      return Object.keys(schemaShape).some(key => 
+        key === requirements.outputType || key.includes(requirements.outputType!)
+      );
+    });
+  }
+  
+  return candidates;
 }
