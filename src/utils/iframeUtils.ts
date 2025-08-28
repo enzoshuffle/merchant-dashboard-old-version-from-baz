@@ -99,14 +99,28 @@ export const useIframeVisibility = (): boolean => {
 export const getCompanyNameFromSoftr = (): string | null => {
   console.log('🔍 [UTILS] Attempting to detect Softr context...');
   console.log('🔍 [UTILS] window object exists:', typeof window !== 'undefined');
-  console.log('🔍 [UTILS] window.logged_in_user:', window.logged_in_user);
+  console.log('🔍 [UTILS] window.logged_in_user:', (window as any).logged_in_user);
   console.log('🔍 [UTILS] window.parent:', window.parent);
   console.log('🔍 [UTILS] window.top:', window.top);
   console.log('🔍 [UTILS] document.referrer:', document.referrer);
   
+  // Check for other possible Softr context variables
+  console.log('🔍 [UTILS] window.softr_user:', (window as any).softr_user);
+  console.log('🔍 [UTILS] window.user:', (window as any).user);
+  console.log('🔍 [UTILS] window.currentUser:', (window as any).currentUser);
+  console.log('🔍 [UTILS] window.Softr:', (window as any).Softr);
+  
+  // Check for any global variables that might contain user data
+  const globalVars = Object.keys(window).filter(key => 
+    key.toLowerCase().includes('user') || 
+    key.toLowerCase().includes('softr') ||
+    key.toLowerCase().includes('company')
+  );
+  console.log('🔍 [UTILS] Global variables with user/softr/company:', globalVars);
+  
   // Check if we're in Softr context
-  if (typeof window !== 'undefined' && window.logged_in_user) {
-    const user = window.logged_in_user;
+  if (typeof window !== 'undefined' && (window as any).logged_in_user) {
+    const user = (window as any).logged_in_user;
     console.log('🔍 [UTILS] Found logged_in_user:', user);
     
     // Try to get company name first
@@ -127,7 +141,7 @@ export const getCompanyNameFromSoftr = (): string | null => {
   try {
     if (window.parent !== window) {
       console.log('🔍 [UTILS] In iframe, trying parent window...');
-      const parentUser = window.parent.logged_in_user;
+      const parentUser = (window.parent as any).logged_in_user;
       console.log('🔍 [UTILS] Parent window logged_in_user:', parentUser);
       
       if (parentUser && parentUser['Company Name']) {
@@ -151,9 +165,9 @@ export const getCompanyNameFromSoftr = (): string | null => {
     console.log('🔍 [UTILS] Referrer URL:', referrerUrl);
     console.log('🔍 [UTILS] Referrer hostname:', referrerUrl.hostname);
     
-    // For now, return a test company name to see if the flow works
-    console.log('🔍 [UTILS] Using fallback company name for testing');
-    return 'Test Company';
+    // Don't use fallback - we need to find the real Softr context
+    console.log('🔍 [UTILS] No fallback company name - need real Softr context');
+    return null;
   }
   
   console.log('🔍 [UTILS] No company name detected');
