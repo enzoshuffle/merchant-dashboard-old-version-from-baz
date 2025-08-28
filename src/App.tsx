@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import IframeRouter from "./pages/iframe";
+import { LoanBalanceIframe } from "./pages/iframe/LoanBalanceIframe";
 
 const queryClient = new QueryClient();
 
@@ -18,7 +19,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/iframe-test" element={<IframeRouter />} />
           <Route path="/iframe/*" element={<IframeRouter />} />
+          <Route path="/loan-balance" element={<LoanBalanceIframe />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
