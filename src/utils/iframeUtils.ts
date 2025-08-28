@@ -98,6 +98,23 @@ export const useIframeVisibility = (): boolean => {
  */
 export const getCompanyNameFromSoftr = (): string | null => {
   console.log('🔍 [UTILS] Attempting to detect Softr context...');
+  
+  // Set up postMessage listener for company name from Softr
+  if (typeof window !== 'undefined') {
+    window.addEventListener('message', (event) => {
+      console.log('🔍 [UTILS] Received postMessage:', event);
+      
+      // Only accept messages from Softr
+      if (event.origin.includes('softr.app')) {
+        if (event.data.type === 'COMPANY_NAME') {
+          console.log('🔍 [UTILS] Received company name via postMessage:', event.data.companyName);
+          // Store the company name for the component to use
+          (window as any).receivedCompanyName = event.data.companyName;
+        }
+      }
+    });
+  }
+  
   console.log('🔍 [UTILS] window object exists:', typeof window !== 'undefined');
   console.log('🔍 [UTILS] window.logged_in_user:', (window as any).logged_in_user);
   console.log('🔍 [UTILS] window.parent:', window.parent);
@@ -117,6 +134,45 @@ export const getCompanyNameFromSoftr = (): string | null => {
     key.toLowerCase().includes('company')
   );
   console.log('🔍 [UTILS] Global variables with user/softr/company:', globalVars);
+  
+  // Log ALL global variables to see what's actually available
+  console.log('🔍 [UTILS] ALL global variables:', Object.keys(window));
+  
+  // Check if we're in the same context as Softr
+  console.log('🔍 [UTILS] window.location.origin:', window.location.origin);
+  console.log('🔍 [UTILS] window.location.href:', window.location.href);
+  console.log('🔍 [UTILS] Are we in Softr context?', window.location.origin.includes('softr.app'));
+  
+  // Check if we received company name via postMessage
+  if ((window as any).receivedCompanyName) {
+    console.log('🔍 [UTILS] Company name received via postMessage:', (window as any).receivedCompanyName);
+    return (window as any).receivedCompanyName;
+  }
+  
+  // Try to access Softr context through different methods
+  try {
+    // Method 1: Check if we can access the Softr global object
+    if ((window as any).Softr || (window as any).softr) {
+      console.log('🔍 [UTILS] Found Softr global object:', (window as any).Softr || (window as any).softr);
+    }
+    
+    // Method 2: Check if we can access through window.parent in a different way
+    if (window.parent !== window) {
+      console.log('🔍 [UTILS] Trying to access parent window properties...');
+      const parentKeys = Object.keys(window.parent);
+      console.log('🔍 [UTILS] Parent window keys:', parentKeys);
+      
+      // Look for user-related keys in parent
+      const userKeys = parentKeys.filter(key => 
+        key.toLowerCase().includes('user') || 
+        key.toLowerCase().includes('softr') ||
+        key.toLowerCase().includes('company')
+      );
+      console.log('🔍 [UTILS] Parent window user keys:', userKeys);
+    }
+  } catch (error) {
+    console.log('🔍 [UTILS] Error accessing parent window:', error);
+  }
   
   // Check if we're in Softr context
   if (typeof window !== 'undefined' && (window as any).logged_in_user) {
