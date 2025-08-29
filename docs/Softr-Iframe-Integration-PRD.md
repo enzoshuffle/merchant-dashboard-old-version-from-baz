@@ -67,14 +67,14 @@ Each iframe component will be:
 
 ## Implementation Plan
 
-### Phase 1: Core Infrastructure (Week 1)
+### Phase 1: Core Infrastructure ✅ COMPLETED
 
-#### 1.1 Create Iframe Router
-- New route structure in `src/pages/`
-- URL parameter parsing and validation
-- Merchant lookup service
+#### 1.1 Create Iframe Router ✅ COMPLETED
+- ✅ New route structure in `src/pages/iframe/`
+- ✅ URL parameter parsing and validation
+- ✅ Basic routing for `/iframe/loan-balance/{merchant-code}`
 
-#### 1.2 Merchant Lookup Service
+#### 1.2 Merchant Lookup Service ✅ COMPLETED
 ```typescript
 interface MerchantLookupRequest {
   companyName: string;
@@ -89,69 +89,72 @@ interface MerchantLookupResult {
   error?: string;
 }
 ```
+- ✅ Service created in `src/services/merchantLookup.ts`
+- ✅ Company name to merchant mapping via `merchant_links.csv`
 
-#### 1.3 Base Iframe Layout Component
-- Responsive container with auto-dimension detection
-- Loading states
-- Error boundaries
-- Company name validation
+#### 1.3 Base Iframe Layout Component ✅ COMPLETED
+- ✅ Responsive container with auto-dimension detection using ResizeObserver
+- ✅ Loading states and error boundaries
+- ✅ Company name validation via postMessage from Softr
 
-#### 1.4 Multiple Merchant Handling
-- Detect when multiple merchants map to same company name
-- Display selection pill with merchant options
-- Reusable component for all iframe types
-- Default to first merchant if no selection made
+#### 1.4 Multiple Merchant Handling ✅ COMPLETED
+- ✅ Detect when multiple merchants map to same company name
+- ✅ Display selection pill with merchant options
+- ✅ Reusable component for merchant selection
+- ✅ Default to first merchant if no selection made
 
-### Phase 2: Component Extraction (Week 2)
+### Phase 2: Component Extraction (IN PROGRESS)
 
-#### 2.1 Loan Balance Iframe (Phase 1)
-- Replicate `LoanRemainingCard` as `LoanBalanceIframe`
-- Include loan amounts and remaining balances
-- Simple, focused component for proof of concept
+#### 2.1 Loan Balance Iframe ✅ COMPLETED
+- ✅ Replicated `LoanRemainingCard` as `LoanBalanceIframe`
+- ✅ Includes loan amounts and remaining balances
+- ✅ Successfully tested and working in Softr context
+- ✅ PostMessage communication working for company name detection
 
-#### 2.2 Additional Components (Phase 2)
-- Loan Impact Iframe (replicating `LoanImpactCard`)
-- Monthly Stats Iframe (replicating monthly statistics)
-- Overall Stats Iframe (replicating overall statistics)
+#### 2.2 Additional Components (PENDING)
+- ❌ Loan Impact Iframe (replicating `LoanImpactCard`)
+- ❌ Monthly Stats Iframe (replicating monthly statistics)
+- ❌ Overall Stats Iframe (replicating overall statistics)
 
-### Phase 3: Softr Integration (Week 3)
+### Phase 3: Softr Integration (PENDING)
 
-#### 3.1 Documentation & Examples
-- README with copy-paste HTML examples for each component
-- Softr integration guide
-- Error handling and troubleshooting
-- Component customization options
+#### 3.1 Documentation & Examples (PENDING)
+- ❌ README with copy-paste HTML examples for each component
+- ❌ Softr integration guide
+- ❌ Error handling and troubleshooting
+- ❌ Component customization options
 
-#### 3.2 Real-time Updates Configuration
-- **Initial load**: Immediate data fetch
-- **Subsequent updates**: Configurable polling intervals per component
-- **Loan Balance**: 1 minute intervals
-- **Impact Metrics**: 2 minute intervals  
-- **Statistics**: 5 minute intervals
-- **Component-level control**: Each iframe can configure its own update frequency
+#### 3.2 Real-time Updates Configuration (PENDING)
+- ✅ **Initial load**: Immediate data fetch
+- ❌ **Subsequent updates**: Configurable polling intervals per component
+- ❌ **Loan Balance**: 1 minute intervals
+- ❌ **Impact Metrics**: 2 minute intervals  
+- ❌ **Statistics**: 5 minute intervals
+- ❌ **Component-level control**: Each iframe can configure its own update frequency
 
-#### 3.3 Error Handling Strategy
-- **No company match**: Display "No data available for your company" message
-- **Multiple merchants**: Show selection pill with merchant options
-- **Data errors**: Human-readable error messages with troubleshooting hints
-- **Container detection failure**: Graceful degradation with clear error state
-- **Network issues**: Retry logic with exponential backoff
+#### 3.3 Error Handling Strategy (PARTIALLY COMPLETED)
+- ✅ **No company match**: Display "No data available for your company" message
+- ✅ **Multiple merchants**: Show selection pill with merchant options
+- ✅ **Data errors**: Human-readable error messages with troubleshooting hints
+- ✅ **Container detection failure**: Graceful degradation with clear error state
+- ❌ **Network issues**: Retry logic with exponential backoff
 
 ## Security Approach
 
 ### Authentication & Authorization Strategy
 
-**Phase 1: Company Name Validation (Immediate)**
-- Extract company name from Softr's `window.logged_in_user.Company Name`
-- Validate against `merchant_links.csv` for exact matches
-- Fail early with clear error messages if no match found
-- No sensitive data exposure in URLs
+**Phase 1: Company Name Validation ✅ COMPLETED**
+- ✅ Extract company name from Softr's `window.logged_in_user.Company Name` via postMessage
+- ✅ Validate against `merchant_links.csv` for exact matches
+- ✅ Fail early with clear error messages if no match found
+- ✅ No sensitive data exposure in URLs
+- ✅ Cross-origin communication working via postMessage API
 
-**Phase 2: JWT Authentication (Future Enhancement)**
-- JWT contains company context and permissions
-- Validates that iframe is running in legitimate Softr context
-- Prevents unauthorized access to merchant data
-- Company name still used for data lookup (JWT is guardrail, not data source)
+**Phase 2: JWT Authentication (PENDING - Future Enhancement)**
+- ❌ JWT contains company context and permissions
+- ❌ Validates that iframe is running in legitimate Softr context
+- ❌ Prevents unauthorized access to merchant data
+- ❌ Company name still used for data lookup (JWT is guardrail, not data source)
 
 ### Security Benefits of This Approach:
 1. **Path-based routing** (`/iframe/loan-balance/{merchant-code}`) - more secure than query parameters
@@ -295,13 +298,34 @@ src/
 
 ## Implementation Timeline
 
-| Week | Phase | Deliverables |
-|------|-------|--------------|
-| 1 | Core Infrastructure | Iframe router, merchant lookup service, loan balance iframe |
-| 2 | Component Extraction | Loan impact, monthly stats, overall stats iframes |
-| 3 | Softr Integration | README documentation, testing, error handling |
-| 4-6 | Advanced Features | JWT authentication, interactivity, branding |
-| 7-8 | Analytics & Insights | Usage tracking, optimization, feedback |
+| Week | Phase | Deliverables | Status |
+|------|-------|--------------|---------|
+| 1 | Core Infrastructure | Iframe router, merchant lookup service, loan balance iframe | ✅ **COMPLETED** |
+| 2 | Component Extraction | Loan impact, monthly stats, overall stats iframes | 🔄 **IN PROGRESS** (1/4 done) |
+| 3 | Softr Integration | README documentation, testing, error handling | ❌ **PENDING** |
+| 4-6 | Advanced Features | JWT authentication, interactivity, branding | ❌ **PENDING** |
+| 7-8 | Analytics & Insights | Usage tracking, optimization, feedback | ❌ **PENDING** |
+
+## Current Status Summary
+
+**✅ COMPLETED (Phase 1):**
+- Core iframe infrastructure and routing
+- Merchant lookup service with CSV integration
+- Loan balance iframe component (proof of concept)
+- Cross-origin communication via postMessage
+- Responsive container with auto-dimension detection
+- Multiple merchant handling with selection UI
+- Basic error handling and loading states
+
+**🔄 IN PROGRESS (Phase 2):**
+- Additional iframe components (loan impact, monthly stats, overall stats)
+
+**❌ PENDING:**
+- Comprehensive documentation and examples
+- Real-time data updates via polling
+- Advanced error handling and retry logic
+- JWT authentication layer
+- Additional chart types and components
 
 ## Conclusion
 

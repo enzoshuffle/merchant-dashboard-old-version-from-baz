@@ -1,17 +1,20 @@
 #!/usr/bin/env tsx
 /*
-  Friendly CLI wrapper for conversation runs.
-
-  Usage examples:
-    npm run tenzo -- ask "revenue last week" --merchant merch123 --debug
-    npm run tenzo -- help
+  Extracted SimpleLLMAgent class for reuse across CLI and Slack.
+  
+  This class handles:
+  - Natural language query processing
+  - Tool execution planning
+  - Conversation context management
+  - LLM integration for responses
 */
 
 import { spawn } from 'child_process';
 import readline from 'readline';
 import fs from 'fs';
 import path from 'path';
-// Old conversation logic removed - LLM handles context internally
+import { IConversationStorage } from './storage/interface';
+import { SupabaseConversationStorage } from './storage/supabaseStorage';
 
 // Load environment variables from .env files (same as run-request.ts)
 import dotenv from 'dotenv';
@@ -33,106 +36,11 @@ import dotenv from 'dotenv';
 // Optimize Tenzo API scopes to only request working ones
 process.env.TENZO_SCOPES = 'tenzo/area:read tenzo/location:read tenzo/sales:read tenzo/forecast:read';
 
-// Simple global conversation context storage
-class ConversationContext {
-  private readonly contextFile = '.tenzo-conversations/global-context.json';
-  private readonly maxEntries = 100; // Keep last 100 conversations
-
-  constructor() {
-    this.ensureContextDir();
-  }
-
-  private ensureContextDir(): void {
-    const contextDir = path.dirname(this.contextFile);
-    if (!fs.existsSync(contextDir)) {
-      fs.mkdirSync(contextDir, { recursive: true });
-    }
-  }
-
-  async loadContext(): Promise<ConversationEntry[]> {
-    try {
-      if (!fs.existsSync(this.contextFile)) {
-        return [];
-      }
-      const data = await fs.promises.readFile(this.contextFile, 'utf8');
-      const context = JSON.parse(data) as ConversationEntry[];
-      return context.slice(-this.maxEntries); // Keep only recent entries
-    } catch (error) {
-      return []; // Return empty context if file is corrupted
-    }
-  }
-
-  async saveContext(context: ConversationEntry[]): Promise<void> {
-    // Keep only the most recent entries
-    const recentContext = context.slice(-this.maxEntries);
-    await fs.promises.writeFile(this.contextFile, JSON.stringify(recentContext, null, 2), 'utf8');
-  }
-
-  async addEntry(entry: ConversationEntry): Promise<void> {
-    const context = await this.loadContext();
-    context.push(entry);
-    await this.saveContext(context);
-  }
-
-  // Find relevant context for the current query
-  async findRelevantContext(currentQuery: string): Promise<ConversationEntry[]> {
-    const context = await this.loadContext();
-    if (context.length === 0) return [];
-
-    // Simple relevance scoring based on query similarity
-    const relevant = context
-      .map(entry => ({
-        entry,
-        score: this.calculateRelevanceScore(currentQuery, entry)
-      }))
-      .filter(item => item.score > 0.3) // Only include somewhat relevant entries
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5) // Top 5 most relevant
-      .map(item => item.entry);
-
-    return relevant;
-  }
-
-  private calculateRelevanceScore(query: string, entry: ConversationEntry): number {
-    const queryLower = query.toLowerCase();
-    let score = 0;
-
-    // Score based on intent similarity
-    if (entry.query.intent.toLowerCase().includes(queryLower) || 
-        queryLower.includes(entry.query.intent.toLowerCase())) {
-      score += 0.5;
-    }
-
-    // Score based on time range
-    if (entry.query.timeRange.toLowerCase().includes(queryLower) || 
-        queryLower.includes(entry.query.timeRange.toLowerCase())) {
-      score += 0.3;
-    }
-
-    // Score based on entities
-    entry.query.entities.forEach(entity => {
-      if (queryLower.includes(entity.toLowerCase())) {
-        score += 0.2;
-      }
-    });
-
-    // Score based on metrics
-    entry.query.metrics.forEach(metric => {
-      if (queryLower.includes(metric.toLowerCase())) {
-        score += 0.2;
-      }
-    });
-
-    // Bonus for recent entries
-    const hoursAgo = (Date.now() - new Date(entry.timestamp).getTime()) / (1000 * 60 * 60);
-    if (hoursAgo < 24) score += 0.1;
-
-    return Math.min(score, 1.0);
-  }
-}
+// Storage interface is now imported from ./storage/interface
+// File storage implementation is imported from ./storage/fileStorage
 
 // Precise conversation data structures
-interface ConversationEntry {
+export interface ConversationEntry {
   timestamp: string;
   merchantId: string;
   prompt: string;
@@ -157,7 +65,7 @@ interface ConversationEntry {
 }
 
 // Simple LLM Agent that handles all queries intelligently
-class SimpleLLMAgent {
+export class SimpleLLMAgent {
   private lastPrompt: string = '';
   private conversationHistory: Array<{
     prompt: string;
@@ -165,10 +73,14 @@ class SimpleLLMAgent {
     results: any;
     timestamp: Date;
   }> = [];
-  private storage: ConversationContext;
+  private storage: IConversationStorage;
   
-  constructor(private merchantId: string, private debug: boolean = false) {
-    this.storage = new ConversationContext();
+  constructor(
+    private merchantId: string, 
+    private debug: boolean = false
+  ) {
+    // Always use Supabase - no choice needed
+    this.storage = new SupabaseConversationStorage();
   }
 
   async process(prompt: string): Promise<any> {
@@ -177,8 +89,8 @@ class SimpleLLMAgent {
       // Import tools dynamically
       const { tools } = await import('./toolRegistry');
       
-      // Load conversation context
-      const conversation = await this.storage.loadContext();
+                   // Load conversation context
+             const conversation = await this.storage.findRelevantContext(prompt, this.merchantId);
       
       // Get tool descriptions for LLM
       const toolDescriptions = Object.entries(tools).map(([name, tool]) => ({
@@ -414,6 +326,20 @@ Respond with a JSON plan like this:
     return `\nConversation Context:\n${context}\n\nUse this context to provide more relevant and connected responses.`;
   }
 
+  private summarizeToolOutput(output: any): any {
+    // Normalize rows with a friendly location label if available
+    const rows = Array.isArray(output?.rows) ? output.rows : Array.isArray(output?.aggregated) ? output.aggregated : undefined;
+    if (rows && rows.length) {
+      return rows.map((r: any) => ({
+        date: r.date || r.date_of_business,
+        location: (typeof r.location_name === 'string' && r.location_name) || r.location || r.location_id,
+        revenue: typeof r.revenue === 'number' ? r.revenue : (r.paid_sales_with_tax ?? 0) + (r.included_service_charge_with_tax ?? 0) + (r.promos_with_tax ?? 0) + (r.comps_with_tax ?? 0),
+        tickets: r.tickets ?? r.number_transactions
+      }));
+    }
+    return output;
+  }
+
   private async generateConversationalResponse(prompt: string, results: any[]): Promise<string> {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
@@ -477,20 +403,6 @@ Respond in a conversational way:`;
     }
 
     return content;
-  }
-
-  private summarizeToolOutput(output: any): any {
-    // Normalize rows with a friendly location label if available
-    const rows = Array.isArray(output?.rows) ? output.rows : Array.isArray(output?.aggregated) ? output.aggregated : undefined;
-    if (rows && rows.length) {
-      return rows.map((r: any) => ({
-        date: r.date || r.date_of_business,
-        location: (typeof r.location_name === 'string' && r.location_name) || r.location || r.location_id,
-        revenue: typeof r.revenue === 'number' ? r.revenue : (r.paid_sales_with_tax ?? 0) + (r.included_service_charge_with_tax ?? 0) + (r.promos_with_tax ?? 0) + (r.comps_with_tax ?? 0),
-        tickets: r.tickets ?? r.number_transactions
-      }));
-    }
-    return output;
   }
 
   private async callLLMForPlan(systemPrompt: string, userPrompt: string): Promise<any> {
@@ -875,159 +787,3 @@ Return ONLY valid JSON like this:
     ];
   }
 }
-
-function parseArgs(argv: string[]): { cmd?: string; rest: string[] } {
-  const args = argv.slice(2);
-  const cmd = args[0] && !args[0].startsWith('--') ? args[0] : undefined;
-  const rest = cmd ? args.slice(1) : args;
-  return { cmd, rest };
-}
-
-function runNode(commandArgs: string[]): Promise<number> {
-  return new Promise((resolve) => {
-    const p = spawn('tsx', commandArgs, { stdio: 'inherit', env: { ...process.env, DOTENV_SILENT: 'true', DOTENV_CONFIG_SILENT: 'true', DOTENVX_QUIET: 'true' } });
-    p.on('close', (code) => resolve(code || 0));
-  });
-}
-
-function help() {
-  console.log(`tenzo CLI
-
-Commands:
-  tenzo ask "<prompt>" --merchant <linkId> [--debug]
-  tenzo help
-
-Examples:
-  tenzo ask "break down revenue by location last week" --merchant merchantaq9b4o
-  tenzo ask "revenue last month" --merchant merch123 --debug
-
-Interactive commands:
-  /help            Show this help
-  /debug on|off    Toggle debug logging for this session
-`);
-}
-
-async function main() {
-  const { cmd, rest } = parseArgs(process.argv);
-
-  if (!cmd) {
-    // Interactive REPL mode
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const defaultMerchant = process.env.TENZO_DEFAULT_MERCHANT || 'merchantaq9b4o';
-    let merchantId: string = defaultMerchant;
-    let debugMode = false;
-    // LLM handles conversation context internally
-    const askQ = (q: string) => new Promise<string>((res) => rl.question(q, (a) => res(a)));
-    console.log(`Connected to merchant: ${merchantId}`);
-    console.log('Welcome! Ask a question to get started. For other commands, type /help');
-    
-    for (;;) {
-      const line = (await askQ('tenzo> ')).trim();
-      if (!line) continue;
-      if (line === 'exit' || line === 'quit') break;
-      if (line === 'help' || line === '/help' || line === '?') { help(); continue; }
-      if (line.startsWith('/debug')) {
-        const arg = line.split(/\s+/)[1] || '';
-        if (arg.toLowerCase() === 'on') debugMode = true;
-        else if (arg.toLowerCase() === 'off') debugMode = false;
-        else debugMode = !debugMode;
-        console.log(`Debug ${debugMode ? 'ON' : 'OFF'}`);
-        continue;
-      }
-      
-      // Treat as a fresh question
-      {
-        // Use our LLM Agent instead of run-request.ts
-        const agent = new SimpleLLMAgent(merchantId, debugMode);
-        try {
-          console.log(`🤖 Processing: "${line}"`);
-          const result = await agent.process(line);
-          
-          if (debugMode) {
-            console.log('Debug - Full result:', result);
-          }
-          
-          // Display the conversational response
-          if (result.response) {
-            console.log(result.response);
-          }
-        } catch (error) {
-          console.error('Error:', error);
-          if (debugMode) {
-            console.error('Debug - Full error:', error);
-          }
-        }
-      }
-    }
-    rl.close();
-    process.exit(0);
-  }
-
-  if (cmd === 'ask') {
-    // Use our new LLM Agent instead of run-request.ts
-    const args: string[] = [];
-    let prompt = '';
-    let merchantId = '';
-    let debugFlag = false;
-    
-    // Parse arguments
-    for (let i = 0; i < rest.length; i++) {
-      if (rest[i] === '--merchant' && i + 1 < rest.length) {
-        merchantId = rest[i + 1];
-        i++; // Skip the value
-      } else if (rest[i] === '--prompt' && i + 1 < rest.length) {
-        prompt = rest[i + 1];
-        i++; // Skip the value
-      } else if (rest[i] === '--debug') {
-        debugFlag = true;
-      } else if (!rest[i].startsWith('--') && !prompt) {
-        // First non-flag argument is the prompt
-        prompt = rest[i];
-      }
-    }
-    
-    if (!prompt) {
-      console.error('Usage: tenzo ask "<prompt>" --merchant <merchantId>');
-      process.exit(1);
-    }
-    
-    if (!merchantId) {
-      console.error('Usage: tenzo ask "<prompt>" --merchant <merchantId>');
-      process.exit(1);
-    }
-    
-    // Use our LLM Agent
-    const agent = new SimpleLLMAgent(merchantId, debugFlag);
-    try {
-      const result = await agent.process(prompt);
-      
-      if (result.status === 'success') {
-        if (debugFlag) {
-          console.log(`📋 Plan:`, JSON.stringify(result.plan, null, 2));
-          console.log(`📊 Results:`, JSON.stringify(result.results, null, 2));
-        }
-        
-        // Display the conversational response cleanly
-        if (result.response) {
-          console.log(result.response);
-        }
-      } else {
-        console.log(`❌ Error: ${result.error}`);
-        process.exit(1);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      process.exit(1);
-    }
-    
-    process.exit(0);
-  }
-
-  console.error(`Unknown command: ${cmd}`);
-  help();
-  process.exit(1);
-}
-
-main();
-
-

@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.0.1",
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.10"
+    "@supabase/supabase-js": "^2.49.10",
+    "@vercel/node": "^3.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.5.5",

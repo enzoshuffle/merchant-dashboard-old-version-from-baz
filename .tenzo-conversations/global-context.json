@@ -99,5 +99,61 @@
     "tags": [
       "revenue"
     ]
+  },
+  {
+    "timestamp": "2025-08-29T13:44:54.087Z",
+    "merchantId": "merchantaq9b4o",
+    "prompt": "revenue last week",
+    "query": {
+      "intent": "revenue analysis",
+      "timeRange": "last week",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchRevenueCenters",
+        "aggregate.byDate",
+        "aggregate.detectTrends"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": [
+        "Count: 35",
+        "Peak: $23023.50"
+      ]
+    },
+    "tags": [
+      "revenue"
+    ]
+  },
+  {
+    "timestamp": "2025-08-29T13:45:26.181Z",
+    "merchantId": "merchantaq9b4o",
+    "prompt": "revenue last week",
+    "query": {
+      "intent": "revenue analysis",
+      "timeRange": "last week",
+      "entities": [],
+      "metrics": []
+    },
+    "execution": {
+      "tools": [
+        "tenzo.fetchRevenueCenters",
+        "aggregate.byDate",
+        "aggregate.detectTrends"
+      ],
+      "dataFlow": [
+        "fetch → aggregate"
+      ],
+      "keyResults": [
+        "Count: 35",
+        "Peak: $23023.50"
+      ]
+    },
+    "tags": [
+      "revenue"
+    ]
   }
 ]

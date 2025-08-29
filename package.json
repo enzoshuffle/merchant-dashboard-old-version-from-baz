@@ -11,8 +11,8 @@
     "preview": "vite preview",
     "server:dev": "tsx server/index.ts",
     "request:cli": "tsx scripts/run-request.ts",
-    "tenzo": "tsx scripts/tenzo.ts",
-    "agent": "tsx scripts/tenzo.ts",
+    "tenzo": "tsx api-app/agent/tenzoCLI.ts",
+    "agent": "tsx api-app/agent/tenzoCLI.ts",
     "tenzo:map": "tsx scripts/tenzo-capability-map.ts"
   },
   "dependencies": {
