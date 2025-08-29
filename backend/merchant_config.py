@@ -109,18 +109,6 @@ MERCHANT_CONFIG = {
         'display_name': 'Fort Coffee',
         'merchant_id': '87e072ac-4c4e-4998-95e2-76da993450da'
     },
-    'Foundation Coffee House': {
-        'descriptors': [
-            'Fdn Coffee',
-            'Zettle_*foundation',
-            'foundation - northern',
-            'foundation - whitworth',
-            'WDS LEVER',
-            'Foundation Cof'
-        ],
-        'display_name': 'Foundation Coffee House',
-        'merchant_id': '8eec93cc-d016-3399-84b2-8458883e19ad'
-    },
     "Gloria's": {
         'descriptors': ["Gloria's"],
         'display_name': "Gloria's",
@@ -272,11 +260,6 @@ MERCHANT_CONFIG = {
         'display_name': "Salt Dogs Slim's",
         'merchant_id': 'c3577f4a-7450-3a1a-a3a3-c661600746f6'
     },
-    'Trof': {
-        'descriptors': ['trof'],
-        'display_name': 'Trof',
-        'merchant_id': '108faf95-84ba-33b3-b49a-7213ba4113d9'
-    },
     "The One O'Clock Gun": {
         'descriptors': ["The One O'clock Gun"],
         'display_name': "The One O'Clock Gun",
@@ -337,6 +320,11 @@ MERCHANT_CONFIG = {
         'display_name': 'Tempest on Tithebarn',
         'merchant_id': '9c1f2eb4-5ffd-45c6-a725-5a77506b0d06'
     },
+    'Acai and the Tribe': {
+        'descriptors': ['Acai and the tribe', 'Acai & The Tribe', 'SQ *ACAI AND TH', 'SQ *ACAI & THE TR', 'SQ *ACAI & THE'],
+        'display_name': 'Acai and the Tribe',
+        'merchant_id': 'd9a9af79-3b4f-4917-b31c-c30d08f97162'
+    }
 }
 
 GROUP_CONFIG = {
@@ -421,13 +409,6 @@ GROUP_CONFIG = {
             "Fort Coffee"
         ],
         "loan_credits": 20000,
-        "total_spend": 0
-    },
-    "Foundation Coffee House": {
-        "merchants": [
-            "Foundation Coffee House"
-        ],
-        "loan_credits": 80000,
         "total_spend": 0
     },
     "The Hightown Inn": {
@@ -533,6 +514,13 @@ GROUP_CONFIG = {
             "Arts Bar"
         ],
         "loan_credits": 20000,
+        "total_spend": 0
+    },
+    "Acai and the Tribe Ltd": {
+        "merchants": [
+            "Acai and the Tribe"
+        ],
+        "loan_credits": 40000,
         "total_spend": 0
     }
 }
