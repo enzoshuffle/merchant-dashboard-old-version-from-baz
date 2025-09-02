@@ -81,8 +81,8 @@ function calculateBrandImpact(brandData) {
   
   // Calculate using the new formula
   const costOfGoods = (new_spend + reactivated_spend) * 0.3;
-  const missedRevenue = existing_spend * (avg_amount_before / avg_amount_after);
-  const netCost = (total_spend / 2) - costOfGoods - missedRevenue;
+  const aovMultiplier = avg_amount_before < avg_amount_after ? (avg_amount_before / avg_amount_after) : 1;
+  const missedRevenue = existing_spend * aovMultiplier;  const netCost = (total_spend / 2) - costOfGoods - missedRevenue;
   const roi = netCost / (total_spend / 2);
   
   return {
