@@ -7,7 +7,9 @@ export interface TrendMessage {
 }
 
 // Feature flag to switch between CSV and Google Sheets
-const USE_CSV = import.meta.env.VITE_USE_CSV_DATA === 'true' || true; // Default to CSV
+const USE_CSV = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_USE_CSV_DATA === 'true') || 
+                process.env.VITE_USE_CSV_DATA === 'true' || 
+                true; // Default to CSV
 
 // Enhanced CSV parser that handles quoted values and currency symbols
 function parseCSV(csvText: string): any[] {

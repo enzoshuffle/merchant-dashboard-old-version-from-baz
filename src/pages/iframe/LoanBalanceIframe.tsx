@@ -46,7 +46,7 @@ export const LoanBalanceIframe: React.FC = () => {
       console.log('🔍 [LOAN-BALANCE] Received postMessage:', event);
       
       // Only accept messages from Softr origin
-      if (event.origin !== 'https://benita9845.preview.softr.app') {
+      if (!event.origin.includes('softr.app')) {
         console.log('🔍 [LOAN-BALANCE] Ignoring message from non-Softr origin:', event.origin);
         return;
       }

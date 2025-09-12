@@ -69,10 +69,15 @@ export interface GroupMapping {
 }
 
 // New types for GoCardless integration
-export interface EntityMapping {
+export interface DirectDebitEntity {
   gocardlessEntity: string;
-  dashboardMerchant: string;
+  entity: string;
+}
+
+export interface EntityMapping {
   displayName: string;
+  dashboardMerchant: string;
+  directDebitEntities: DirectDebitEntity[];
 }
 
 export interface GoCardlessPayment {
@@ -121,6 +126,7 @@ export interface WeeklyPaymentData {
   status: string;
   chargeDate: string;
   rewardMeals: number; // Amount from transactions for the previous week
+  payments?: GoCardlessPayment[]; // Individual payment details for reconciliation
 }
 
 export interface GoCardlessStatusMapping {

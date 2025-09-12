@@ -151,7 +151,33 @@ Respond with a JSON plan like this:
       return { status: 'success', prompt, merchantId: this.merchantId, plan: plan, results, response };
     } catch (error) {
       console.error('❌ Error in SimpleLLMAgent.process:', error);
-      throw error;
+      
+      // Provide more specific error information
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      let errorType = 'Processing Error';
+      
+      if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
+        errorType = 'Rate Limit Exceeded';
+      } else if (errorMessage.includes('401') || errorMessage.includes('unauthorized')) {
+        errorType = 'Authentication Error';
+      } else if (errorMessage.includes('403') || errorMessage.includes('forbidden')) {
+        errorType = 'Permission Error';
+      } else if (errorMessage.includes('404') || errorMessage.includes('not found')) {
+        errorType = 'Data Not Found';
+      } else if (errorMessage.includes('timeout') || errorMessage.includes('TIMEOUT')) {
+        errorType = 'Request Timeout';
+      } else if (errorMessage.includes('network') || errorMessage.includes('connection')) {
+        errorType = 'Network Error';
+      } else if (errorMessage.includes('OpenAI') || errorMessage.includes('LLM')) {
+        errorType = 'AI Processing Error';
+      } else if (errorMessage.includes('Supabase') || errorMessage.includes('database')) {
+        errorType = 'Database Error';
+      }
+      
+      // Create a more informative error
+      const enhancedError = new Error(`${errorType}: ${errorMessage}`);
+      enhancedError.name = errorType;
+      throw enhancedError;
     }
   }
 
@@ -327,17 +353,45 @@ Respond with a JSON plan like this:
   }
 
   private summarizeToolOutput(output: any): any {
-    // Normalize rows with a friendly location label if available
+    // Preserve all computed totals and metadata from tools
+    const result: any = {};
+    
+    // Preserve tool-specific outputs (totals, counts, etc.)
+    if (typeof output?.totalRevenue === 'number') {
+      result.totalRevenue = output.totalRevenue;
+    }
+    if (typeof output?.totalTickets === 'number') {
+      result.totalTickets = output.totalTickets;
+    }
+    if (typeof output?.totalRows === 'number') {
+      result.totalRows = output.totalRows;
+    }
+    if (output?.revenueMap) {
+      result.revenueMap = output.revenueMap;
+    }
+    if (output?.topN) {
+      result.topN = output.topN;
+    }
+    
+    // Normalize rows with EXACT location names from data (no hallucination)
     const rows = Array.isArray(output?.rows) ? output.rows : Array.isArray(output?.aggregated) ? output.aggregated : undefined;
     if (rows && rows.length) {
-      return rows.map((r: any) => ({
+      result.rows = rows.map((r: any) => ({
         date: r.date || r.date_of_business,
-        location: (typeof r.location_name === 'string' && r.location_name) || r.location || r.location_id,
-        revenue: typeof r.revenue === 'number' ? r.revenue : (r.paid_sales_with_tax ?? 0) + (r.included_service_charge_with_tax ?? 0) + (r.promos_with_tax ?? 0) + (r.comps_with_tax ?? 0),
-        tickets: r.tickets ?? r.number_transactions
+        // Use EXACT location name from data - if not available, use ID
+        location: r.location_name || r.location || r.location_id,
+        // Use EXACT revenue from data - don't calculate manually
+        revenue: r.revenue || r.total_revenue || r.paid_sales_with_tax || 0,
+        tickets: r.tickets || r.number_transactions || 0
       }));
     }
-    return output;
+    
+    // Preserve any other important fields
+    if (output?.startDate) result.startDate = output.startDate;
+    if (output?.endDate) result.endDate = output.endDate;
+    if (output?.currency) result.currency = output.currency;
+    
+    return Object.keys(result).length > 0 ? result : output;
   }
 
   private async generateConversationalResponse(prompt: string, results: any[]): Promise<string> {
@@ -354,22 +408,47 @@ Respond with a JSON plan like this:
       output: this.summarizeToolOutput(r.result)
     }));
 
+    // Extract currency and totals from results to provide context
+    let currency = 'GBP'; // Default to GBP
+    let totalRevenue: number | undefined;
+    let totalTickets: number | undefined;
+    
+    for (const result of resultsSummary) {
+      if (result.output?.currency) {
+        currency = result.output.currency;
+      }
+      if (typeof result.output?.totalRevenue === 'number') {
+        totalRevenue = result.output.totalRevenue;
+      }
+      if (typeof result.output?.totalTickets === 'number') {
+        totalTickets = result.output.totalTickets;
+      }
+    }
+    
+    const currencySymbol = currency === 'USD' ? '$' : '£';
+
     const conversationPrompt = `You are a helpful analytics assistant. The user asked: "${prompt}"
 
-Here are the results from the analysis tools (already summarized for clarity):
+Here are the EXACT results from the analysis tools:
 ${JSON.stringify(resultsSummary, null, 2)}
 
-IMPORTANT: When referencing locations in your response, use the human-readable location names (like "Manchester", "Dockside", "Bold St", "The One O'Clock Gun") rather than location IDs. The data has been enriched with these names.
+CRITICAL RULES - FOLLOW THESE EXACTLY:
+1. ONLY use data that appears in the results above - DO NOT make up any numbers, locations, or calculations
+2. ONLY use location names that appear in the data - DO NOT invent location names
+3. ONLY use the currency symbol ${currencySymbol} (${currency}) - DO NOT mix currencies
+4. If totalRevenue is provided in the data, use that exact number - DO NOT calculate totals manually
+5. If totalTickets is provided in the data, use that exact number - DO NOT calculate manually
+6. If specific location names appear in the data, use those exact names - DO NOT make up names
 
 Please provide a conversational, insightful response that:
-1. Directly answers the user's question
-2. Highlights key insights from the data
-3. Uses natural language (not raw data dumps)
-4. Suggests relevant follow-up questions or analysis
+1. Directly answers the user's question using ONLY the data provided
+2. Highlights key insights from the actual data
+3. Uses natural language but quotes exact numbers from the data
+4. Suggests relevant follow-up questions
 5. Maintains a helpful, conversational tone
-6. Always uses location names instead of IDs when discussing locations
+6. Uses the exact location names from the data (if any)
 
-If the data shows trends, explain them. If there are interesting patterns, point them out. Make the user feel like they're talking to a knowledgeable analyst.
+If the data shows trends, explain them using the actual numbers. If there are patterns, point them out using the real data.
 
 Respond in a conversational way:`;
 
@@ -700,9 +779,9 @@ Guidance on grouping:
   private async validateAndCorrectWorkflow(plan: any, results: any[], prompt: string): Promise<any | null> {
     // Check if workflow is complete based on intent
     const needsLocationEnrichment = prompt.toLowerCase().includes('location') && 
-                                   !plan.steps.some(step => step.tool === 'tenzo.fetchLocations');
+                                   !plan.steps.some((step: any) => step.tool === 'tenzo.fetchLocations');
     
-    const needsPresentation = !plan.steps.some(step => step.tool === 'aggregate.toTable');
+    const needsPresentation = !plan.steps.some((step: any) => step.tool === 'aggregate.toTable');
     
     const hasIncompleteData = results.some(result => 
       result.result && 
@@ -739,7 +818,7 @@ Guidance on grouping:
     
     const fixPrompt = `Fix this incomplete plan by adding missing steps.
 
-CURRENT: ${originalPlan.steps.map(s => s.tool).join(' → ')}
+CURRENT: ${originalPlan.steps.map((s: any) => s.tool).join(' → ')}
 
 ADD THESE STEPS:
 ${issues.needsLocationEnrichment ? 'tenzo.fetchLocations → aggregate.joinLocationNames → ' : ''}${issues.needsPresentation ? 'aggregate.toTable' : ''}
@@ -751,7 +830,7 @@ Return ONLY valid JSON like this:
     
     try {
       const fixedPlan = JSON.parse(fixedPlanJson);
-      if (this.debug) console.log(`✅ LLM fixed workflow:`, JSON.stringify(fixedPlan.steps.map(s => s.tool)));
+      if (this.debug) console.log(`✅ LLM fixed workflow:`, JSON.stringify(fixedPlan.steps.map((s: any) => s.tool)));
       return fixedPlan;
     } catch (error) {
       console.error(`❌ Failed to parse fixed plan:`, error);

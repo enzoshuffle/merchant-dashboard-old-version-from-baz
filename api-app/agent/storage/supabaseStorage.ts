@@ -7,10 +7,14 @@ export class SupabaseConversationStorage implements IConversationStorage {
 
   constructor() {
     const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+    
+    console.log('🔍 SupabaseStorage constructor - Environment variables:');
+    console.log('SUPABASE_URL:', url ? `${url.substring(0, 20)}...` : 'undefined');
+    console.log('SUPABASE_SERVICE_ROLE_KEY:', serviceKey ? `${serviceKey.substring(0, 20)}...` : 'undefined');
     
     if (!url || !serviceKey) {
-      throw new Error('Missing Supabase environment variables: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+      throw new Error('Missing Supabase environment variables: SUPABASE_URL or SUPABASE_SECRET_KEY/SUPABASE_SERVICE_ROLE_KEY');
     }
     
     this.supabase = createClient(url, serviceKey);

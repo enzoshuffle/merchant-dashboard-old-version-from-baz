@@ -4,7 +4,7 @@
   
   This file provides a command-line interface to the SimpleLLMAgent.
   The actual analytics logic is in tenzoAgent.ts.
-  
+
   Usage examples:
     npm run tenzo -- ask "revenue last week" --merchant merch123 --debug
     npm run tenzo -- help

@@ -6,8 +6,10 @@
   ],
   "routes": [
     { "src": "^/api/(.*)$", "dest": "/api/$1.ts" },
-    { "src": "^/iframe/(.*)$", "dest": "/index.html" },
-    { "src": "^/loan-balance$", "dest": "/index.html" },
+    { "src": "^/iframe/(.*)$", "dest": "/index.html", "headers": { "x-frame-options": "ALLOWALL" } },
+    { "src": "^/loan-balance$", "dest": "/index.html", "headers": { "x-frame-options": "ALLOWALL" } },
+    { "src": "^/internal$", "dest": "/index.html" },
+    { "src": "^/internal/(.*)$", "dest": "/index.html" },
     { "src": "^/test-route$", "dest": "/index.html" },
     { "src": "^/iframe-test$", "dest": "/index.html" },
     { "src": "^/(?!.*\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot))", "dest": "/index.html" }

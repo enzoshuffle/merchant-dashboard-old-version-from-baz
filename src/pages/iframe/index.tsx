@@ -1,6 +1,8 @@
 import React from 'react';
 import { Routes, Route, useParams } from 'react-router-dom';
 import { LoanBalanceIframe } from './LoanBalanceIframe';
+import { DashboardIframe } from './DashboardIframe';
+import { CleanDashboardIframe } from './CleanDashboardIframe';
 
 // Main iframe router component
 export const IframeRouter: React.FC = () => {
@@ -12,6 +14,8 @@ export const IframeRouter: React.FC = () => {
   return (
     <Routes>
       <Route path="/loan-balance/:merchantCode" element={<LoanBalanceIframe />} />
+      <Route path="/dashboard/:merchantCode" element={<CleanDashboardIframe />} />
+      <Route path="/dev-dashboard/:merchantCode" element={<DashboardIframe />} />
       {/* Future iframe routes will go here */}
       <Route path="*" element={<IframeNotFound />} />
     </Routes>

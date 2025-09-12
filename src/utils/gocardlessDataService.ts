@@ -2,6 +2,21 @@ import { GoCardlessPayment, EntityMapping, WeeklyPaymentData, GoCardlessStatusMa
 import { fetchTransactionData, calculateWeeklyRewardMeals, WeeklyRewardMeals } from './rewardMealsService';
 import { fetchBrandNamesFromGroupTotals } from './csvDataService';
 
+// Opt-in debug flag shared with direct-debit service
+function isDebugEnabled(): boolean {
+  try {
+    const hasWindow = typeof window !== 'undefined';
+    if (!hasWindow) return false;
+    const fromQuery = new URLSearchParams(window.location.search).get('dd_debug');
+    if (fromQuery === '1' || fromQuery === 'true') return true;
+    return window.localStorage.getItem('dd_debug') === '1';
+  } catch {
+    return false;
+  }
+}
+const DD_DEBUG = isDebugEnabled();
+const ddLog = (...args: any[]) => { if (DD_DEBUG) console.log(...args); };
+
 // Status mappings as per DashboardV2_input.md
 export const STATUS_MAPPINGS: GoCardlessStatusMapping = {
   submitted: 'Charged, not received by Shuffle',
@@ -20,7 +35,7 @@ export async function loadEntityMappings(): Promise<EntityMapping[]> {
   }
 
   try {
-    const response = await fetch('/data/entity_mappings.json');
+    const response = await fetch('/data/clean_entity_mappings.json');
     const data = await response.json();
     entityMappingsCache = data.entityMappings || [];
     return entityMappingsCache;
@@ -85,9 +100,17 @@ export async function getEntityMapping(gocardlessEntity: string): Promise<Entity
   const mappings = await loadEntityMappings();
   const normalizedEntity = gocardlessEntity.trim();
   
-  return mappings.find(mapping => {
-    return mapping.gocardlessEntity === normalizedEntity;
-  }) || null;
+  // Search through all mappings and their directDebitEntities
+  for (const mapping of mappings) {
+    const foundEntity = mapping.directDebitEntities.find(entity => 
+      entity.gocardlessEntity === normalizedEntity
+    );
+    if (foundEntity) {
+      return mapping;
+    }
+  }
+  
+  return null;
 }
 
 // Get dashboard merchant for a GoCardless entity
@@ -101,7 +124,7 @@ export function groupPaymentsByWeek(payments: GoCardlessPayment[]): WeeklyPaymen
   const weeklyData: { [key: string]: WeeklyPaymentData } = {};
   
   // Configuration for week offset - GoCardless transactions are charged 2 weeks after the transaction week
-  const WEEKS_OFFSET = 2; // Changed from 3 to 2 weeks
+  const WEEKS_OFFSET = 1; // Adjusted based on alignment check (GC weeks ahead by ~7 days)
   
   payments.forEach(payment => {
     // Parse charge date consistently - ensure it's treated as local time
@@ -126,6 +149,7 @@ export function groupPaymentsByWeek(payments: GoCardlessPayment[]): WeeklyPaymen
     
     const weekKey = adjustedWeekStart.toISOString().split('T')[0];
     const weekNumber = getWeekNumber(adjustedWeekStart);
+    ddLog('🗓️ [GC] charge_date:', payment.charge_date, 'chargeWeekStart:', chargeWeekStart.toISOString().split('T')[0], 'adjustedWeekStart:', weekKey);
     
     if (!weeklyData[weekKey]) {
       weeklyData[weekKey] = {
@@ -134,10 +158,12 @@ export function groupPaymentsByWeek(payments: GoCardlessPayment[]): WeeklyPaymen
         totalAmount: payment.amount,
         status: payment.status,
         chargeDate: payment.charge_date,
-        rewardMeals: 0 // Will be populated later
+        rewardMeals: 0, // Will be populated later
+        payments: [payment] // Include individual payment details
       };
     } else {
       weeklyData[weekKey].totalAmount += payment.amount;
+      weeklyData[weekKey].payments!.push(payment); // Add payment to the list
       // Use the most recent status if multiple payments in same week
       if (new Date(payment.charge_date) > new Date(weeklyData[weekKey].chargeDate || '')) {
         weeklyData[weekKey].status = payment.status;
@@ -188,12 +214,12 @@ function getWeekNumber(date: Date): number {
 // Fetch GoCardless data for a specific merchant
 export async function fetchGoCardlessData(merchantName: string): Promise<WeeklyPaymentData[]> {
   try {
-    console.log('🔍 [DEBUG] fetchGoCardlessData called with merchantName:', merchantName);
-    const response = await fetch('/data/payments_index-export-EX00046M88AHF3.csv');
+    ddLog('🔍 [DEBUG] fetchGoCardlessData called with merchantName:', merchantName);
+    const response = await fetch('/data/payments_index-export-EX00048HD2HG83.csv');
     const csvContent = await response.text();
     
     const payments = parseGoCardlessCSV(csvContent);
-    console.log('🔍 [DEBUG] Total payments found:', payments.length);
+    ddLog('🔍 [DEBUG] Total payments found:', payments.length);
     
     // Filter payments for the specific merchant
     const merchantPayments: GoCardlessPayment[] = [];
@@ -201,26 +227,26 @@ export async function fetchGoCardlessData(merchantName: string): Promise<WeeklyP
       const mapping = await getEntityMapping(payment['customers.company_name'] || '');
       const normalizedMerchantName = merchantName.toLowerCase().replace(/\s+/g, '_');
       
-      console.log('🔍 [DEBUG] Payment company:', payment['customers.company_name'], 'Mapping:', mapping, 'Normalized merchant:', normalizedMerchantName);
+      ddLog('🔍 [DEBUG] Payment company:', payment['customers.company_name'], 'Mapping:', mapping, 'Normalized merchant:', normalizedMerchantName);
       
       // Handle Falafale group mapping - check if the merchant name contains 'falafale' or if the mapping matches
       if (mapping?.dashboardMerchant === 'falafale' && normalizedMerchantName.includes('falafale')) {
-        console.log('🔍 [DEBUG] Found Falafale payment:', payment);
+        ddLog('🔍 [DEBUG] Found Falafale payment:', payment);
         merchantPayments.push(payment);
       } else if (mapping?.dashboardMerchant === normalizedMerchantName) {
-        console.log('🔍 [DEBUG] Found matching payment:', payment);
+        ddLog('🔍 [DEBUG] Found matching payment:', payment);
         merchantPayments.push(payment);
       }
     }
     
-    console.log('🔍 [DEBUG] Filtered payments for merchant:', merchantPayments.length);
+    ddLog('🔍 [DEBUG] Filtered payments for merchant:', merchantPayments.length);
     
     const weeklyData = groupPaymentsByWeek(merchantPayments);
-    console.log('🔍 [DEBUG] Weekly GoCardless data:', weeklyData.map(w => `${w.weekStart} (£${w.totalAmount.toFixed(2)})`));
+    ddLog('🔍 [DEBUG] Weekly GoCardless data:', weeklyData.map(w => `${w.weekStart} (£${w.totalAmount.toFixed(2)})`));
     
     // Fetch and integrate reward meals data
     const rewardMealsData = await fetchRewardMealsData(merchantName);
-    console.log('🔍 [DEBUG] Reward meals data:', rewardMealsData.map(w => `${w.weekStart} (£${w.totalAmount.toFixed(2)})`));
+    ddLog('🔍 [DEBUG] Reward meals data:', rewardMealsData.map(w => `${w.weekStart} (£${w.totalAmount.toFixed(2)})`));
     
     // Create a map of all weeks (both GoCardless and reward meals)
     const allWeeks: { [weekStart: string]: WeeklyPaymentData } = {};
@@ -256,7 +282,7 @@ export async function fetchGoCardlessData(merchantName: string): Promise<WeeklyP
       new Date(b.weekStart).getTime() - new Date(a.weekStart).getTime()
     );
     
-    console.log('🔍 [DEBUG] Final result with reward meals:', result.map(w => `${w.weekStart} (GoCardless: £${w.totalAmount.toFixed(2)}, Reward Meals: £${w.rewardMeals.toFixed(2)})`));
+    ddLog('🔍 [DEBUG] Final result with reward meals:', result.map(w => `${w.weekStart} (GoCardless: £${w.totalAmount.toFixed(2)}, Reward Meals: £${w.rewardMeals.toFixed(2)})`));
     return result;
   } catch (error) {
     console.error('Error fetching GoCardless data:', error);

@@ -1,0 +1,387 @@
+{
+  "entityMappings": [
+    {
+      "displayName": "Abuela Holdings",
+      "dashboardMerchant": "abuela_holdings",
+      "directDebitEntities": [
+        {
+        "gocardlessEntity":"Doug's",
+        "entity": "Dougs"
+    },
+    {
+        "gocardlessEntity":"Ambers Club Ltd",
+        "entity": "Ambers"
+    },
+    {
+        "gocardlessEntity":"Cos Hospo Ltd (Belzan)",
+        "entity": "Belzan"
+    },
+    {
+      "gocardlessEntit  y": "Madre Manchester LTD",
+      "entity": "Madre"
+    },
+    {
+      "gocardlessEntity": "Madre Manchester LTD",
+      "entity": "Salon Madre"
+    }
+      ]
+    },
+    {
+      "displayName": "Bigger Boat Leisure",
+      "dashboardMerchant": "bigger_boat_leisure",
+    "directDebitEntities": [
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Bunnys Country Club"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Bunnys Karaoke"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Bunnys Outpost"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Junior Jacksons"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Lost Cat"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Wolf At The Door"
+      },
+      {
+        "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
+        "entity": "Dogtown"
+      },
+      {
+        "gocardlessEntity": "Junkyard Golf Club Limited",
+        "entity": "Junkyard Golf Club"
+      },
+      {
+        "gocardlessEntity": "BJ's Juke Joints (Bigger Boat Leisure) (Bunny Jacksons) [NEW]",
+        "entity": "Bunny Jacksons"
+      }
+    ]
+    },
+    {
+      "displayName": "Bundobust",
+      "dashboardMerchant": "bundobust",
+      "directDebitEntities": [
+        {
+          "entity": "Bundobust",
+          "gocardlessEntity": "Bundobust"
+        }
+      ]
+    },
+    {
+      "displayName": "Covino",
+      "dashboardMerchant": "covino",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Climat Ltd",
+          "entity": "Climat"
+        }
+      ]
+    },
+    {
+      "displayName": "Caspertron",
+      "dashboardMerchant": "caspertron",
+      "directDebitEntities": [
+        {
+          "entity": "Ramona + Firehouse",
+          "gocardlessEntity": "Caspertron Ltd (Ramona, Firehouse, Detroit Slims)"
+        },
+        {
+          "entity": "Diecast",
+          "gocardlessEntity": "DIECAST LTD"
+        },
+        {
+          "entity": "Detroit Slims",
+          "gocardlessEntity": "Caspertron Ltd (Ramona, Firehouse, Detroit Slims)"
+        }
+      ]
+    },
+    {
+      "displayName": "COMMON & CO (MCR) LTD",
+      "dashboardMerchant": "common_co_mcr_ltd",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Nell's Pizza",
+          "entity": "Nells Pizza"
+        }
+      ]
+    },
+    {
+      "displayName": "DGB Bars Liverpool Limited",
+      "dashboardMerchant": "dgb_bars_liverpool_limited",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Glorias"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Teddys"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Motel"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Petit Cafe"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Three Piggies"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Pogue Mahone"
+        },
+        {
+          "gocardlessEntity": "DGB Hospitality",
+          "entity": "Lorettas Parkside Tavern"
+        },
+        {
+          "gocardlessEntity": "The Hightown Inn (HTI Pub Trading Limited)",
+          "entity": "Hightown Inn"
+        }
+      ]
+    },
+    {
+      "displayName": "Falafale",
+      "dashboardMerchant": "falafale",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Falafale Ltd",
+          "entity": "Maray"
+        },
+        {
+          "gocardlessEntity": "Falafale Ltd",
+          "entity": "The One OClock Gun"
+        }
+      ]
+    },
+    {
+      "displayName": "Fort Coffee",
+      "dashboardMerchant": "fort_coffee",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Fort Coffee ltd Deansgate",
+          "entity": "Fort Coffee"
+        }
+      ]
+    },
+    {
+      "displayName": "Foundation Coffee House",
+      "dashboardMerchant": "foundation_coffee_house",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Foundation Coffee House",
+          "entity": "Foundation Coffee House"
+        },
+        {
+          "gocardlessEntity": "Foundation Coffee House Ltd",
+          "entity": "Foundation Coffee House"
+        }
+      ]
+    },
+    {
+      "displayName": "GSG Hospitality",
+      "dashboardMerchant": "gsg_hospitality",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Bold Street Coffee Manchester (Bold Manchester Trading)",
+          "entity": "Bold Street Coffee",
+          "location": "CROSS STREET",
+          "searchTerms": ["cross","unknown"]
+        },
+        {
+          "gocardlessEntity": "Bold Street Coffee Liverpool (Bold Liverpool Trading)",
+          "entity": "Bold Street Coffee",
+          "location": "LIVERPOOL",
+          "searchTerms": ["liverpool"]
+        },
+        {
+          "gocardlessEntity": "Bold Uni Trading t/a BSC",
+          "entity": "Bold Street Coffee",
+          "location": "UNI GREEN",
+          "searchTerms": ["uni"]
+        },
+        {
+          "gocardlessEntity": "BSC Plaza",
+          "entity": "Bold Street Coffee",
+          "location": "PLAZA",
+          "searchTerms": ["plaza"]
+        },
+        {
+          "gocardlessEntity": "Bold Kampus",
+          "entity": "Bold Street Coffee",
+          "location": "KAMPUS",
+          "searchTerms": ["kampus"]
+        },
+        {
+          "gocardlessEntity": "Salt Dog Slims Liverpool & 81 (MJN Liverpool)",
+          "entity": "Salt Dog Slims",
+          "cityId": "d6a2e660-2a8d-4102-ae60-1d74f844822b",
+          "location": "LIVERPOOL"
+        },
+        {
+          "gocardlessEntity": "Salt Dog Slims Manchester (Manchester 2020 Trading)",
+          "entity": "Salt Dog Slims",
+          "cityId": "8de2fc62-151c-4849-9390-b3345a496868",
+          "location": "MANCHESTER"
+        },
+        {
+            "gocardlessEntity": "Nord (EN 100)",
+            "entity": "Nord"
+        },
+        {
+            "gocardlessEntity": "El Bandito & Manolo (Slater Trading)",
+            "entity": "El Bandito"
+        },
+        {
+            "gocardlessEntity": "El Bandito & Manolo (Slater Trading)",
+            "entity": "Manolo"
+        },
+        {
+            "gocardlessEntity": "El Bandito & Manolo",
+            "entity": "El Bandito"
+        },
+        {
+            "gocardlessEntity": "El Bandito & Manolo",
+            "entity": "Manolo"
+        }
+      ]
+    },
+    {
+      "displayName": "Invisible Wind Factory",
+      "dashboardMerchant": "invisible_wind_factory",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Invisible Wind Factory & Kazimier Garden",
+          "entity": "Invisible Wind Factory"
+        },
+        {
+          "gocardlessEntity": "Invisible Wind Factory & Kazimier Garden",
+          "entity": "Kazimier Garden"
+        }
+      ]
+    },
+    {
+      "displayName": "Nunez Coll Ltd",
+      "dashboardMerchant": "nunez_coll_ltd",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Maricarmen",
+          "entity": "Maricarmen"
+        }
+      ]
+    },
+    {
+      "displayName": "Pot Kettle Black",
+      "dashboardMerchant": "pot_kettle_black",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Pot Kettle Black & Half Dozen Other",
+          "entity": "Pot Kettle Black",
+          "searchTerms": ["PKB", "Pot Kettle Black"]
+        }
+      ]
+    },
+    {
+      "displayName": "Queens Wine Bar and Bistro",
+      "dashboardMerchant": "queens_wine_bar_and_bistro",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "QNS Bistros ltd (Queens)",
+          "entity": "Queens Wine Bar and Bistro"
+        }
+      ]
+    },
+    {
+      "displayName": "Red Light",
+      "dashboardMerchant": "red_light",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Red Light Mcr Ltd",
+          "entity": "Red Light"
+        }
+      ]
+    },
+    {
+      "displayName": "Urban Village Bars",
+      "dashboardMerchant": "urban_village_bars",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "The Freemount",
+          "entity": "The Freemount"
+        },
+        {
+          "gocardlessEntity": "The Wayfarer",
+          "entity": "The Wayfarer"
+        },
+        {
+          "gocardlessEntity": "Affleck & Brown",
+          "entity": "Affleck and Brown"
+        },
+        {
+          "gocardlessEntity": "Another Heart To Feed & Nightcap",
+          "entity": "Another Heart to Feed"
+        },
+        {
+          "gocardlessEntity": "Another Heart To Feed & Nightcap",
+          "entity": "Night Cap"
+        }
+      ]
+    },
+    {
+      "displayName": "Ma Pub Group",
+      "dashboardMerchant": "ma_pub_group",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Ma Boyle",
+          "entity": "Ma Boyles Alehouse & Eatery"
+        },
+        {
+            "gocardlessEntity": "Nova Scotia",
+            "entity": "Nova Scotia"
+        },
+        {
+            "gocardlessEntity": "Tempest on Tithebarn",
+            "entity": "Tempest on Tithebarn"
+        },
+        {
+            "gocardlessEntity": "Newington Temple",
+            "entity": "Newington Temple"
+        }
+      ]
+    },
+    {
+      "displayName": "Arts Bar Ltd",
+      "dashboardMerchant": "arts_bar_ltd",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "Arts Bar Ltd",
+          "entity": "Arts Bar"
+        }
+      ]
+    },
+    {
+      "displayName": "Acai and the tribe Ltd",
+      "dashboardMerchant": "acai_and_the_tribe_ltd",
+      "directDebitEntities": [
+        {
+          "gocardlessEntity": "acai and the tribe ltd",
+          "entity": "Acai and the Tribe"
+        }
+      ]
+    }
+  ]
+}
