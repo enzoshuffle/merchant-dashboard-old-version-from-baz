@@ -324,6 +324,16 @@ MERCHANT_CONFIG = {
         'descriptors': ['Acai and the tribe', 'Acai & The Tribe', 'SQ *ACAI AND TH', 'SQ *ACAI & THE TR', 'SQ *ACAI & THE'],
         'display_name': 'Acai and the Tribe',
         'merchant_id': 'd9a9af79-3b4f-4917-b31c-c30d08f97162'
+    },
+    'Pasta Cosa': {
+        'descriptors': ['ZETTLE_*PASTA COSA', 'PASTA COSA', 'ZETTLE *PASTA COSA'],
+        'display_name': 'Pasta Cosa',
+        'merchant_id': '6d35d344-7b7d-49ca-a0af-104d1baadfde'
+    },
+    "Francie's Focaccia & Coffee": {
+        'descriptors': ['FRANCIES FOCACCIA', "SQ *FRANCIE'S FOCACCIA", "SQ *FRANCIE'S FOCA", "FRANCIE'S FOCACCIA"],
+        'display_name': "Francie's Focaccia & Coffee",
+        'merchant_id': '15462224-82bc-4d77-bc6c-c686adfad233'
     }
 }
 
@@ -519,6 +529,13 @@ GROUP_CONFIG = {
     "Acai and the Tribe Ltd": {
         "merchants": [
             "Acai and the Tribe"
+        ],
+        "loan_credits": 40000,
+        "total_spend": 0
+    },
+    "Pasta Cosa Ltd": {
+        "merchants": [
+            "Pasta Cosa", "Francie's Focaccia & Coffee"
         ],
         "loan_credits": 40000,
         "total_spend": 0
