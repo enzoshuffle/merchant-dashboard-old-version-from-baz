@@ -1,2 +1,2 @@
 total_users,new_users_count,existing_users_count,reactivated_users_count,new_spend,existing_spend,reactivated_spend,total_spend,avg_amount_before,avg_amount_after,median_amount_before,median_amount_after,avg_freq_before_per_week,avg_freq_after_per_week,avg_freq_change_ratio,median_freq_before_per_week,median_freq_after_per_week,median_freq_change_ratio,total_value_before_per_month,total_value_after_per_month,change_in_total_value
-271,244,27,0,4959.24,647.2,0,5606.44,12.54,14.1,11.96,11.95,0.89,0.256,0.288,0.28,0.13,0.464,13.4,6.21,-7.18
+281,253,28,0,5157.43,683.06,0,5840.49,12.38,14.17,11.96,11.95,1.369,0.308,0.225,0.29,0.13,0.448,13.87,6.21,-7.65
