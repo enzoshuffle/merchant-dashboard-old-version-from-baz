@@ -3,6 +3,7 @@
     {
       "displayName": "Abuela Holdings",
       "dashboardMerchant": "abuela_holdings",
+      "groupName": "Abuela Holdings",
       "directDebitEntities": [
         {
         "gocardlessEntity":"Doug's",
@@ -29,6 +30,11 @@
     {
       "displayName": "Bigger Boat Leisure",
       "dashboardMerchant": "bigger_boat_leisure",
+      "groupName": "Bigger Boat Leisure LTD",
+      "loanEntities": [
+        { "groupName": "Bigger Boat Leisure LTD", "tabName": "Bigger Boat Leisure LTD" },
+        { "groupName": "Junkyard Golf", "tabName": "Junkyard Golf" }
+      ],
     "directDebitEntities": [
       {
         "gocardlessEntity": "Bigger Boat Leisure Limited [OLD]",
@@ -71,6 +77,7 @@
     {
       "displayName": "Bundobust",
       "dashboardMerchant": "bundobust",
+      "groupName": "Bundobust LTD",
       "directDebitEntities": [
         {
           "entity": "Bundobust",
@@ -81,6 +88,7 @@
     {
       "displayName": "Covino",
       "dashboardMerchant": "covino",
+      "groupName": "Covino LTD",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Climat Ltd",
@@ -91,6 +99,7 @@
     {
       "displayName": "Caspertron",
       "dashboardMerchant": "caspertron",
+      "groupName": "Caspertron LTD",
       "directDebitEntities": [
         {
           "entity": "Ramona + Firehouse",
@@ -109,6 +118,7 @@
     {
       "displayName": "COMMON & CO (MCR) LTD",
       "dashboardMerchant": "common_co_mcr_ltd",
+      "groupName": "Common and Co",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Nell's Pizza",
@@ -119,6 +129,7 @@
     {
       "displayName": "DGB Bars Liverpool Limited",
       "dashboardMerchant": "dgb_bars_liverpool_limited",
+      "groupName": "DGB Hospitality",
       "directDebitEntities": [
         {
           "gocardlessEntity": "DGB Hospitality",
@@ -157,6 +168,7 @@
     {
       "displayName": "Falafale",
       "dashboardMerchant": "falafale",
+      "groupName": "Falafale LTD",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Falafale Ltd",
@@ -171,6 +183,7 @@
     {
       "displayName": "Fort Coffee",
       "dashboardMerchant": "fort_coffee",
+      "groupName": "Fort Coffee",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Fort Coffee ltd Deansgate",
@@ -181,6 +194,7 @@
     {
       "displayName": "Foundation Coffee House",
       "dashboardMerchant": "foundation_coffee_house",
+      "groupName": "Foundation Coffee House",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Foundation Coffee House",
@@ -195,6 +209,7 @@
     {
       "displayName": "GSG Hospitality",
       "dashboardMerchant": "gsg_hospitality",
+      "groupName": "GSG Hospitality",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Bold Street Coffee Manchester (Bold Manchester Trading)",
@@ -263,6 +278,7 @@
     {
       "displayName": "Invisible Wind Factory",
       "dashboardMerchant": "invisible_wind_factory",
+      "groupName": "Invisible Wind Factory",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Invisible Wind Factory & Kazimier Garden",
@@ -277,6 +293,7 @@
     {
       "displayName": "Nunez Coll Ltd",
       "dashboardMerchant": "nunez_coll_ltd",
+      "groupName": "Nunez Coll LTD",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Maricarmen",
@@ -287,6 +304,11 @@
     {
       "displayName": "Pot Kettle Black",
       "dashboardMerchant": "pot_kettle_black",
+      "groupName": "Pot Kettle Black LTD",
+      "loanEntities": [
+        { "groupName": "Pot Kettle Black LTD", "tabName": "Pot Kettle Black LTD" },
+        { "groupName": "PKB Bakery", "tabName": "PKB Bakery" }
+      ],
       "directDebitEntities": [
         {
           "gocardlessEntity": "Pot Kettle Black & Half Dozen Other",
@@ -298,6 +320,7 @@
     {
       "displayName": "Queens Wine Bar and Bistro",
       "dashboardMerchant": "queens_wine_bar_and_bistro",
+      "groupName": "QNS Bistros LTD",
       "directDebitEntities": [
         {
           "gocardlessEntity": "QNS Bistros ltd (Queens)",
@@ -308,6 +331,7 @@
     {
       "displayName": "Red Light",
       "dashboardMerchant": "red_light",
+      "groupName": "Red Light",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Red Light Mcr Ltd",
@@ -318,6 +342,7 @@
     {
       "displayName": "Urban Village Bars",
       "dashboardMerchant": "urban_village_bars",
+      "groupName": "Urban Village Bars LTD",
       "directDebitEntities": [
         {
           "gocardlessEntity": "The Freemount",
@@ -344,6 +369,7 @@
     {
       "displayName": "Ma Pub Group",
       "dashboardMerchant": "ma_pub_group",
+      "groupName": "Ma Boyles Eatery & Alehouse Ltd",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Ma Boyle",
@@ -366,6 +392,7 @@
     {
       "displayName": "Arts Bar Ltd",
       "dashboardMerchant": "arts_bar_ltd",
+      "groupName": "Arts Bar Ltd",
       "directDebitEntities": [
         {
           "gocardlessEntity": "Arts Bar Ltd",
@@ -376,12 +403,19 @@
     {
       "displayName": "Acai and the tribe Ltd",
       "dashboardMerchant": "acai_and_the_tribe_ltd",
+      "groupName": "Acai and the Tribe Ltd",
       "directDebitEntities": [
         {
           "gocardlessEntity": "acai and the tribe ltd",
           "entity": "Acai and the Tribe"
         }
       ]
+    },
+    {
+      "displayName": "Pasta Cosa Ltd",
+      "dashboardMerchant": "pasta_cosa_ltd",
+      "groupName": "Pasta Cosa Ltd",
+      "directDebitEntities": []
     }
   ]
 }
