@@ -21,11 +21,21 @@
 # save as csv
 
 import csv
-from datetime import datetime
+from datetime import datetime, date
 from collections import defaultdict
 from statistics import median
 from merchant_config import MERCHANT_CONFIG, get_csv_prefix
 import os
+
+def parse_date(s):
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+    return None
 
 # Process each merchant
 for merchant_name in MERCHANT_CONFIG.keys():
@@ -37,6 +47,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
     if not os.path.exists(cleaned_user_stats_file):
         print(f"Skipping {merchant_name}: {cleaned_user_stats_file} not found")
         continue
+    
 
     # Monthly stats (only for 2025)
     monthly_stats = defaultdict(lambda: {
@@ -135,20 +146,23 @@ for merchant_name in MERCHANT_CONFIG.keys():
                     except:
                         pass
                 
-                # Frequency values
+                # Collect frequency values from cleaned user stats
                 if avg_freq_before and avg_freq_before.strip():
                     try:
                         freq_before_val = float(avg_freq_before)
                         if freq_before_val > 0:
                             overall_stats['avg_freq_before_values'].append(freq_before_val)
+                            # For median calculation, we'll use the same values (simplified approach)
                             overall_stats['median_freq_before_values'].append(freq_before_val)
                     except:
                         pass
+                        
                 if avg_freq_after and avg_freq_after.strip():
                     try:
                         freq_after_val = float(avg_freq_after)
                         if freq_after_val > 0:
                             overall_stats['avg_freq_after_values'].append(freq_after_val)
+                            # For median calculation, we'll use the same values (simplified approach)
                             overall_stats['median_freq_after_values'].append(freq_after_val)
                     except:
                         pass
