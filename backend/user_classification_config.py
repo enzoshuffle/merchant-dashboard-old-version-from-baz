@@ -5,13 +5,13 @@ Defines yearly transaction thresholds per venue type for categorizing users as n
 """
 
 # Yearly transaction thresholds per venue type
-YEARLY_THRESHOLD_CAFE = 26
-YEARLY_THRESHOLD_BAR = 26
-YEARLY_THRESHOLD_RESTAURANT = 10
-YEARLY_THRESHOLD_ACTIVITY = 10
+YEARLY_THRESHOLD_CAFE = 3
+YEARLY_THRESHOLD_BAR = 4
+YEARLY_THRESHOLD_RESTAURANT = 3
+YEARLY_THRESHOLD_ACTIVITY = 3
 
 # Default threshold for unknown venue types
-YEARLY_THRESHOLD_DEFAULT = 26
+YEARLY_THRESHOLD_DEFAULT = 3
 
 def get_yearly_threshold(venue_type):
     """

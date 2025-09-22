@@ -23,6 +23,7 @@ FIELDS = [
     "merchantId",
     "merchantName",
     "transactionInformation",
+    "transactionStatus",
     "updatedAt"
 ]
 

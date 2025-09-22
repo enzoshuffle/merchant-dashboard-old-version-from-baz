@@ -1,4 +1,4 @@
 MonthYear,NumberNew,NumberReactive,NumberExisting,ValueNew,ValueReactive,ValueExisting,TotalUsers,TotalValue
 July 2025,5,1,1,134.4,13.3,6.4,7,154.1
-August 2025,12,2,1,608.02,66.1,129.3,15,803.42
-September 2025,6,6,3,366.86,353.22,147.14,15,867.22
+August 2025,12,0,3,608.02,0,195.4,15,803.42
+September 2025,8,4,5,403.16,234.82,303.38,17,941.36
