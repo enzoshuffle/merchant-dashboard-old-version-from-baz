@@ -580,7 +580,7 @@ GROUP_CONFIG = {
         "merchants": [
             "Maricarmen"
         ],
-        "loan_credits": 40000,
+        "loan_credits": 140000,
         "total_spend": 0
     },
     "PKB Bakery": {
