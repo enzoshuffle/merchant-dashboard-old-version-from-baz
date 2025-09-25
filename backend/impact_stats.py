@@ -18,6 +18,7 @@
 # - the total spend for existing users
 # - the total spend for reactivated users
 # - the total spend for all users
+# - frequency and value change calculations (ONLY for existing and reactivated users)
 # save as csv
 
 import csv
@@ -127,7 +128,8 @@ for merchant_name in MERCHANT_CONFIG.keys():
             overall_stats['total_spend'] += amount
             
             # Collect values for averaging (only add once per user)
-            if user_id not in overall_stats.get('_processed_users', set()):
+            # ONLY for existing and reactivated users (exclude new users)
+            if user_id not in overall_stats.get('_processed_users', set()) and user_type in ['existing', 'reactivated']:
                 # Amount values
                 if avg_amount_before and avg_amount_before.strip():
                     try:

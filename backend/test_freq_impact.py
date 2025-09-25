@@ -24,6 +24,7 @@ def collect_user_freqs(csv_path: str) -> List[Tuple[float, float]]:
     for unique users in that merchant file, applying filters:
       - exclude if either value is missing
       - exclude if both values are 0
+      - ONLY include existing and reactivated users (exclude new users)
     Only the first valid occurrence per userId is included.
     """
     pairs: List[Tuple[float, float]] = []
@@ -35,7 +36,12 @@ def collect_user_freqs(csv_path: str) -> List[Tuple[float, float]]:
         reader = csv.DictReader(f)
         for row in reader:
             user_id = row.get("userId")
+            user_type = row.get("user_type")
             if not user_id or user_id in seen_users:
+                continue
+            
+            # Only include existing and reactivated users
+            if user_type not in ['existing', 'reactivated']:
                 continue
 
             before = parse_float(row.get("avg_freq_before_per_week"))
@@ -57,6 +63,7 @@ def collect_user_medians(csv_path: str) -> Tuple[float, float]:
     Read a cleaned_user_stats CSV and return median order values (before, after)
     for unique users in that merchant file, applying filters:
       - exclude if value is missing or 0
+      - ONLY include existing and reactivated users (exclude new users)
     Only the first valid occurrence per userId is included.
     """
     before_values = []
@@ -69,7 +76,12 @@ def collect_user_medians(csv_path: str) -> Tuple[float, float]:
         reader = csv.DictReader(f)
         for row in reader:
             user_id = row.get("userId")
+            user_type = row.get("user_type")
             if not user_id or user_id in seen_users:
+                continue
+            
+            # Only include existing and reactivated users
+            if user_type not in ['existing', 'reactivated']:
                 continue
 
             # Parse per-user average spend before/after (computed by pipeline)
@@ -105,6 +117,7 @@ def collect_user_median_freqs(csv_path: str) -> Tuple[float, float]:
     Read a cleaned_user_stats CSV and return median frequency values (before, after)
     for unique users in that merchant file, applying filters:
       - exclude if value is missing or 0
+      - ONLY include existing and reactivated users (exclude new users)
     Only the first valid occurrence per userId is included.
     """
     before_values = []
@@ -117,7 +130,12 @@ def collect_user_median_freqs(csv_path: str) -> Tuple[float, float]:
         reader = csv.DictReader(f)
         for row in reader:
             user_id = row.get("userId")
+            user_type = row.get("user_type")
             if not user_id or user_id in seen_users:
+                continue
+            
+            # Only include existing and reactivated users
+            if user_type not in ['existing', 'reactivated']:
                 continue
 
             # Parse per-user frequency before/after
