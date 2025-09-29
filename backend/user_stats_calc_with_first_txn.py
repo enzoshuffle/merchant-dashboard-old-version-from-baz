@@ -75,7 +75,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
         for row in reader:
             user_id = row.get('userId')
             user_created_at_str = row.get('user_created_at') or row.get('userCreatedAt')
-            transaction_date = parse_date(row.get('bookingDateTime') or row.get('createdAt'))
+            transaction_date = parse_date(row.get('createdAt') or row.get('createdAt'))
             amount = parse_float(row.get('amount'))
             
             if not user_id or not user_created_at_str or transaction_date is None or amount is None:

@@ -38,8 +38,8 @@ for merchant_name, merchant_data in MERCHANT_CONFIG.items():
                 "ObcBankAccount"."id" AS accountId,
                 "ObcBankAccount"."userId",
                 ud.user_created_at AS user_created_at,
-                "ObcTransactions"."bookingDateTime" AS transaction_date,
-                DATE_TRUNC('month', "ObcTransactions"."bookingDateTime") AS transaction_month,
+                "ObcTransactions"."createdAt" AS transaction_date,
+                DATE_TRUNC('month', "ObcTransactions"."createdAt") AS transaction_month,
                 CAST(REPLACE("ObcTransactions"."amount", '£', '') AS numeric) AS transaction_amount
                 
             FROM 
@@ -52,12 +52,12 @@ for merchant_name, merchant_data in MERCHANT_CONFIG.items():
                 "ObcTransactions"."merchantId" = %s
         '''
         cur.execute(query, (merchant_id,))
-        for accountId, userId, user_created_at, bookingDateTime, transaction_month, amount in cur.fetchall():
+        for accountId, userId, user_created_at, createdAt, transaction_month, amount in cur.fetchall():
             transactions.append({
                 'accountId': accountId,
                 'userId': userId,
                 'user_created_at': user_created_at,
-                'bookingDateTime': bookingDateTime,
+                'createdAt': createdAt,
                 'transaction_month': transaction_month,
                 'amount': abs(float(amount)) if amount is not None else 0
             })
@@ -72,7 +72,7 @@ for merchant_name, merchant_data in MERCHANT_CONFIG.items():
     os.makedirs(output_dir, exist_ok=True)
     output_csv = f"{output_dir}/{csv_prefix}_cleaned_transactions.csv"
     with open(output_csv, mode="w", newline="") as csvfile:
-        fieldnames = ['accountId', 'userId', 'user_created_at', 'bookingDateTime', 'transaction_month', 'amount']
+        fieldnames = ['accountId', 'userId', 'user_created_at', 'createdAt', 'transaction_month', 'amount']
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         for row in transactions:

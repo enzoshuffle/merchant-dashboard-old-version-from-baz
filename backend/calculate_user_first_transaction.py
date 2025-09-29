@@ -107,7 +107,7 @@ def calculate_user_first_transactions():
     
     for _, row in transactions_df.iterrows():
         account_id = row.get('accountId')
-        transaction_date_str = row.get('bookingDateTime') or row.get('createdAt')
+        transaction_date_str = row.get('createdAt') or row.get('bookingDateTime')
         
         if not account_id or not transaction_date_str:
             continue
