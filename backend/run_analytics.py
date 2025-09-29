@@ -20,7 +20,8 @@ if __name__ == "__main__":
     #"backend/user_stats_calc_with_first_txn.py",  # MODIFIED: User stats with first transaction data
     #"backend/join_user_stats_to_cleaned_tnx_with_first_txn.py",  # MODIFIED: Join with first transaction data
     "backend/impact_stats.py",
-    "backend/calculate_group_totals.py" 
+    "backend/calculate_group_totals.py",
+    "backend/verify_weekly_monthly_totals.py"
 ]
     for script in scripts:
         run_script(script)

@@ -1,7 +1,7 @@
 # Configuration for batched DynamoDB fetching
 
 # Batch size - number of pages to fetch in each batch
-BATCH_SIZE = 50000
+BATCH_SIZE = 100000
 
 # Maximum pages to fetch (None = fetch all data)
 # Set to a number for testing or limiting the fetch

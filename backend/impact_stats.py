@@ -62,6 +62,18 @@ for merchant_name in MERCHANT_CONFIG.keys():
         'total_spend': 0
     })
 
+    # Weekly stats (only for 2025)
+    weekly_stats = defaultdict(lambda: {
+        'total_users': set(),
+        'new_users': set(),
+        'existing_users': set(),
+        'reactivated_users': set(),
+        'new_spend': 0,
+        'existing_spend': 0,
+        'reactivated_spend': 0,
+        'total_spend': 0
+    })
+
     # Overall stats
     overall_stats = {
         'total_users': set(),
@@ -90,17 +102,26 @@ for merchant_name in MERCHANT_CONFIG.keys():
             amount = abs(float(row.get('amount', 0)))
             user_type = row.get('user_type')
             transaction_month = row.get('transaction_month')
+            transaction_week = row.get('transaction_week')
             avg_amount_before = row.get('avg_amount_before')
             avg_amount_after = row.get('avg_amount_after')
             avg_freq_before = row.get('avg_freq_before_per_week')
             avg_freq_after = row.get('avg_freq_after_per_week')
             
-            if not user_id or not user_type or not transaction_month:
+            if not user_id or not transaction_month:
                 continue
+                
+            # Handle missing user_type by defaulting to 'new'
+            #if not user_type:
+            #    user_type = 'new'
                 
             # Parse transaction month for grouping
             try:
-                dt = datetime.strptime(transaction_month.split(' ')[0], '%Y-%m-%d')
+                # The transaction_month is now a date object from PostgreSQL, so we can parse it directly
+                if isinstance(transaction_month, str):
+                    dt = datetime.strptime(transaction_month.split(' ')[0], '%Y-%m-%d')
+                else:
+                    dt = transaction_month
                 # Only process 2025 transactions for monthly stats
                 if dt.year == 2025:
                     month_key = (dt.year, dt.month)
@@ -108,6 +129,24 @@ for merchant_name in MERCHANT_CONFIG.keys():
                     month_key = None
             except:
                 continue
+            
+            # Parse transaction week for grouping
+            week_key = None
+            if transaction_week:
+                try:
+                    # The transaction_week is now a date object from PostgreSQL, so we can parse it directly
+                    if isinstance(transaction_week, str):
+                        week_dt = datetime.strptime(transaction_week.split(' ')[0], '%Y-%m-%d')
+                    else:
+                        week_dt = transaction_week
+                    # Only include weeks that contain 2025 data
+                    # This includes the first week of 2025 (starting Dec 30, 2024) and all 2025 weeks
+                    # But only include the Dec 30, 2024 week if the transaction itself is from 2025
+                    if week_dt.year == 2025 or (week_dt.year == 2024 and week_dt.month == 12 and week_dt.day >= 30):
+                        # Use the Monday date of the week as the key
+                        week_key = week_dt.date()
+                except:
+                    pass
             
             # Add to monthly stats (only for 2025)
             if month_key:
@@ -122,6 +161,20 @@ for merchant_name in MERCHANT_CONFIG.keys():
                 elif user_type == 'reactivated':
                     monthly_stats[month_key]['reactivated_users'].add(user_id)
                     monthly_stats[month_key]['reactivated_spend'] += amount
+            
+            # Add to weekly stats (only for 2025)
+            if week_key:
+                weekly_stats[week_key]['total_users'].add(user_id)
+                weekly_stats[week_key]['total_spend'] += amount
+                if user_type == 'new':
+                    weekly_stats[week_key]['new_users'].add(user_id)
+                    weekly_stats[week_key]['new_spend'] += amount
+                elif user_type == 'existing':
+                    weekly_stats[week_key]['existing_users'].add(user_id)
+                    weekly_stats[week_key]['existing_spend'] += amount
+                elif user_type == 'reactivated':
+                    weekly_stats[week_key]['reactivated_users'].add(user_id)
+                    weekly_stats[week_key]['reactivated_spend'] += amount
                 
             # Add to overall stats (all years)
             overall_stats['total_users'].add(user_id)
@@ -199,6 +252,34 @@ for merchant_name in MERCHANT_CONFIG.keys():
             
             writer.writerow({
                 'MonthYear': month_year,
+                'NumberNew': len(stats['new_users']),
+                'NumberReactive': len(stats['reactivated_users']),
+                'NumberExisting': len(stats['existing_users']),
+                'ValueNew': round(stats['new_spend'], 2),
+                'ValueReactive': round(stats['reactivated_spend'], 2),
+                'ValueExisting': round(stats['existing_spend'], 2),
+                'TotalUsers': len(stats['total_users']),
+                'TotalValue': round(stats['total_spend'], 2)
+            })
+
+    # Write weekly stats (only 2025)
+    weekly_output_dir = "public/data/weekly_impact_stats"
+    os.makedirs(weekly_output_dir, exist_ok=True)
+    weekly_output = f'{weekly_output_dir}/{csv_prefix}_weekly_impact_stats_2025.csv'
+    with open(weekly_output, 'w', newline='') as outfile:
+        fieldnames = [
+            'WeekYear', 'NumberNew', 'NumberReactive', 'NumberExisting',
+            'ValueNew', 'ValueReactive', 'ValueExisting', 'TotalUsers', 'TotalValue'
+        ]
+        writer = csv.DictWriter(outfile, fieldnames=fieldnames)
+        writer.writeheader()
+        
+        for week_date in sorted(weekly_stats.keys()):
+            stats = weekly_stats[week_date]
+            week_year = str(week_date)
+            
+            writer.writerow({
+                'WeekYear': week_year,
                 'NumberNew': len(stats['new_users']),
                 'NumberReactive': len(stats['reactivated_users']),
                 'NumberExisting': len(stats['existing_users']),
@@ -296,4 +377,4 @@ for merchant_name in MERCHANT_CONFIG.keys():
             'change_in_total_value': round(change_in_total_value, 2)
         })
 
-    print(f'Wrote {monthly_output} and {overall_output} with impact statistics for {merchant_name}.') 
+    print(f'Wrote {monthly_output}, {weekly_output} and {overall_output} with impact statistics for {merchant_name}.') 

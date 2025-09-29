@@ -43,6 +43,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
     joined_rows = []
     with open(cleaned_tnx_file, newline='') as tnxfile:
         reader = csv.DictReader(tnxfile)
+        # Preserve all original fields from cleaned transactions, including transaction_week
         fieldnames = reader.fieldnames + [
             'avg_amount_before', 'avg_amount_after', 'transactions_before_historic',
             'transactions_before_recent', 'transactions_before', 'transactions_after',
