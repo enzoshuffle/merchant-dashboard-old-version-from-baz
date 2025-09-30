@@ -89,11 +89,15 @@ for merchant_name in MERCHANT_CONFIG.keys():
             if stats['user_created_at'] is None:
                 stats['user_created_at'] = user_created_at_str
                 
-            if transaction_date < user_created_at:
+            # Compare dates only (ignore time) - same date counts as "after"
+            transaction_date_only = transaction_date.date()
+            user_created_date_only = user_created_at.date()
+            
+            if transaction_date_only < user_created_date_only:
                 stats['before_amounts'].append(amount)
                 stats['before_count'] += 1
                 stats['transaction_dates_before'].append(transaction_date)
-                days_diff = (user_created_at - transaction_date).days
+                days_diff = (user_created_date_only - transaction_date_only).days
                 if days_diff > 365:
                     stats['before_historic'] += 1
                 else:
@@ -103,6 +107,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
                 if stats['last_transaction_before'] is None or transaction_date > stats['last_transaction_before']:
                     stats['last_transaction_before'] = transaction_date
             else:
+                # Same date or after counts as "after"
                 stats['after_amounts'].append(amount)
                 stats['after_count'] += 1
                 stats['transaction_dates_after'].append(transaction_date)
