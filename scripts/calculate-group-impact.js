@@ -143,7 +143,7 @@ function calculateGroupImpact(brandNames) {
       });
       
     } catch (error) {
-      console.error(`⚠️  Warning: Skipping brand "${brandName}" - ${error.message}`);
+      console.error(`❌ Warning: Skipping brand "${brandName}" - ${error.message}`);
       // Continue processing other brands instead of failing completely
     }
   }
