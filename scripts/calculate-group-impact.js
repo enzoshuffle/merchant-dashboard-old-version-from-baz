@@ -67,7 +67,8 @@ function calculateBrandImpact(brandData) {
     existing_spend = 0,
     total_spend = 0,
     avg_amount_before = 0,
-    avg_amount_after = 0
+    avg_amount_after = 0,
+    capped_amount = 0
   } = brandData;
   
   // Validate required fields
@@ -80,9 +81,15 @@ function calculateBrandImpact(brandData) {
   }
   
   // Calculate using the new formula
-  const costOfGoods = (new_spend + reactivated_spend) * 0.3;
   const aovMultiplier = avg_amount_before < avg_amount_after ? (avg_amount_before / avg_amount_after) : 1;
-  const missedRevenue = existing_spend * aovMultiplier;  const netCost = (total_spend / 2) - costOfGoods - missedRevenue;
+  
+  // Calculate ratio of capped to total spend
+  const cappedRatio = total_spend > 0 ? capped_amount / total_spend : 1;  
+  
+  // Apply capped ratio to cost calculations
+  const costOfGoods = (new_spend + reactivated_spend) * 0.3 * cappedRatio;
+  const missedRevenue = existing_spend * aovMultiplier * cappedRatio;  
+  const netCost = (total_spend / 2) - costOfGoods - missedRevenue;
   const roi = netCost / (total_spend / 2);
   
   return {
@@ -90,7 +97,9 @@ function calculateBrandImpact(brandData) {
     missedRevenue,
     netCost,
     roi,
-    totalSpend: total_spend
+    totalSpend: total_spend,
+    cappedAmount: capped_amount,
+    cappedRatio
   };
 }
 
@@ -149,7 +158,7 @@ function calculateGroupImpact(brandNames) {
   }
   
   // Calculate group ROI
-  const groupRoi = totalSpend > 0 ? totalNetCost / (totalSpend / 2) : 0;
+  const groupRoi = totalCappedSpend > 0 ? totalNetCost / (totalCappedSpend / 2) : 0;
   
   return {
     totalCostOfGoods,
@@ -305,22 +314,25 @@ function runTestCalculation() {
     existing_spend: 500,
     total_spend: 1000,
     avg_amount_before: 5,
-    avg_amount_after: 10
+    avg_amount_after: 10,
+    capped_amount: 800  // 80% of total spend
   };
   
   const result = calculateBrandImpact(testData);
   
   console.log('📊 Test Results:');
-  console.log(`   Cost of Goods: ${result.costOfGoods} (expected: 150)`);
-  console.log(`   Missed Revenue: ${result.missedRevenue} (expected: 250)`);
-  console.log(`   Net Cost: ${result.netCost} (expected: 100)`);
-  console.log(`   ROI: ${result.roi} (expected: 0.2)`);
+  console.log(`   Capped Ratio: ${result.cappedRatio} (expected: 0.8)`);
+  console.log(`   Cost of Goods: ${result.costOfGoods} (expected: 120)`);
+  console.log(`   Missed Revenue: ${result.missedRevenue} (expected: 200)`);
+  console.log(`   Net Cost: ${result.netCost} (expected: 180)`);
+  console.log(`   ROI: ${result.roi} (expected: 0.36)`);
   
   const isCorrect = 
-    Math.abs(result.costOfGoods - 150) < 0.01 &&
-    Math.abs(result.missedRevenue - 250) < 0.01 &&
-    Math.abs(result.netCost - 100) < 0.01 &&
-    Math.abs(result.roi - 0.2) < 0.01;
+    Math.abs(result.cappedRatio - 0.8) < 0.01 &&
+    Math.abs(result.costOfGoods - 120) < 0.01 &&
+    Math.abs(result.missedRevenue - 200) < 0.01 &&
+    Math.abs(result.netCost - 180) < 0.01 &&
+    Math.abs(result.roi - 0.36) < 0.01;
   
   if (isCorrect) {
     console.log('✅ Test calculation passed!');
@@ -387,9 +399,10 @@ function processAllGroups() {
         const creditData = groupCredits.find(credit => credit['Group Name'] === groupName);
         const loanCredits = creditData ? creditData['Loan Credits'] : 0;
         const totalSpend = creditData ? creditData['Total Spend'] : 0;
+        const totalCappedSpend = creditData ? creditData['Capped Spend'] : 0;
         
-        const loanCompleted = totalSpend;
-        const loanRemaining = loanCredits - totalSpend;
+        const loanCompleted = totalCappedSpend;
+        const loanRemaining = loanCredits - totalCappedSpend;
         
         results.push({
           'Merchant': groupName,
@@ -401,8 +414,8 @@ function processAllGroups() {
           'MissedRevenue': groupImpact.totalMissedRevenue,
           'NetCost': groupImpact.totalNetCost,
           'GroupROI': groupImpact.groupRoi,
-          'TotalSpend': groupImpact.totalSpend,
-          'CappedSpend': groupImpact.totalCappedSpend,
+          'TotalSpend': totalSpend,  // Use total spend from group data
+          'CappedSpend': totalCappedSpend,  // Use capped spend from group data
           'BrandCount': brandNames.length,
           'BrandDetails': JSON.stringify(groupImpact.brandImpacts.map(b => ({
             brand: b.brandName,

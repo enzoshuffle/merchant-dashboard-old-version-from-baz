@@ -50,6 +50,7 @@ export interface GroupData {
   NetCost: number;
   GroupROI: number;
   TotalSpend: number;
+  CappedSpend: number;
   BrandCount: number;
   BrandDetails: string;
 }
