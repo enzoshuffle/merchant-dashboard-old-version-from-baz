@@ -25,7 +25,7 @@ import csv
 from datetime import datetime, date
 from collections import defaultdict
 from statistics import median
-from merchant_config import MERCHANT_CONFIG, get_csv_prefix
+from merchant_config import MERCHANT_CONFIG, get_csv_prefix, get_merchant_weekly_cap, is_merchant_capped_for_week
 import os
 
 def parse_date(s):
@@ -62,7 +62,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
         'total_spend': 0
     })
 
-    # Weekly stats (only for 2025)
+    # Weekly stats (all time)
     weekly_stats = defaultdict(lambda: {
         'total_users': set(),
         'new_users': set(),
@@ -111,10 +111,6 @@ for merchant_name in MERCHANT_CONFIG.keys():
             if not user_id or not transaction_month:
                 continue
                 
-            # Handle missing user_type by defaulting to 'new'
-            #if not user_type:
-            #    user_type = 'new'
-                
             # Parse transaction month for grouping
             try:
                 # The transaction_month is now a date object from PostgreSQL, so we can parse it directly
@@ -139,12 +135,9 @@ for merchant_name in MERCHANT_CONFIG.keys():
                         week_dt = datetime.strptime(transaction_week.split(' ')[0], '%Y-%m-%d')
                     else:
                         week_dt = transaction_week
-                    # Only include weeks that contain 2025 data
-                    # This includes the first week of 2025 (starting Dec 30, 2024) and all 2025 weeks
-                    # But only include the Dec 30, 2024 week if the transaction itself is from 2025
-                    if week_dt.year == 2025 or (week_dt.year == 2024 and week_dt.month == 12 and week_dt.day >= 30):
-                        # Use the Monday date of the week as the key
-                        week_key = week_dt.date()
+                    # Include all weeks (all time weekly stats)
+                    # Use the Monday date of the week as the key
+                    week_key = week_dt.date()
                 except:
                     pass
             
@@ -162,7 +155,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
                     monthly_stats[month_key]['reactivated_users'].add(user_id)
                     monthly_stats[month_key]['reactivated_spend'] += amount
             
-            # Add to weekly stats (only for 2025)
+            # Add to weekly stats (all time)
             if week_key:
                 weekly_stats[week_key]['total_users'].add(user_id)
                 weekly_stats[week_key]['total_spend'] += amount
@@ -262,21 +255,33 @@ for merchant_name in MERCHANT_CONFIG.keys():
                 'TotalValue': round(stats['total_spend'], 2)
             })
 
-    # Write weekly stats (only 2025)
+    # Write weekly stats (all time)
     weekly_output_dir = "public/data/weekly_impact_stats"
     os.makedirs(weekly_output_dir, exist_ok=True)
-    weekly_output = f'{weekly_output_dir}/{csv_prefix}_weekly_impact_stats_2025.csv'
+    weekly_output = f'{weekly_output_dir}/{csv_prefix}_weekly_impact_stats.csv'
     with open(weekly_output, 'w', newline='') as outfile:
         fieldnames = [
             'WeekYear', 'NumberNew', 'NumberReactive', 'NumberExisting',
-            'ValueNew', 'ValueReactive', 'ValueExisting', 'TotalUsers', 'TotalValue'
+            'ValueNew', 'ValueReactive', 'ValueExisting', 'TotalUsers', 'TotalValue', 'CappedAmount'
         ]
         writer = csv.DictWriter(outfile, fieldnames=fieldnames)
         writer.writeheader()
         
+        # Get merchant cap information
+        weekly_cap = get_merchant_weekly_cap(merchant_name)
+        
         for week_date in sorted(weekly_stats.keys()):
             stats = weekly_stats[week_date]
             week_year = str(week_date)
+            total_value = stats['total_spend']
+            
+            # Calculate capped amount
+            if weekly_cap and is_merchant_capped_for_week(merchant_name, week_year):
+                # Merchant has a cap and this week is capped
+                capped_amount = min(total_value, weekly_cap)
+            else:
+                # No cap or this week is not capped
+                capped_amount = total_value
             
             writer.writerow({
                 'WeekYear': week_year,
@@ -287,8 +292,26 @@ for merchant_name in MERCHANT_CONFIG.keys():
                 'ValueReactive': round(stats['reactivated_spend'], 2),
                 'ValueExisting': round(stats['existing_spend'], 2),
                 'TotalUsers': len(stats['total_users']),
-                'TotalValue': round(stats['total_spend'], 2)
+                'TotalValue': round(total_value, 2),
+                'CappedAmount': round(capped_amount, 2)
             })
+
+    # Calculate total capped amount from weekly stats
+    total_capped_amount = 0
+    weekly_cap = get_merchant_weekly_cap(merchant_name)
+    
+    for week_date in weekly_stats.keys():
+        week_year = str(week_date)
+        total_value = weekly_stats[week_date]['total_spend']
+        
+        if weekly_cap and is_merchant_capped_for_week(merchant_name, week_year):
+            # Merchant has a cap and this week is capped
+            capped_amount = min(total_value, weekly_cap)
+        else:
+            # No cap or this week is not capped
+            capped_amount = total_value
+            
+        total_capped_amount += capped_amount
 
     # Write overall stats
     overall_output_dir = "public/data/overall_impact_stats"
@@ -297,7 +320,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
     with open(overall_output, 'w', newline='') as outfile:
         fieldnames = [
             'total_users', 'new_users_count', 'existing_users_count', 'reactivated_users_count',
-            'new_spend', 'existing_spend', 'reactivated_spend', 'total_spend',
+            'new_spend', 'existing_spend', 'reactivated_spend', 'total_spend', 'capped_amount',
             'avg_amount_before', 'avg_amount_after', 'median_amount_before', 'median_amount_after',
             'avg_freq_before_per_week', 'avg_freq_after_per_week', 'avg_freq_change_ratio',
             'median_freq_before_per_week', 'median_freq_after_per_week', 'median_freq_change_ratio',
@@ -362,6 +385,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
             'existing_spend': round(overall_stats['existing_spend'], 2),
             'reactivated_spend': round(overall_stats['reactivated_spend'], 2),
             'total_spend': round(overall_stats['total_spend'], 2),
+            'capped_amount': round(total_capped_amount, 2),
             'avg_amount_before': round(avg_amount_before, 2),
             'avg_amount_after': round(avg_amount_after, 2),
             'median_amount_before': round(median_amount_before, 2),

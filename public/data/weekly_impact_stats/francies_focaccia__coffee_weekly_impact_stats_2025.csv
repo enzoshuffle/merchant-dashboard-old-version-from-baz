@@ -1,6 +1,6 @@
-WeekYear,NumberNew,NumberReactive,NumberExisting,ValueNew,ValueReactive,ValueExisting,TotalUsers,TotalValue
-2025-09-01,3,0,0,28.51,0,0,3,28.51
-2025-09-08,4,0,2,59.49,0,19.0,6,78.49
-2025-09-15,5,0,0,87.4,0,0,5,87.4
-2025-09-22,6,0,0,116.67,0,0,7,128.47
-2025-09-29,0,0,1,0,0,27.1,1,27.1
+WeekYear,NumberNew,NumberReactive,NumberExisting,ValueNew,ValueReactive,ValueExisting,TotalUsers,TotalValue,CappedAmount
+2025-09-01,3,0,0,28.51,0,0,3,28.51,28.51
+2025-09-08,4,0,2,59.49,0,19.0,6,78.49,78.49
+2025-09-15,5,0,0,87.4,0,0,5,87.4,87.4
+2025-09-22,6,0,0,116.67,0,0,7,128.47,128.47
+2025-09-29,0,0,1,0,0,27.1,1,27.1,27.1

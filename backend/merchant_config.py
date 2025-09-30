@@ -260,7 +260,27 @@ MERCHANT_CONFIG = {
         'display_name': "Nell's Pizza",
         'merchant_id': '580d1ab8-b012-3e10-8910-0ff44efeeb53',
         'venue_type': 'restaurant',
-        'on_app_date': '2025-06-19'
+        'on_app_date': '2025-06-19',
+        'weekly_cap': 3000,
+        'capped_weeks': [
+            '2025-07-07',  # Week 28, week commencing 7th July
+            '2025-07-14',  # Week 29
+            '2025-07-21',  # Week 30
+            '2025-07-28',  # Week 31
+            '2025-08-04',  # Week 32
+            '2025-08-11',  # Week 33
+            '2025-08-18',  # Week 34
+            '2025-08-25',  # Week 35
+            '2025-09-01',  # Week 36
+            '2025-09-08',  # Week 37
+            '2025-09-15',  # Week 38
+            '2025-09-22',  # Week 39
+            '2025-09-29',  # Week 40
+            '2025-10-06',  # Week 41
+            '2025-10-13',  # Week 42
+            '2025-10-20',  # Week 43
+            '2025-10-27'   # Week 44 (last week of October)
+        ]
     },
     'Nightcap': {
         'descriptors': ['nightcap', 'night cap'],
@@ -313,7 +333,19 @@ MERCHANT_CONFIG = {
         'display_name': 'Pot Kettle Black',
         'merchant_id': 'ae867c80-414a-11f0-af85-214284592014',
         'venue_type': 'cafe',
-        'on_app_date': '2025-06-04'
+        'on_app_date': '2025-06-04',
+        'weekly_cap': 1200,
+        'capped_weeks': [
+            '2025-09-01',  # Week 36, week commencing 1st September
+            '2025-09-08',  # Week 37
+            '2025-09-15',  # Week 38
+            '2025-09-22',  # Week 39
+            '2025-09-29',  # Week 40
+            '2025-10-06',  # Week 41
+            '2025-10-13',  # Week 42
+            '2025-10-20',  # Week 43
+            '2025-10-27'   # Week 44 (last week of October)
+        ]
     },
     'Queens Wine Bar & Bistro': {
         'descriptors': ['QUEENS WINE BAR', 'QUEENS BISTRO'],
@@ -704,3 +736,22 @@ def get_merchant_venue_type(merchant_name):
 def get_merchant_on_app_date(merchant_name):
     """Get the on-app date for a specific merchant"""
     return MERCHANT_CONFIG.get(merchant_name, {}).get("on_app_date", None)
+
+def get_merchant_weekly_cap(merchant_name):
+    """Get the weekly cap amount for a specific merchant"""
+    return MERCHANT_CONFIG.get(merchant_name, {}).get("weekly_cap", None)
+
+def get_merchant_capped_weeks(merchant_name):
+    """Get the list of capped weeks (Monday dates) for a specific merchant"""
+    return MERCHANT_CONFIG.get(merchant_name, {}).get("capped_weeks", [])
+
+def is_merchant_capped_for_week(merchant_name, week_monday_date):
+    """Check if a merchant has a weekly cap for a specific week (Monday date)"""
+    capped_weeks = get_merchant_capped_weeks(merchant_name)
+    return week_monday_date in capped_weeks
+
+def is_capped_merchant(merchant_name):
+    """Check if a merchant has weekly cap configuration (is capped)"""
+    merchant_config = MERCHANT_CONFIG.get(merchant_name, {})
+    return 'weekly_cap' in merchant_config and merchant_config['weekly_cap'] is not None
+

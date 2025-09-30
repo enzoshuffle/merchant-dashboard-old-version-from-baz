@@ -122,6 +122,7 @@ function calculateGroupImpact(brandNames) {
   let totalMissedRevenue = 0;
   let totalNetCost = 0;
   let totalSpend = 0;
+  let totalCappedSpend = 0;
   const brandImpacts = [];
   
   for (const brandName of brandNames) {
@@ -133,10 +134,12 @@ function calculateGroupImpact(brandNames) {
       totalMissedRevenue += impact.missedRevenue;
       totalNetCost += impact.netCost;
       totalSpend += impact.totalSpend;
+      totalCappedSpend += brandData.capped_amount;
       
       brandImpacts.push({
         brandName,
-        ...impact
+        ...impact,
+        cappedSpend: brandData.capped_amount
       });
       
     } catch (error) {
@@ -154,6 +157,7 @@ function calculateGroupImpact(brandNames) {
     totalNetCost,
     groupRoi,
     totalSpend,
+    totalCappedSpend,
     brandImpacts
   };
 }
@@ -398,6 +402,7 @@ function processAllGroups() {
           'NetCost': groupImpact.totalNetCost,
           'GroupROI': groupImpact.groupRoi,
           'TotalSpend': groupImpact.totalSpend,
+          'CappedSpend': groupImpact.totalCappedSpend,
           'BrandCount': brandNames.length,
           'BrandDetails': JSON.stringify(groupImpact.brandImpacts.map(b => ({
             brand: b.brandName,
@@ -405,7 +410,8 @@ function processAllGroups() {
             missedRevenue: b.missedRevenue,
             netCost: b.netCost,
             roi: b.roi,
-            totalSpend: b.totalSpend
+            totalSpend: b.totalSpend,
+            cappedSpend: b.cappedSpend
           })))
         });
         
@@ -413,6 +419,7 @@ function processAllGroups() {
         console.log(`   ✅ Missed Revenue: £${groupImpact.totalMissedRevenue.toFixed(2)}`);
         console.log(`   ✅ Net Cost: £${groupImpact.totalNetCost.toFixed(2)}`);
         console.log(`   ✅ ROI: ${(groupImpact.groupRoi * 100).toFixed(1)}%`);
+        console.log(`   ✅ Capped Spend: £${groupImpact.totalCappedSpend.toFixed(2)}`);
         
       } catch (error) {
         console.error(`❌ Error processing group "${groupName}":`, error.message);
