@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 import re
-from merchant_config import MERCHANT_CONFIG, get_merchant_descriptors, get_csv_prefix
+from merchant_config import MERCHANT_CONFIG, get_merchant_descriptors, get_csv_prefix, is_globally_excluded_transaction
 
 def load_transactions(file_path: str = "backend/csv_results/all_transactions.parquet"):
     """
@@ -18,6 +18,10 @@ def match_transaction_to_merchant(transaction_info: str, merchant_config: dict) 
     """
     Check if a transaction matches a merchant's descriptors using the new three-list structure
     """
+    # First check if transaction should be globally excluded
+    if is_globally_excluded_transaction(transaction_info):
+        return False
+    
     if pd.isna(transaction_info) or transaction_info == "":
         return False
     

@@ -1,3 +1,19 @@
+import pandas as pd
+
+# Global exclusion keywords that apply to all transactions regardless of merchant
+GLOBAL_EXCLUSION_KEYWORDS = [
+    "Code", "FPI", "FT", "monzo_paid", "FASTER_PAYMENTS_OUT", "PaymentType: WD", "D/D",
+    "PaymentType: ZR", "TRANSFER", "BP", "FPO", "PURCHASE DOMESTIC REFUND", "FASTER_PAYMENTS_IN",
+    "STO", "uk_business_pot", "uk_retail_pot", "DD", "TFR", "BGC", "PaymentType: CV",
+    "EXTERNAL DIRECT DEBIT", "BAC", "CHG TO", "INT TO", "ATM", "FASTER PAYMENTS RECEIPT",
+    "faster_payments", "OTT CREDIT", "SO", "payport_faster_payments", "signup_referral",
+    "DPC", "PaymentType: D2", "STANDING ORDER DEBIT", "S/O", "FASTER PAYMENT RECEIPT",
+    "p2p_payment", "PaymentType: TW", "BANK TRANSFER CREDIT", "BANK TRANSFER DEBIT",
+    "DDR", "flex", "PaymentType: D7", "PaymentType: LG", "ATM CASH DEPOSIT", "TOPUP",
+    "monzo_flex", "INTEREST_PAYMENT", "spread_the_cost", "FP", "DIVIDEND", "DIRECTOR LOAN",
+    "WAGES", "SALARY", "RETURN", "RETURN EXPENSES"
+]
+
 # Merchant configuration dictionary
 # Key: merchant name (used for CSV prefix)
 # Value: dictionary with descriptors, merchant_id, and other metadata
@@ -1089,4 +1105,20 @@ def is_capped_merchant(merchant_name):
     """Check if a merchant has weekly cap configuration (is capped)"""
     merchant_config = MERCHANT_CONFIG.get(merchant_name, {})
     return 'weekly_cap' in merchant_config and merchant_config['weekly_cap'] is not None
+
+def is_globally_excluded_transaction(transaction_info: str) -> bool:
+    """Check if a transaction should be excluded based on global exclusion keywords"""
+    if pd.isna(transaction_info) or transaction_info == "":
+        return True  # Exclude empty transactions
+    
+    # Clean and normalize the transaction info
+    transaction_info_cleaned = ' '.join(transaction_info.split())
+    transaction_info_lower = transaction_info_cleaned.lower()
+    
+    # Check if any global exclusion keyword is contained in the transaction info
+    for exclusion_keyword in GLOBAL_EXCLUSION_KEYWORDS:
+        if exclusion_keyword.lower() in transaction_info_lower:
+            return True
+    
+    return False
 
