@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Routes, Route, useParams } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,7 +73,7 @@ export const InternalIframeRouter: React.FC = () => {
   // If authenticated, render the internal dashboard routes
   return (
     <Routes>
-      <Route path="/dashboard/:merchantCode" element={<DashboardIframe />} />
+      <Route path="/dashboard/:merchantCode" element={<DashboardIframe hideDevMode={false} />} />
       <Route path="/loan-balance/:merchantCode" element={<LoanBalanceIframe />} />
       <Route path="*" element={<InternalNotFound />} />
     </Routes>

@@ -32,7 +32,7 @@ export const LoanImpactCard: React.FC<LoanImpactCardProps> = ({
   return (
     <Card className="h-96 flex flex-col">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-        <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+        <CardTitle className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] flex items-center justify-between">
           <span>Shuffle Impact</span>
           <ResponsiveTooltip content={tooltipContent}>
             <Info className="h-6 w-6 text-gray-500" />

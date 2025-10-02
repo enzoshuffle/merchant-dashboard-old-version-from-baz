@@ -76,8 +76,8 @@ async function downloadCSV(fileId: string, fileName: string): Promise<string | n
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
 
-    // Sanitize filename
-    const sanitizedFileName = fileName.replace(/[<>:"/\\|?*]/g, '_');
+    // Sanitize filename: keep original name, only replace path separators
+    const sanitizedFileName = fileName.replace(/[\/]/g, '_');
     const filePath = path.join(DATA_DIR, sanitizedFileName);
     const writeStream = fs.createWriteStream(filePath);
     
@@ -144,7 +144,7 @@ async function syncDirectDebitData() {
         filesByWeek[week].push(file);
         
         // Check if this is a new file
-        const localPath = path.join(DATA_DIR, file.name!.replace(/[<>:"/\\|?*]/g, '_'));
+        const localPath = path.join(DATA_DIR, file.name!.replace(/[\/]/g, '_'));
         if (!fs.existsSync(localPath)) {
           newFiles++;
         }
@@ -163,7 +163,7 @@ async function syncDirectDebitData() {
     console.log(`\n📥 Downloading ${newFiles} new files...`);
     
     for (const file of csvFiles) {
-      const localPath = path.join(DATA_DIR, file.name!.replace(/[<>:"/\\|?*]/g, '_'));
+      const localPath = path.join(DATA_DIR, file.name!.replace(/[\/]/g, '_'));
       if (!fs.existsSync(localPath)) {
         await downloadCSV(file.id!, file.name!);
       }

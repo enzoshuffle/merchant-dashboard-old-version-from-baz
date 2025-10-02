@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { Download, FileText, Calendar, PoundSterling, Users, X } from 'lucide-react';
 import { fetchDirectDebitTransactions, WeeklyTransactionData } from '@/utils/directDebitTransactionService';
+import { posthog } from '@/lib/analytics';
 import { loadEntityMappings } from '@/utils/gocardlessDataService';
 
 interface ShuffleTransactionsModalProps {
@@ -43,6 +44,7 @@ export const ShuffleTransactionsModal: React.FC<ShuffleTransactionsModalProps> =
       setError(null);
       setCancelled(false);
       console.log('🔍 [SHUFFLE-TRANSACTIONS] Loading transactions for merchant:', merchantName);
+      try { posthog.capture('open_shuffle_transactions', { merchant: merchantName }); } catch {}
       
       // Load manifest first
       const manifestResponse = await fetch('/data/direct-debit-csvs/manifest.json');
@@ -106,17 +108,12 @@ export const ShuffleTransactionsModal: React.FC<ShuffleTransactionsModalProps> =
             
             const transactionDate = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
             const weekStart = getWeekStart(transactionDate);
-            
-            // Apply week offset
-            const adjustedWeekStart = new Date(weekStart);
-            adjustedWeekStart.setDate(adjustedWeekStart.getDate() + 7); // 1 week offset
-            
-            const weekKey = adjustedWeekStart.toISOString().split('T')[0];
+            const weekKey = weekStart.toISOString().split('T')[0];
             
             if (!weeklyDataMap[weekKey]) {
               weeklyDataMap[weekKey] = {
                 weekStart: weekKey,
-                weekNumber: getWeekNumber(adjustedWeekStart),
+                weekNumber: getWeekNumber(weekStart),
                 totalAmount: 0,
                 transactionCount: 0,
                 transactions: [],
@@ -305,6 +302,24 @@ export const ShuffleTransactionsModal: React.FC<ShuffleTransactionsModalProps> =
   };
 
   const downloadCSV = (weekData: WeeklyTransactionData) => {
+    // Prefer downloading the original source files when available; fallback to generated CSV
+    const originalFiles = (weekData.sourceFiles || []).slice();
+    if (originalFiles.length > 0) {
+      // If multiple source files contributed to this week, trigger downloads for each
+      for (const fileName of originalFiles) {
+        const a = document.createElement('a');
+        a.href = `/data/direct-debit-csvs/${encodeURIComponent(fileName)}`;
+        a.download = fileName; // Preserve exact server filename
+        a.rel = 'noopener';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      return;
+    }
+
+    // Fallback: generate a CSV from the parsed rows
     const csvContent = [
       ['Account ID', 'Amount', 'Transaction Information', 'Date', 'Location'],
       ...weekData.transactions.map(transaction => [
@@ -444,7 +459,7 @@ export const ShuffleTransactionsModal: React.FC<ShuffleTransactionsModalProps> =
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => downloadCSV(weekData)}
+                          onClick={() => { try { posthog.capture('download_direct_debit_csv', { merchant: merchantName, weekStart: weekData.weekStart, files: (weekData.sourceFiles || []).length }); } catch {}; downloadCSV(weekData); }}
                           className="flex items-center gap-1"
                         >
                           <Download className="h-3 w-3" />

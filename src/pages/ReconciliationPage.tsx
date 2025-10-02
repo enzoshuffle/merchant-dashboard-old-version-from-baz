@@ -74,12 +74,12 @@ export const ReconciliationPage: React.FC = () => {
     return 'https://merchant-link-dashboard-view-09e7ed.vercel.app';
   };
 
-  const [selectedDashboard, setSelectedDashboard] = useState('loan-balance');
+  const [selectedDashboard, setSelectedDashboard] = useState('dashboard');
   
   const dashboardOptions = [
-    { value: 'loan-balance', label: 'Loan Balance Dashboard', url: '/iframe/loan-balance/auto' },
     { value: 'dashboard', label: 'Full Dashboard (Clean)', url: '/iframe/dashboard/auto' },
-    { value: 'dev-dashboard', label: 'Dev Dashboard (With Dev Menu)', url: '/iframe/dev-dashboard/auto' }
+    { value: 'dev-dashboard', label: 'Dev Dashboard (With Dev Menu)', url: '/iframe/dev-dashboard/auto' },
+    { value: 'pos-insights', label: 'POS Insights', url: '/iframe/pos-insights/auto' }
   ];
   
   const selectedOption = dashboardOptions.find(opt => opt.value === selectedDashboard) || dashboardOptions[0];
@@ -307,30 +307,65 @@ export const ReconciliationPage: React.FC = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => navigator.clipboard.writeText(`<script>
-function sendCompanyNameToIframe() {
-    if (window.logged_in_user) {
-        const companyName = window.logged_in_user['Company Name'];
-        const iframe = document.querySelector('iframe[src*="${getBaseUrl().replace('https://', '').replace('http://', '')}"]');
-        if (iframe && companyName) {
-            iframe.contentWindow.postMessage({
-                type: 'COMPANY_NAME',
-                companyName: companyName
-            }, '${getBaseUrl()}');
-        }
-    }
-}
-window.addEventListener('DOMContentLoaded', sendCompanyNameToIframe);
-setTimeout(sendCompanyNameToIframe, 1000);
-</script>
+(function () {
+  const ORIGIN = '${getBaseUrl()}';
+  const URL = ORIGIN + '${selectedOption.url}';
+  const DEFAULT_HEIGHT = 650;
 
-<div style="width: 100%; height: 400px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
-  <iframe 
-    src="${iframeUrl}"
-    style="width: 100%; height: 100%; border: none;"
-    title="${selectedOption.label}"
-    allow="fullscreen">
-  </iframe>
-</div>`)}
+  const scriptEl = document.currentScript;
+  const host =
+    scriptEl.closest('#custom-code1, #custom-code2, [id*="custom-code"], [class*="custom-code"]') ||
+    scriptEl.parentElement ||
+    document.body;
+
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'width:100%;min-height:' + DEFAULT_HEIGHT + 'px;display:block;margin:0;padding:0;border:none;overflow:hidden;background:transparent';
+  host.insertBefore(wrapper, host.firstChild);
+
+  const iframe = document.createElement('iframe');
+  iframe.src = URL;
+  iframe.title = '${selectedOption.label}';
+  iframe.allow = 'clipboard-write; fullscreen';
+  iframe.style.cssText = 'width:100%;height:100%;min-height:' + DEFAULT_HEIGHT + 'px;display:block;border:none;background:#fff';
+
+  try {
+    const ro = new ResizeObserver(() => {
+      const h = Math.max(wrapper.clientHeight, DEFAULT_HEIGHT);
+      iframe.style.minHeight = h + 'px';
+    });
+    ro.observe(host);
+  } catch (e) {}
+
+  iframe.onload = () => {
+    const u = window.logged_in_user || {};
+    const companyName = u['Company Name'];
+    if (!companyName) return;
+    const email = u['Contact Email'] || u.softr_user_email || '';
+    const role = u.Status || 'unknown';
+    const fullName = u['Contact Name'] || u.softr_user_full_name || '';
+
+    iframe.contentWindow.postMessage({ type: 'COMPANY_NAME', companyName }, ORIGIN);
+
+    const merchantSlug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    iframe.contentWindow.postMessage({
+      type: 'merchant-analytics-identify',
+      payload: {
+        distinctId: email || companyName,
+        userProps: { role, email, fullName, companyName, source: 'softr' },
+        merchantSlug,
+        merchantProps: { merchantName: companyName, status: role }
+      }
+    }, ORIGIN);
+
+    iframe.contentWindow.postMessage({
+      type: 'merchant-context',
+      payload: { companyName }
+    }, ORIGIN);
+  };
+
+  wrapper.appendChild(iframe);
+})();
+</script>`)}
                   >
                     <Code className="h-3 w-3 mr-1" />
                     Copy Code
@@ -338,30 +373,65 @@ setTimeout(sendCompanyNameToIframe, 1000);
                 </div>
                 <pre className="text-xs text-gray-800 overflow-x-auto">
 {`<script>
-function sendCompanyNameToIframe() {
-    if (window.logged_in_user) {
-        const companyName = window.logged_in_user['Company Name'];
-        const iframe = document.querySelector('iframe[src*="${getBaseUrl().replace('https://', '').replace('http://', '')}"]');
-        if (iframe && companyName) {
-            iframe.contentWindow.postMessage({
-                type: 'COMPANY_NAME',
-                companyName: companyName
-            }, '${getBaseUrl()}');
-        }
-    }
-}
-window.addEventListener('DOMContentLoaded', sendCompanyNameToIframe);
-setTimeout(sendCompanyNameToIframe, 1000);
-</script>
+(function () {
+  const ORIGIN = '${getBaseUrl()}';
+  const URL = ORIGIN + '${selectedOption.url}';
+  const DEFAULT_HEIGHT = 650;
 
-<div style="width: 100%; height: 400px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
-  <iframe 
-    src="${iframeUrl}"
-    style="width: 100%; height: 100%; border: none;"
-    title="${selectedOption.label}"
-    allow="fullscreen">
-  </iframe>
-</div>`}
+  const scriptEl = document.currentScript;
+  const host =
+    scriptEl.closest('#custom-code1, #custom-code2, [id*="custom-code"], [class*="custom-code"]') ||
+    scriptEl.parentElement ||
+    document.body;
+
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'width:100%;min-height:' + DEFAULT_HEIGHT + 'px;display:block;margin:0;padding:0;border:none;overflow:hidden;background:transparent';
+  host.insertBefore(wrapper, host.firstChild);
+
+  const iframe = document.createElement('iframe');
+  iframe.src = URL;
+  iframe.title = '${selectedOption.label}';
+  iframe.allow = 'clipboard-write; fullscreen';
+  iframe.style.cssText = 'width:100%;height:100%;min-height:' + DEFAULT_HEIGHT + 'px;display:block;border:none;background:#fff';
+
+  try {
+    const ro = new ResizeObserver(() => {
+      const h = Math.max(wrapper.clientHeight, DEFAULT_HEIGHT);
+      iframe.style.minHeight = h + 'px';
+    });
+    ro.observe(host);
+  } catch (e) {}
+
+  iframe.onload = () => {
+    const u = window.logged_in_user || {};
+    const companyName = u['Company Name'];
+    if (!companyName) return;
+    const email = u['Contact Email'] || u.softr_user_email || '';
+    const role = u.Status || 'unknown';
+    const fullName = u['Contact Name'] || u.softr_user_full_name || '';
+
+    iframe.contentWindow.postMessage({ type: 'COMPANY_NAME', companyName }, ORIGIN);
+
+    const merchantSlug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    iframe.contentWindow.postMessage({
+      type: 'merchant-analytics-identify',
+      payload: {
+        distinctId: email || companyName,
+        userProps: { role, email, fullName, companyName, source: 'softr' },
+        merchantSlug,
+        merchantProps: { merchantName: companyName, status: role }
+      }
+    }, ORIGIN);
+
+    iframe.contentWindow.postMessage({
+      type: 'merchant-context',
+      payload: { companyName }
+    }, ORIGIN);
+  };
+
+  wrapper.appendChild(iframe);
+})();
+</script>`}
                 </pre>
               </div>
             </div>

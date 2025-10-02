@@ -141,7 +141,7 @@ export const DirectDebitDashboard: React.FC<DirectDebitDashboardProps> = ({
     return (
       <Card className="h-full">
         <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-          <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+          <CardTitle className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] flex items-center justify-between">
             <span>Direct Debit Payments</span>
             <ResponsiveTooltip content={tooltipContent}>
               <Info className="h-6 w-6 text-gray-500" />
@@ -162,7 +162,7 @@ export const DirectDebitDashboard: React.FC<DirectDebitDashboardProps> = ({
     return (
       <Card className="h-full">
         <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-          <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+          <CardTitle className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] flex items-center justify-between">
             <span>Direct Debit Payments</span>
             <ResponsiveTooltip content={tooltipContent}>
               <Info className="h-6 w-6 text-gray-500" />
@@ -183,7 +183,7 @@ export const DirectDebitDashboard: React.FC<DirectDebitDashboardProps> = ({
     return (
       <Card className="h-full">
         <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-          <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+          <CardTitle className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] flex items-center justify-between">
             <span>Direct Debit Payments</span>
             <ResponsiveTooltip content={tooltipContent}>
               <Info className="h-6 w-6 text-gray-500" />
@@ -208,7 +208,7 @@ export const DirectDebitDashboard: React.FC<DirectDebitDashboardProps> = ({
   const dashboardContent = (
     <Card className="h-full">
       <CardHeader className="pb-2 pt-3 px-4 flex-shrink-0">
-        <CardTitle className="text-4xl-custom font-bold text-gray-800 flex items-center justify-between">
+        <CardTitle className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] flex items-center justify-between">
           <span>Direct Debit Payments</span>
           <div className="flex items-center gap-2">
             <button

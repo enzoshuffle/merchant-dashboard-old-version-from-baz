@@ -67,7 +67,9 @@ function calculateBrandImpact(brandData) {
     existing_spend = 0,
     total_spend = 0,
     avg_amount_before = 0,
-    avg_amount_after = 0
+    avg_amount_after = 0,
+    total_value_before_per_month,
+    total_value_after_per_month
   } = brandData;
   
   // Validate required fields
@@ -82,9 +84,14 @@ function calculateBrandImpact(brandData) {
   // Calculate using the new formula
   const costOfGoods = (new_spend + reactivated_spend) * 0.3;
   
-  // Calculate missed revenue multiplier - only apply if AOV before is less than AOV after
-  // If AOV before is higher, use multiplier of 1 (no missed revenue)
-  const aovMultiplier = avg_amount_before < avg_amount_after ? (avg_amount_before / avg_amount_after) : 1;
+  // Calculate missed revenue multiplier using total value change per month when available.
+  // If totals are missing or invalid, default to 1. Only reduce missed revenue when AFTER > BEFORE.
+  let aovMultiplier = 1;
+  const beforeTotal = Number(total_value_before_per_month);
+  const afterTotal = Number(total_value_after_per_month);
+  if (Number.isFinite(beforeTotal) && Number.isFinite(afterTotal) && afterTotal > 0) {
+    aovMultiplier = beforeTotal < afterTotal ? Math.min(1, beforeTotal / afterTotal) : 1;
+  }
   const missedRevenue = existing_spend * aovMultiplier;
   
   const netCost = (total_spend / 2) - costOfGoods - missedRevenue;
@@ -103,7 +110,7 @@ function calculateBrandImpact(brandData) {
  * Load brand data from overall_impact_stats
  */
 function loadBrandData(brandName) {
-  const filePath = path.join(__dirname, `../public/data/overall_impact_stats/${brandName}_overall_impact_stats.csv`);
+  const filePath = path.join(__dirname, `../../public/data/overall_impact_stats/${brandName}_overall_impact_stats.csv`);
   
   if (!fs.existsSync(filePath)) {
     throw new Error(`Brand data file not found: ${filePath}`);
@@ -167,8 +174,8 @@ function calculateGroupImpact(brandNames) {
  * Load group data from loan_remaining_csv
  */
 function loadGroupData() {
-  const groupTotalsPath = path.join(__dirname, '../public/data/loan_remaining_csv/group_totals.csv');
-  const groupCreditsPath = path.join(__dirname, '../public/data/loan_remaining_csv/group_totals_with_credits.csv');
+  const groupTotalsPath = path.join(__dirname, '../../public/data/loan_remaining_csv/group_totals.csv');
+  const groupCreditsPath = path.join(__dirname, '../../public/data/loan_remaining_csv/group_totals_with_credits.csv');
   
   if (!fs.existsSync(groupTotalsPath)) {
     throw new Error(`Group totals file not found: ${groupTotalsPath}`);
@@ -204,7 +211,7 @@ function extractBrandNames(merchantsProcessed) {
  * Generate merchant links for missing merchants
  */
 function generateMerchantLinks(groupTotals) {
-  const merchantLinksPath = path.join(__dirname, '../public/data/merchant_links.csv');
+  const merchantLinksPath = path.join(__dirname, '../../public/data/merchant_links.csv');
   let existingLinks = [];
   
   if (fs.existsSync(merchantLinksPath)) {
@@ -306,7 +313,9 @@ function runTestCalculation() {
     existing_spend: 500,
     total_spend: 1000,
     avg_amount_before: 5,
-    avg_amount_after: 10
+    avg_amount_after: 10,
+    total_value_before_per_month: 5000,
+    total_value_after_per_month: 10000
   };
   
   const result = calculateBrandImpact(testData);
@@ -349,7 +358,7 @@ function updateLastUpdatedFile() {
     timestamp: now.toISOString()
   };
   
-  const outputPath = path.join(__dirname, '../public/data/last-updated.json');
+  const outputPath = path.join(__dirname, '../../public/data/last-updated.json');
   fs.writeFileSync(outputPath, JSON.stringify(lastUpdatedData, null, 2));
   
   console.log(`📅 Updated last-updated.json with date: ${lastUpdatedFormatted}`);
@@ -426,7 +435,7 @@ function processAllGroups() {
     }
     
     // Generate new group_data.csv
-    const outputPath = path.join(__dirname, '../public/data/group_data.csv');
+    const outputPath = path.join(__dirname, '../../public/data/group_data.csv');
     const csvContent = generateCSV(results);
     fs.writeFileSync(outputPath, csvContent);
     

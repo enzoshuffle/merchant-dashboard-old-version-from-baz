@@ -77,6 +77,7 @@ export interface DirectDebitEntity {
 export interface EntityMapping {
   displayName: string;
   dashboardMerchant: string;
+  groupName?: string;
   directDebitEntities: DirectDebitEntity[];
 }
 

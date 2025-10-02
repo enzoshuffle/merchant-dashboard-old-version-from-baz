@@ -169,6 +169,11 @@
       "displayName": "Falafale",
       "dashboardMerchant": "falafale",
       "groupName": "Falafale LTD",
+      "tenzoEnabled": true,
+      "tenzoIds": {
+        "accountId": "",
+        "locationIds": []
+      },
       "directDebitEntities": [
         {
           "gocardlessEntity": "Falafale Ltd",

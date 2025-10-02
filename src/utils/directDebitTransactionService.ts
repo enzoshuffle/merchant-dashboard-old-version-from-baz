@@ -324,13 +324,9 @@ export async function fetchDirectDebitTransactions(merchantName: string): Promis
           const transactionDate = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
           const weekStart = getWeekStart(transactionDate);
           
-          // Apply week offset to align CSV data with GoCardless data
-          const WEEKS_OFFSET = 1; // CSV data is 1 week behind GoCardless data
-          const adjustedWeekStart = new Date(weekStart);
-          adjustedWeekStart.setDate(adjustedWeekStart.getDate() + (WEEKS_OFFSET * 7));
-          
-          const weekKey = adjustedWeekStart.toISOString().split('T')[0];
-          const weekNumber = getWeekNumber(adjustedWeekStart);
+          // Use actual CSV week (no artificial offset)
+          const weekKey = weekStart.toISOString().split('T')[0];
+          const weekNumber = getWeekNumber(weekStart);
           
           if (!weeklyData[weekKey]) {
             weeklyData[weekKey] = {
@@ -664,6 +660,17 @@ export async function runIntegrationTest(merchantName: string): Promise<{
         matchingWeeks: 0,
         discrepantWeeks: 0,
         averageDifference: 0
+      },
+      analysis: {
+        csvOnlyWeeks: [],
+        gocardlessOnlyWeeks: [],
+        discrepancyPatterns: {
+          csvHigher: 0,
+          gocardlessHigher: 0,
+          zeroCsvWeeks: 0,
+          zeroGocardlessWeeks: 0
+        },
+        recommendations: []
       }
     };
   }

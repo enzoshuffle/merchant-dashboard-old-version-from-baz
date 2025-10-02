@@ -22,7 +22,7 @@ export const PreapprovedLoanCard: React.FC<PreapprovedLoanCardProps> = ({ groupD
     <Card className="flex-1 font-onest">
       <CardContent className="p-4 flex flex-col h-full">
         {/* Pre-approved Label */}
-        <div className="text-[#7f7871] text-sm font-medium leading-5 tracking-[-0.3px] mb-2">
+        <div className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] mb-2">
           Pre-approved
         </div>
         

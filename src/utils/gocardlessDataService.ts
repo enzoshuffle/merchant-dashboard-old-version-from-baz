@@ -24,6 +24,13 @@ export const STATUS_MAPPINGS: GoCardlessStatusMapping = {
   paid_out: 'Received by Shuffle',
   confirmed: 'Charged, not received by Shuffle',
   cancelled: 'Cancelled',
+  // Additional upstream status
+  // Map 'pending_submission' to clearer copy per UX request
+  // (appears in GoCardless exports before collection)
+  // @see payments_index-export CSVs
+  // Type is permissive at runtime; getStatusDisplayText guards unknowns
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ...( { pending_submission: 'Not Collected Yet' } as any )
 };
 
 // Load entity mappings from JSON file

@@ -1,4 +1,3 @@
-import { fetchMerchantData } from '@/utils/csvDataService';
 import { loadEntityMappings } from '@/utils/gocardlessDataService';
 
 export interface MerchantLookupRequest {
@@ -38,27 +37,36 @@ export const lookupMerchantByCompany = async (
   companyName: string
 ): Promise<{ matches: MerchantMatch[]; error?: string }> => {
   try {
-    const merchantData = await fetchMerchantData();
-    
-    if (!merchantData || merchantData.length === 0) {
-      return { 
-        matches: [], 
-        error: 'No merchant data available' 
+    console.log('🔍 [MERCHANT-LOOKUP] Looking up company via clean_entity_mappings:', companyName);
+    const mappings = await loadEntityMappings();
+    const mapping = mappings.find(m => m.displayName?.toLowerCase() === companyName.toLowerCase());
+    if (!mapping) {
+      return {
+        matches: [],
+        error: `No data available for company: ${companyName}`
       };
     }
-
-    // Find exact matches by Airtable Name
-    const matches = merchantData
-      .filter(item => {
-        const airtableName = item['Airtable Name'] || '';
-        return airtableName.toLowerCase() === companyName.toLowerCase();
-      })
-      .map(item => ({
-        merchantCode: item['Code'] || '',
-        linkId: item['Link ID'] || '',
-        airtableName: item['Airtable Name'] || '',
-        merchant: item['Merchant'] || ''
+    // Build one match per loan entity (tabs). Fallback to single groupName if loanEntities missing.
+    let matches: MerchantMatch[] = [];
+    const loanEntities = (mapping as any).loanEntities as { groupName: string; tabName?: string }[] | undefined;
+    if (Array.isArray(loanEntities) && loanEntities.length > 0) {
+      matches = loanEntities.map((le) => ({
+        merchantCode: mapping.dashboardMerchant || '',
+        linkId: '',
+        airtableName: mapping.displayName || '',
+        merchant: le.groupName || mapping.displayName || ''
       }));
+    } else {
+      matches = [
+        {
+          merchantCode: mapping.dashboardMerchant || '',
+          linkId: '',
+          airtableName: mapping.displayName || '',
+          merchant: (mapping as any).groupName || mapping.displayName || ''
+        }
+      ];
+    }
+    console.log('🔍 [MERCHANT-LOOKUP] Match (clean mappings):', matches[0]);
 
     if (matches.length === 0) {
       return { 
@@ -69,7 +77,7 @@ export const lookupMerchantByCompany = async (
 
     return { matches };
   } catch (error) {
-    console.error('Error in merchant lookup:', error);
+    console.error('❌ [MERCHANT-LOOKUP] Error in merchant lookup:', error);
     return { 
       matches: [], 
       error: 'Failed to lookup merchant data' 
@@ -132,8 +140,8 @@ export const getAllLoanEntitiesForCompany = async (
   // Transform matches into loan entities with tab names
   const loanEntities = matches.map((match, index) => ({
     ...match,
-    tabName: `${match.merchant} Loan`, // e.g., "Bigger Boat Leisure LTD Loan"
-    isActive: index === 0 // First tab is active by default
+    tabName: `${match.merchant} Loan`,
+    isActive: index === 0
   }));
 
   return { loanEntities };
@@ -147,68 +155,14 @@ export const convertMerchantCodeToDashboardName = async (
   merchantCode: string
 ): Promise<string | null> => {
   try {
-    console.log('🔍 [MERCHANT-CONVERSION] ===== STARTING CONVERSION =====');
-    console.log('🔍 [MERCHANT-CONVERSION] Input merchant code:', merchantCode);
-    
-    // Step 1: Get merchant data to find Airtable Name
-    console.log('🔍 [MERCHANT-CONVERSION] Step 1: Fetching merchant data...');
-    const merchantData = await fetchMerchantData();
-    console.log('🔍 [MERCHANT-CONVERSION] Merchant data loaded:', merchantData?.length || 0, 'items');
-    
-    if (!merchantData || merchantData.length === 0) {
-      console.error('❌ [MERCHANT-CONVERSION] No merchant data available');
-      return null;
-    }
-
-    // Find merchant by code
-    console.log('🔍 [MERCHANT-CONVERSION] Looking for merchant code:', merchantCode);
-    const merchant = merchantData.find(item => item['Code'] === merchantCode);
-    
-    if (!merchant) {
-      console.error('❌ [MERCHANT-CONVERSION] Merchant code not found:', merchantCode);
-      console.log('🔍 [MERCHANT-CONVERSION] Available codes:', merchantData.map(m => m['Code']).slice(0, 10));
-      return null;
-    }
-
-    const airtableName = merchant['Airtable Name'];
-    console.log('🔍 [MERCHANT-CONVERSION] ✅ Found merchant:', {
-      code: merchantCode,
-      airtableName: airtableName,
-      merchant: merchant['Merchant']
-    });
-
-    // Step 2: Get entity mappings to find dashboard merchant name
-    console.log('🔍 [MERCHANT-CONVERSION] Step 2: Loading entity mappings...');
+    console.log('🔍 [MERCHANT-CONVERSION] Using clean_entity_mappings to resolve merchant code:', merchantCode);
     const entityMappings = await loadEntityMappings();
-    console.log('🔍 [MERCHANT-CONVERSION] Entity mappings loaded:', entityMappings?.length || 0, 'items');
-    
-    if (!entityMappings || entityMappings.length === 0) {
-      console.error('❌ [MERCHANT-CONVERSION] No entity mappings available');
-      return null;
-    }
-
-    // Find mapping by Airtable Name (case-insensitive)
-    console.log('🔍 [MERCHANT-CONVERSION] Looking for mapping with displayName:', airtableName);
-    const mapping = entityMappings.find(item => 
-      item.displayName?.toLowerCase() === airtableName.toLowerCase()
-    );
-
+    const mapping = entityMappings.find(item => item.dashboardMerchant === merchantCode);
     if (!mapping) {
-      console.error('❌ [MERCHANT-CONVERSION] No mapping found for Airtable Name:', airtableName);
-      console.log('🔍 [MERCHANT-CONVERSION] Available displayNames:', entityMappings.map(m => m.displayName).slice(0, 10));
+      console.error('❌ [MERCHANT-CONVERSION] No mapping found for code:', merchantCode);
       return null;
     }
-
-    const dashboardMerchantName = mapping.dashboardMerchant;
-    console.log('🔍 [MERCHANT-CONVERSION] ✅ Found mapping:', {
-      displayName: mapping.displayName,
-      dashboardMerchant: dashboardMerchantName,
-      directDebitEntitiesCount: mapping.directDebitEntities.length
-    });
-
-    console.log('🔍 [MERCHANT-CONVERSION] ===== CONVERSION COMPLETE =====');
-    console.log('🔍 [MERCHANT-CONVERSION] Final result:', merchantCode, '->', dashboardMerchantName);
-    return dashboardMerchantName;
+    return mapping.dashboardMerchant || null;
   } catch (error) {
     console.error('❌ [MERCHANT-CONVERSION] Error converting merchant code:', error);
     return null;
