@@ -822,6 +822,259 @@ MERCHANT_CONFIG = {
     ],
     "descriptors_exact": [],
     "descriptors_exclude": []
+  },
+  "Bars at Freight Island": {
+    "display_name": "Bars at Freight Island",
+    "merchant_id": "2957bf87-cc22-41b3-84cb-6af8b0e29b6f",
+    "venue_type": "bar",
+    "on_app_date": "2025-09-19",
+    "descriptors_partial": [
+      "Bars at Freight Island"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Gooey": {
+    "display_name": "Gooey",
+    "merchant_id": "85738341-6f04-3d85-8380-ccd0d38fc710",
+    "venue_type": "cafe",
+    "on_app_date": "2025-09-19",
+    "descriptors_partial": [
+      "gooey"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Onda": {
+    "display_name": "Onda",
+    "merchant_id": "37ef5141-d086-4990-893d-2fc803df622a",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-09-30",
+    "descriptors_partial": [
+      "ONDA MANCHESTER"
+    ],
+    "descriptors_exact": [
+      "Onda",
+      "Onda Pasta Bar",
+      "ONDA MANCHESTER GB"
+    ],
+    "descriptors_exclude": [
+      "Honda"
+    ]
+  },
+  "Freight Island Bars": {
+    "display_name": "Freight Island Bars",
+    "merchant_id": "2957bf87-cc22-41b3-84cb-6af8b0e29b6f",
+    "venue_type": "bar",
+    "on_app_date": "2025-09-05",
+    "descriptors_partial": [
+      "Freight Island Bars",
+      "Freight Island Bar",
+      "SQ *FREIGHT ISLAND BARS",
+      "SQ *FREIGHT ISLAND BAR",
+      "SQ *FREIGHT ISLANDBAR",
+      "FREIGHT ISLANDBAR"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Gooey": {
+    "display_name": "Gooey",
+    "merchant_id": "85738341-6f04-3d85-8380-ccd0d38fc710",
+    "venue_type": "cafe",
+    "on_app_date": "2025-09-05",
+    "descriptors_partial": [
+      "gooey"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Gost": {
+    "display_name": "Gost",
+    "merchant_id": "b2ab779f-614c-49d2-8fc2-d8b1e5c6cc2f",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Gost Glasgow"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "The Noble": {
+    "display_name": "The Noble",
+    "merchant_id": "f703e9b0-a477-4cc8-9d9a-2f53c95c3991",
+    "venue_type": "bar",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "The Noble Glasgow",
+      "The Noble"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": [
+      "THE NOBLE LEISURE",
+      "THE NOBLE BEAN"
+    ]
+  },
+  "The Clubhouse": {
+    "display_name": "The Clubhouse",
+    "merchant_id": "e7791cda-455b-4373-9169-f78794fba388",
+    "venue_type": "bar",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "The Clubhouse Glasgow"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Nonna Said": {
+    "display_name": "Nonna Said",
+    "merchant_id": "4fcf534b-7fd7-4e89-84e6-26a2abec5c81",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Nonna Said Glasgow",
+      "Nonna Said"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Maison by GLASCHU": {
+    "display_name": "Maison by GLASCHU",
+    "merchant_id": "ba61010e-609d-4da0-a6de-47b1a959ec13",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Maison by Glaschu"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "GLASCHU": {
+    "display_name": "GLASCHU",
+    "merchant_id": "1b73529a-b9f4-4a73-ba02-5f4e2e2686ab",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Glaschu Glasgow",
+      "Glaschu Restaurant"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "The Corset Club": {
+    "display_name": "The Corset Club",
+    "merchant_id": "2fe317f2-f8a9-4007-bd20-91e5a7ea69bc",
+    "venue_type": "bar",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "The Corset Club Glasgow",
+      "The Corset Club"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "El Santo": {
+    "display_name": "El Santo",
+    "merchant_id": "ac203a76-06e1-4ac0-a317-5e72781eb630",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "El Santo Glasgow"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Scran + Roadie": {
+    "display_name": "Scran + Roadie",
+    "merchant_id": "bfbc649c-0fe6-4bc8-8b04-90e2be135952",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Scran Glasgow"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Ralph & Finns": {
+    "display_name": "Ralph & Finns",
+    "merchant_id": "bb7a756a-6f29-430e-a97e-56366ac49f47",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Ralph and Finns"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Zibibbo": {
+    "display_name": "Zibibbo",
+    "merchant_id": "53b41a58-7a74-4636-8a1d-aed77141956b",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Zibibbo Glasgow",
+      "Zibibbo"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": [
+      "/Zibibbo"
+    ]
+  },
+  "Vroni's Wine Bar": {
+    "display_name": "Vroni's Wine Bar",
+    "merchant_id": "984f4bf6-d792-4fd7-b429-1b33eb4bdff0",
+    "venue_type": "bar",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "VRONIS GLASGOW",
+      "VRONIS"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "Malo Wine & Negroni": {
+    "display_name": "Malo Wine & Negroni",
+    "merchant_id": "c0e2bda2-4fc7-4dd1-99f0-09a7fe4f872e",
+    "venue_type": "bar",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "Malo Glasgow"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "BAAD - Barra's Art & Design": {
+    "display_name": "BAAD - Barra's Art & Design",
+    "merchant_id": "new-id-needed",
+    "venue_type": "activity",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "The Gannet": {
+    "display_name": "The Gannet",
+    "merchant_id": "44fb7abe-b137-4fef-8073-d250f0a57f10",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "The Gannet Glasgow",
+      "The Gannet"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
+  },
+  "The Delphine": {
+    "display_name": "The Delphine",
+    "merchant_id": "9cbec363-085e-4f09-9dd2-7a1fa73dd5ee",
+    "venue_type": "restaurant",
+    "on_app_date": "2025-10-01",
+    "descriptors_partial": [
+      "The Delphine Glasgow",
+      "The Delphine"
+    ],
+    "descriptors_exact": [],
+    "descriptors_exclude": []
   }
 }
 
@@ -1024,6 +1277,62 @@ GROUP_CONFIG = {
     "Pasta Cosa Ltd": {
         "merchants": [
             "Pasta Cosa", "Francie's Focaccia & Coffee"
+        ],
+        "loan_credits": 40000,
+        "total_spend": 0
+    },
+    "Freight Island Operations Limited": {
+        "merchants": [
+            "Bars at Freight Island"
+        ],
+        "loan_credits": 100000,
+        "total_spend": 0
+    },
+    "Glasgow Bars Limited": {
+        "merchants": [
+            "Ralph & Finns",
+            "Vroni's Wine Bar",
+            "Malo Wine & Negroni",
+            "Zibibbo"
+        ],
+        "loan_credits": 40000,
+        "total_spend": 0
+    },
+    "Superlative Dining Collection Ltd": {
+        "merchants": [
+            "GLASCHU",
+            "Gost",
+            #"The Duke's Umbrella",
+            "The Clubhouse",
+            "The Corset Club",
+            "BAAD - Barra's Art & Design",
+            "Nonna Said",
+            "The Delphine",
+            "Maison by GLASCHU",
+            "The Noble"
+        ],
+        "loan_credits": 60000,
+        "total_spend": 0
+    },
+    "GCDBH Ltd": {
+        "merchants": [
+            "Onda",
+            "Gooey"
+        ],
+        "loan_credits": 40000,
+        "total_spend": 0
+    },
+    "Elsanto 1DT Ltd": {
+        "merchants": [
+            "El Santo",
+            "Scran + Roadie"
+        ],
+        "loan_credits": 80000,
+        "total_spend": 0
+    },
+    "Chaud Behind Limited": {
+        "merchants": [
+            "The Gannet"
         ],
         "loan_credits": 40000,
         "total_spend": 0
