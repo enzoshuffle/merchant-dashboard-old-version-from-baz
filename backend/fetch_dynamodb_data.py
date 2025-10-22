@@ -9,7 +9,7 @@ TABLE_NAME = "transactions"
 REGION = "eu-west-1"
 PROFILE = "read-dynamo"
 PAGE_SIZE = 200
-
+MAX_PAGES = None
 
 
 # Fields to extract from DynamoDB
@@ -23,6 +23,7 @@ FIELDS = [
     "merchantId",
     "merchantName",
     "transactionInformation",
+    "transactionStatus",
     "updatedAt"
 ]
 

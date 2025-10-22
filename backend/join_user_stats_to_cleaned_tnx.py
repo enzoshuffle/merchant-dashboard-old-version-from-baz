@@ -41,8 +41,11 @@ for merchant_name in MERCHANT_CONFIG.keys():
     
     # Join cleaned transactions with user stats
     joined_rows = []
+    users_without_stats = []
+    
     with open(cleaned_tnx_file, newline='') as tnxfile:
         reader = csv.DictReader(tnxfile)
+        # Preserve all original fields from cleaned transactions, including transaction_week
         fieldnames = reader.fieldnames + [
             'avg_amount_before', 'avg_amount_after', 'transactions_before_historic',
             'transactions_before_recent', 'transactions_before', 'transactions_after',
@@ -53,6 +56,12 @@ for merchant_name in MERCHANT_CONFIG.keys():
         for row in reader:
             user_id = row.get('userId')
             user_info = user_stats.get(user_id, {})
+            
+            # Check if user has stats
+            if not user_info:
+                # User doesn't have stats - collect for later allocation
+                users_without_stats.append((user_id, row))
+                continue
             
             # Add user stats to the row
             row['avg_amount_before'] = user_info.get('avg_amount_before', '')
@@ -66,6 +75,47 @@ for merchant_name in MERCHANT_CONFIG.keys():
             row['user_type'] = user_info.get('user_type', '')
             row['total_spend'] = user_info.get('total_spend', '')
             row['spend_trend'] = user_info.get('spend_trend', '')
+            
+            joined_rows.append(row)
+    
+    # Handle users without stats: allocate 70% to new users, 30% to existing users
+    if users_without_stats:
+        total_unallocated = len(users_without_stats)
+        import math
+        new_users_to_allocate = math.ceil(total_unallocated * 0.7)
+        existing_users_to_allocate = total_unallocated - new_users_to_allocate
+        
+        print(f"Found {total_unallocated} users without stats for {merchant_name}. Allocating {new_users_to_allocate} to new users and {existing_users_to_allocate} to existing users.")
+        
+        # Allocate first 70% to new users
+        for i, (user_id, row) in enumerate(users_without_stats[:new_users_to_allocate]):
+            row['avg_amount_before'] = ''
+            row['avg_amount_after'] = ''
+            row['transactions_before_historic'] = ''
+            row['transactions_before_recent'] = ''
+            row['transactions_before'] = ''
+            row['transactions_after'] = ''
+            row['avg_freq_before_per_week'] = ''
+            row['avg_freq_after_per_week'] = ''
+            row['user_type'] = 'new'
+            row['total_spend'] = ''
+            row['spend_trend'] = ''
+            
+            joined_rows.append(row)
+        
+        # Allocate remaining 30% to existing users
+        for i, (user_id, row) in enumerate(users_without_stats[new_users_to_allocate:]):
+            row['avg_amount_before'] = ''
+            row['avg_amount_after'] = ''
+            row['transactions_before_historic'] = ''
+            row['transactions_before_recent'] = ''
+            row['transactions_before'] = ''
+            row['transactions_after'] = ''
+            row['avg_freq_before_per_week'] = ''
+            row['avg_freq_after_per_week'] = ''
+            row['user_type'] = 'existing'
+            row['total_spend'] = ''
+            row['spend_trend'] = ''
             
             joined_rows.append(row)
     

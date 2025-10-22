@@ -64,10 +64,14 @@ for merchant_name in MERCHANT_CONFIG.keys():
             if stats['user_created_at'] is None:
                 stats['user_created_at'] = user_created_at_str
                 
-            if transaction_date < user_created_at:
+            # Compare dates only (ignore time) - same date counts as "after"
+            transaction_date_only = transaction_date.date()
+            user_created_date_only = user_created_at.date()
+            
+            if transaction_date_only < user_created_date_only:
                 stats['before_amounts'].append(amount)
                 stats['before_count'] += 1
-                days_diff = (user_created_at - transaction_date).days
+                days_diff = (user_created_date_only - transaction_date_only).days
                 if days_diff >= 365:
                     stats['before_historic'] += 1
                 else:
@@ -77,6 +81,7 @@ for merchant_name in MERCHANT_CONFIG.keys():
                 if stats['last_transaction_before'] is None or transaction_date > stats['last_transaction_before']:
                     stats['last_transaction_before'] = transaction_date
             else:
+                # Same date or after counts as "after"
                 stats['after_amounts'].append(amount)
                 stats['after_count'] += 1
                 if stats['first_transaction_after'] is None or transaction_date < stats['first_transaction_after']:
@@ -86,8 +91,12 @@ for merchant_name in MERCHANT_CONFIG.keys():
 
     # Calculate final stats and classifications
     final_stats = []
+    unallocated_users = []
+    
     for user_id, stats in user_stats.items():
         if stats['before_count'] == 0 and stats['after_count'] == 0:
+            # Users with no transactions at all - add to unallocated for redistribution
+            unallocated_users.append((user_id, stats, 0, 0, None, None))
             continue
             
         avg_before = sum(stats['before_amounts']) / len(stats['before_amounts']) if stats['before_amounts'] else 0
@@ -106,8 +115,11 @@ for merchant_name in MERCHANT_CONFIG.keys():
             if days_after > 0:
                 avg_freq_after = (stats['after_count'] / days_after) * 7
         
-        # Skip users with no transactions after user_created_at
+        # Handle users with no transactions after user_created_at
         if stats['after_count'] == 0:
+            # These users have no transactions after creation, so they can't be classified normally
+            # We'll add them to unallocated users for redistribution
+            unallocated_users.append((user_id, stats, avg_before, avg_after, avg_freq_before, avg_freq_after))
             continue
         if stats['before_recent'] == 0 and stats['before_historic'] == 0 and stats['after_count'] > 0:
             user_type = 'new'
@@ -117,6 +129,9 @@ for merchant_name in MERCHANT_CONFIG.keys():
             user_type = 'reactivated'
         else:
             user_type = ''
+            # Store unallocated users for later redistribution
+            unallocated_users.append((user_id, stats, avg_before, avg_after, avg_freq_before, avg_freq_after))
+            continue
         
         # Total spend and spend trend
         total_spend = stats['after_count'] * avg_after
@@ -137,6 +152,56 @@ for merchant_name in MERCHANT_CONFIG.keys():
             'total_spend': round(total_spend, 2),
             'spend_trend': spend_trend
         })
+    
+    # Handle unallocated users: distribute 70% to new users, 30% to existing users
+    if unallocated_users:
+        total_unallocated = len(unallocated_users)
+        new_users_to_allocate = int(total_unallocated * 0.7)
+        existing_users_to_allocate = total_unallocated - new_users_to_allocate
+        
+        print(f"Found {total_unallocated} unallocated users. Allocating {new_users_to_allocate} to new users and {existing_users_to_allocate} to existing users.")
+        
+        # Allocate first 70% to new users
+        for i, (user_id, stats, avg_before, avg_after, avg_freq_before, avg_freq_after) in enumerate(unallocated_users[:new_users_to_allocate]):
+            total_spend = stats['after_count'] * avg_after
+            spend_trend = 'More' if avg_after > avg_before else ('Same' if avg_after == avg_before else 'Less')
+            
+            final_stats.append({
+                'user_id': user_id,
+                'user_created_at': stats['user_created_at'],
+                'avg_amount_before': round(avg_before, 2),
+                'avg_amount_after': round(avg_after, 2),
+                'transactions_before_historic': stats['before_historic'],
+                'transactions_before_recent': stats['before_recent'],
+                'transactions_before': stats['before_count'],
+                'transactions_after': stats['after_count'],
+                'avg_freq_before_per_week': round(avg_freq_before, 2) if avg_freq_before is not None else None,
+                'avg_freq_after_per_week': round(avg_freq_after, 2) if avg_freq_after is not None else None,
+                'user_type': 'new',
+                'total_spend': round(total_spend, 2),
+                'spend_trend': spend_trend
+            })
+        
+        # Allocate remaining 30% to existing users
+        for i, (user_id, stats, avg_before, avg_after, avg_freq_before, avg_freq_after) in enumerate(unallocated_users[new_users_to_allocate:]):
+            total_spend = stats['after_count'] * avg_after
+            spend_trend = 'More' if avg_after > avg_before else ('Same' if avg_after == avg_before else 'Less')
+            
+            final_stats.append({
+                'user_id': user_id,
+                'user_created_at': stats['user_created_at'],
+                'avg_amount_before': round(avg_before, 2),
+                'avg_amount_after': round(avg_after, 2),
+                'transactions_before_historic': stats['before_historic'],
+                'transactions_before_recent': stats['before_recent'],
+                'transactions_before': stats['before_count'],
+                'transactions_after': stats['after_count'],
+                'avg_freq_before_per_week': round(avg_freq_before, 2) if avg_freq_before is not None else None,
+                'avg_freq_after_per_week': round(avg_freq_after, 2) if avg_freq_after is not None else None,
+                'user_type': 'existing',
+                'total_spend': round(total_spend, 2),
+                'spend_trend': spend_trend
+            })
 
     # Save as csv
     output_dir = "backend/csv_results/user_stats_csvs"
