@@ -1,19 +1,23 @@
-import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { ArrowRight } from 'lucide-react';
-import { GroupData } from '@/types/merchant';
+import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight } from "lucide-react";
+import { GroupData } from "@/types/merchant";
 
 interface PreapprovedLoanCardProps {
   groupData: GroupData;
 }
 
-export const PreapprovedLoanCard: React.FC<PreapprovedLoanCardProps> = ({ groupData }) => {
-  const isPreapproved = groupData.Preapproved === 'Yes';
+export const PreapprovedLoanCard: React.FC<PreapprovedLoanCardProps> = ({
+  groupData,
+}) => {
+  const isPreapproved = groupData.Preapproved === "Yes";
   const preapprovedAmount = isPreapproved ? groupData.PreapprovedLoan : null;
 
   const handleLearnMoreClick = () => {
     const subject = encodeURIComponent("Enquire about Pre-approved Loan");
-    const body = encodeURIComponent("I'm interested in learning more about the pre-approved loan offer.\n\nThe best way to contact me is [Email / Phone call / Whatsapp]");
+    const body = encodeURIComponent(
+      "I'm interested in learning more about the pre-approved loan offer.\n\nThe best way to contact me is [Email / Phone call / Whatsapp]"
+    );
     const mailtoUrl = `mailto:ollie@shuffle.finance?subject=${subject}&body=${body}`;
     window.location.href = mailtoUrl;
   };
@@ -25,12 +29,14 @@ export const PreapprovedLoanCard: React.FC<PreapprovedLoanCardProps> = ({ groupD
         <div className="text-[#7f7871] text-xs font-semibold leading-5 tracking-[-0.3px] mb-2">
           Pre-approved
         </div>
-        
+
         {/* Amount Display */}
         <div className="text-[#3f3d3b] text-[32px] font-semibold leading-10 tracking-[-1.28px] mb-4">
-          {isPreapproved ? `£${preapprovedAmount?.toLocaleString()}` : '£???'}
+          {isPreapproved
+            ? `£${preapprovedAmount?.toLocaleString()}`
+            : "Contact Shuffle"}
         </div>
-        
+
         {/* Learn More Link */}
         <button
           onClick={handleLearnMoreClick}
