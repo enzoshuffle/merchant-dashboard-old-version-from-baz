@@ -1,6 +1,6 @@
 # Merchant Link Dashboard
 
-A React-based dashboard for viewing merchant performance data from CSV files.
+A React-based dashboard for viewing merchant performance data from CSV files..
 
 ## Project info
 
@@ -17,6 +17,7 @@ Dashboard V2 is now live and accessible to your team! The dashboard features a t
 **🔧 Internal Dashboard**: https://merchant-link-dashboard-view-09e7edbb-iayqoh876-shuffle-finance.vercel.app/internal/dashboard/auto
 
 ### Key V2 Features ✅ COMPLETED
+
 - **Tabbed Navigation**: Home and Brand Performance tabs
 - **Weekly Reward Meal Progress**: Enhanced tracking with direct debit status
 - **Enhanced Brand Performance**: Detailed transaction views and Tenzo POS integration
@@ -29,6 +30,7 @@ Dashboard V2 is now live and accessible to your team! The dashboard features a t
 ## 🆕 Recent Features (December 2024)
 
 ### Direct Debit Reconciliation
+
 - **Reconciliation Page**: `/internal` - Compare GoCardless data with CSV transactions across all merchants
 - **Authentication**: Simple 16-digit key access for finance team security
 - **Access Key**: `SHUFFLE202500000` (internal use only)
@@ -37,6 +39,7 @@ Dashboard V2 is now live and accessible to your team! The dashboard features a t
 - **Summary Dashboard**: Overview cards showing total merchants, successful reconciliations, and discrepancies
 
 ### Shuffle Transactions
+
 - **Shuffle Transactions Button**: Added to Direct Debit component header
 - **CSV File Browser**: View all direct debit CSV files linked to each merchant
 - **Transaction Details**: Preview transactions with customer IDs, amounts, and dates
@@ -44,6 +47,7 @@ Dashboard V2 is now live and accessible to your team! The dashboard features a t
 - **Summary Statistics**: Total weeks, transactions, and amounts per merchant
 
 ### Brand-Specific Analytics
+
 - **New Component**: `BrandSpecificEffect` with modern chart designs
 - **Donut Chart**: Customer breakdown (New vs Existing customers)
 - **Comparison Charts**: Before/After Shuffle analysis
@@ -61,6 +65,7 @@ Backend API lives in `api-app/` and is deployed as a separate Vercel project. It
   - `GET /api/overview/metrics` – returns Yesterday + Week-to-date metrics and breakdowns
 
 ### Metrics definitions
+
 - Sales = paid_sales_with_tax + included_service_charge_with_tax + promos_with_tax + comps_with_tax
 - ATV = Sales / number_transactions
 - Yesterday comparisons: vs same weekday last week, and 8-week same-weekday average
@@ -69,32 +74,39 @@ Backend API lives in `api-app/` and is deployed as a separate Vercel project. It
 - Weekly breakdown (This Week): full last week (Mon..Sun) vs this week’s closed days, padded with zeros
 
 ### Caching & performance
+
 - Tenzo calls batched and fully paginated
 - Edge cache headers on responses (s-maxage + stale-while-revalidate)
 - Client-side debounce (150ms), request abort, and in-memory cache
 
 ### Security hardening
+
 - CORS allowlist via `ALLOWED_ORIGINS` (comma-separated origins). The API only sets `Access-Control-Allow-Origin` for allowed origins and echoes `Vary: Origin`.
 - Basic rate limit per-IP (default 120 req/5 min) to absorb rapid toggling
 - Optional debug output (`?debug=1`) governed by env `DEBUG_API` (set to false in production)
 
 #### Configure ALLOWED_ORIGINS (Vercel → API project)
+
 Recommended values:
+
 - Production: `https://merchant-link-dashboard-view-09e7edbb.vercel.app` (and any custom domain)
 - Preview/dev: add `http://localhost:5173` and `http://localhost:3000`
 
 ### Frontend wiring
+
 - Overview tab fetches from the API (base `VITE_API_BASE`), renders side-by-side Metrics and Breakdown
 - Metrics present Actual, Last Week value (with % delta), and 8-week average (with % delta)
 - Breakdown uses a dual-series bar chart with clear series labels
 
 ### Development Phases
+
 1. **Phase 1**: Tabbed Navigation Foundation (1-2 weeks)
 2. **Phase 2**: Enhanced Home Tab (2-3 weeks)
 3. **Phase 3**: Enhanced Brand Performance Tab (3-4 weeks)
 4. **Phase 4**: API Integration (2-3 weeks)
 
 ### New Data Approach: Maray Use Case
+
 We're using **Maray** (corresponding to merchant "Falafale") as a use case for enhanced transaction data:
 
 - **`TxnData_Maray.csv`**: Individual transaction line items (1,286 transactions)
@@ -215,6 +227,7 @@ node scripts/calculate-group-impact.js
 ```
 
 This script:
+
 1. **Calculates group impact** using formulas for cost of goods, missed revenue, net cost, and ROI
 2. **Generates merchant links** for any missing merchants
 3. **Updates group_data.csv** with calculated metrics
@@ -228,17 +241,20 @@ The "Last Updated" pill on the dashboard automatically reflects the date from `l
 The dashboard now supports automatic ingestion of Direct Debit transaction data from Google Drive using a hybrid approach:
 
 ### Architecture
+
 - **Google Apps Script**: Downloads CSV files from weekly folders and consolidates them into a shared folder
 - **OAuth2 Integration**: Your app reads from the shared folder using Google Drive API
 - **Individual CSV Files**: Each week's data is kept separate for easy gap detection
 
 ### Setup Process
+
 1. **Google Apps Script**: Run `downloadIndividualCSVs()` to process weekly folders
 2. **Share Folder**: Share the output folder with your service account
 3. **Read Data**: Use `npm run drive:read list` to list available CSV files
 4. **Download**: Use `npm run drive:read download` to download all CSV files locally
 
 ### Available Scripts
+
 ```bash
 # List CSV files in shared folder
 npm run drive:read list
@@ -251,6 +267,7 @@ npm run oauth:server
 ```
 
 ### Data Structure
+
 - **Source**: Google Drive folder with weekly subfolders (WK01.2025, WK02.2025, etc.)
 - **Output**: Shared folder with individual CSV files per merchant per week
 - **Format**: `WK01.2025 - W/C 30 Dec 2024 - Merchant Name - WK01.2025 - 30 Dec.csv`
@@ -289,6 +306,7 @@ npm run tenzo -- ask "..." --merchant <LINK_ID> --debug
 ```
 
 What it shows you:
+
 - Parsed interpretation (metric, dates, locations, grouping, revenue options)
 - Confidence per element and overall
 - Live phases (Planning, Fetching, Analyzing, Composing)
@@ -309,21 +327,25 @@ This project is built with:
 ## How can I deploy this project?
 
 ### Production Deployment (Vercel)
+
 The project is automatically deployed to Vercel on every push to the main branch.
 
 **Current Production URL**: https://merchant-link-dashboard-view-09e7edbb-iayqoh876-shuffle-finance.vercel.app
 
 **Manual Deployment**:
+
 ```bash
 npx vercel --prod
 ```
 
 **Environment Variables** (Optional for Google Drive sync):
+
 - `GOOGLE_CLIENT_ID` - Google OAuth2 client ID
-- `GOOGLE_CLIENT_SECRET` - Google OAuth2 client secret  
+- `GOOGLE_CLIENT_SECRET` - Google OAuth2 client secret
 - `GOOGLE_DRIVE_SHARED_FOLDER_ID` - Shared folder ID for CSV sync
 
 ### Development Deployment
+
 Simply open [Lovable](https://lovable.dev/projects/96ddef8d-9848-4363-8cbf-e32c364c51cb) and click on Share -> Publish.
 
 ## Can I connect a custom domain to my Lovable project?
