@@ -70,10 +70,10 @@ This directory contains Python scripts that process transaction data from multip
 
 **What it does**:
 - Analyzes each user's transaction history before and after their account creation
-- Calculates spending patterns, frequency, and trends
 - Classifies users as: 'new', 'existing', or 'reactivated'
 - Computes average amounts, transaction counts, and frequency metrics
 - Redistributes unallocated users if any (70% to new, 30% to existing)
+
 
 ### 5. `join_user_stats_to_cleaned_tnx.py`
 **Purpose**: Combines cleaned transaction data with calculated user statistics.
@@ -89,7 +89,6 @@ This directory contains Python scripts that process transaction data from multip
 - Joins transaction-level data with user-level statistics
 - Enriches each transaction with user classification and behavior metrics
 - Handles users without statistics by applying default classifications
-- Creates comprehensive transaction records with user context
 
 ### 6. `impact_stats.py`
 **Purpose**: Generates comprehensive impact statistics at monthly, weekly, and overall levels.
@@ -127,6 +126,36 @@ This directory contains Python scripts that process transaction data from multip
 - Tracks which merchants were processed successfully
 - Includes loan credits from group configuration
 - Creates group-level summary for loan management
+
+## User Classification Logic & Assumptions
+
+The classification system uses a user's account creation date as the reference point to analyze their transaction behavior:
+
+1. **Time Windows**:
+   - **Before**: Transactions occurring before the user's account creation date
+   - **After**: Transactions occurring on or after the user's account creation date
+   - **Historic**: Transactions from 365+ days before account creation
+   - **Recent**: Transactions from 0-364 days before account creation
+
+2. **Classification Rules**:
+   - **New Users**: No transactions before account creation (`before_recent = 0` AND `before_historic = 0`) AND have transactions after account creation
+   - **Existing Users**: Have recent transactions before account creation (`before_recent > 0`) AND have transactions after account creation
+   - **Reactivated Users**: Have only historic transactions before account creation (`before_recent = 0` AND `before_historic > 0`) AND have transactions after account creation
+
+3. **Key Assumptions**:
+   - **Same-day transactions count as "after"**: Transactions on the account creation date are considered post-account behavior
+   - **Users with no post-account transactions are ignored**: Since final stats only include users who appear in cleaned transactions (which require post-account transactions), users with `after_count = 0` are completely excluded from analysis
+   - **Redistribution logic**: Unallocated users are distributed 70% to "new" and 30% to "existing" categories
+   - **Frequency calculation**: Weekly frequency is calculated as `(transaction_count / days_in_period) * 7`
+   - **Spend trend**: Determined by comparing average transaction amounts before vs after account creation
+
+
+4. **Metrics Calculated**:
+   - Average transaction amounts before/after account creation
+   - Transaction counts in historic, recent, and post-account periods
+   - Weekly transaction frequency before/after account creation
+   - Total spend and spend trend (More/Same/Less)
+   - First and last transaction dates in each period
 
 ## New User Allocation Flow (Unused as of Now)
 

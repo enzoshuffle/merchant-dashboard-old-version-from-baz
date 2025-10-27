@@ -117,9 +117,9 @@ for merchant_name in MERCHANT_CONFIG.keys():
         
         # Handle users with no transactions after user_created_at
         if stats['after_count'] == 0:
-            # These users have no transactions after creation, so they can't be classified normally
-            # We'll add them to unallocated users for redistribution
-            unallocated_users.append((user_id, stats, avg_before, avg_after, avg_freq_before, avg_freq_after))
+            # These users have no transactions after creation, so they can't be classified
+            # Since final stats only include users who appear in cleaned transactions (which require post-account transactions),
+            # we completely ignore these users
             continue
         if stats['before_recent'] == 0 and stats['before_historic'] == 0 and stats['after_count'] > 0:
             user_type = 'new'
