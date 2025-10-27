@@ -1,10 +1,26 @@
 import csv
 import psycopg2
-from datetime import datetime
+from datetime import datetime, timedelta
 from collections import defaultdict
 from db_config import DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 from merchant_config import MERCHANT_CONFIG, get_merchant_id, get_csv_prefix
 import os
+
+# Calculate the last Sunday midnight (end of Sunday = Monday 12am)
+def get_last_sunday_midnight():
+    today = datetime.now()
+    # Get the current day of the week (0=Monday, 6=Sunday)
+    days_since_monday = today.weekday()  # 0=Monday, 6=Sunday
+    if days_since_monday == 6:  # If today is Sunday
+        days_since_monday = 7  # Go back to previous Monday (end of previous Sunday)
+    # Go back to the most recent Monday 12am (which is the end of the previous Sunday)
+    last_sunday_end = today - timedelta(days=days_since_monday)
+    # Set to midnight (00:00:00) - this is Monday 12am = end of Sunday
+    return last_sunday_end.replace(hour=0, minute=0, second=0, microsecond=0)
+
+# Get the cutoff date
+cutoff_date = get_last_sunday_midnight()
+print(f"Filtering transactions up to: {cutoff_date}")
 
 # Process each merchant
 for merchant_name, merchant_data in MERCHANT_CONFIG.items():
@@ -33,17 +49,19 @@ for merchant_name, merchant_data in MERCHANT_CONFIG.items():
             oba."id" AS accountId,
             oba."userId" AS userId,
             ud.user_created_at,
-            t."bookingDateTime" AS transaction_date,
+            t."createdAt" AS transaction_date,
             t."createdAt"       AS transaction_created_at,
-            DATE_TRUNC('month', (t."bookingDateTime" AT TIME ZONE 'Europe/London'))::date AS transaction_month,
-            DATE_TRUNC('week', (t."bookingDateTime" AT TIME ZONE 'Europe/London'))::date AS transaction_week,
+            DATE_TRUNC('month', (t."createdAt" AT TIME ZONE 'Europe/London'))::date AS transaction_month,
+            DATE_TRUNC('week', (t."createdAt" AT TIME ZONE 'Europe/London'))::date AS transaction_week,
             CAST(REPLACE(t."amount", '£', '') AS numeric) AS amount
             FROM "ObcTransactions" t
             JOIN "ObcBankAccount" oba ON oba.id = t."accountId"
             JOIN user_data ud         ON ud.user_id = oba."userId"
             WHERE t."merchantId" = %s
+            AND t."createdAt" <= %s
         '''
-        cur.execute(query, (merchant_id,))
+        cur.execute(query, (merchant_id, cutoff_date))
+        
         for accountId, userId, user_created_at, transaction_date, transaction_created_at, transaction_month, transaction_week, amount in cur.fetchall():
             transactions.append({
                 'accountId': accountId,
@@ -71,4 +89,4 @@ for merchant_name, merchant_data in MERCHANT_CONFIG.items():
         writer.writeheader()
         for row in transactions:
             writer.writerow(row)
-    print(f"Saved {len(transactions)} transactions for {merchant_name} to {output_csv}")
+    print(f"Saved {len(transactions)} transactions for {merchant_name} (filtered up to {cutoff_date}) to {output_csv}")
