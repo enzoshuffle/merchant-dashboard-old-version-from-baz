@@ -193,6 +193,7 @@ The following scripts are currently commented out in `run_analytics.py` but repr
 
 **What it does**:
 - Uses first DynamoDB transaction dates instead of user creation dates for classification
+- Uses the **later** of user creation date and merchant on-app date as the reference point for classification
 - Implements prorated thresholds based on transaction history length
 - Considers merchant on-app dates and venue types for classification
 - Classifies users as 'new', 'existing', or 'reactivated' based on transaction frequency within historical windows
